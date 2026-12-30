@@ -131,7 +131,7 @@ document.getElementById('start').addEventListener('click',()=>{if(!window.__lost
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/"}}
 </script>
-<script>(function(){window.__lwV='ldw-r20-water-houses-pbr-20261230';try{var done=sessionStorage.getItem('lw-fresh-'+window.__lwV);var loaded=localStorage.getItem('lw-loaded-v');if(!done&&loaded!==window.__lwV){sessionStorage.setItem('lw-fresh-'+window.__lwV,'1');var u=new URL(location.href);u.searchParams.set('v',window.__lwV);location.replace(u.toString())}}catch(e){}})();</script><script type="module">
+<script>(function(){window.__lwV='ldw-r21-roofs-restored-20261230';try{var done=sessionStorage.getItem('lw-fresh-'+window.__lwV);var loaded=localStorage.getItem('lw-loaded-v');if(!done&&loaded!==window.__lwV){sessionStorage.setItem('lw-fresh-'+window.__lwV,'1');var u=new URL(location.href);u.searchParams.set('v',window.__lwV);location.replace(u.toString())}}catch(e){}})();</script><script type="module">
 import * as THREE from 'three';
 import { moveCircleAgainstAabbs } from './src/world-collision.js';
 import { getViewportMetrics, isGameControlKey } from './src/runtime-helpers.js';
@@ -293,7 +293,7 @@ const HOUSE_STYLE_INFO=[
 function buildHouse(plan,group){
  if(!plan)return null;
  const g=new THREE.Group();g.position.set(plan.x-group.position.x,terrainHeight(plan.x,plan.z)-.15,plan.z-group.position.z);group.add(g);
- const wallColors=[0x805a3d,0xa69b82,0x647d70,0x987253,0x706552,0x956c42,0x986347],roofColors=[0x292c27,0x77796f,0x353d3d,0x3c3028,0x2e332a,0x3a4148,0x4a3428],wallTexture=plan.style===1?stoneWallTexture:(plan.style===2?metalWallTexture:plankTexture),roofTextureForHouse=plan.style===2?metalWallTexture:roofTexture,walls=new THREE.MeshStandardMaterial({color:wallColors[plan.style],roughness:plan.style===2?.76:.96,map:wallTexture,normalMap:wallTexture.userData.normalMap,normalScale:new THREE.Vector2(plan.style===1?.72:.42,plan.style===1?.72:.42),roughnessMap:wallTexture.userData.roughnessMap,metalness:plan.style===2?.32:.02}),roofMatHouse=new THREE.MeshStandardMaterial({color:roofColors[plan.style],map:roofTextureForHouse,normalMap:roofTextureForHouse.userData.normalMap,normalScale:new THREE.Vector2(.5,.5),roughnessMap:roofTextureForHouse.userData.roughnessMap,roughness:plan.style===2?.62:.9,metalness:plan.style===2?.5:.02}),stone=new THREE.MeshStandardMaterial({color:plan.style===1?0x77776b:0x56564d,roughness:1}),frame=new THREE.MeshStandardMaterial({color:0x30281f,roughness:.94}),glass=new THREE.MeshPhysicalMaterial({color:0x9db8ac,emissive:plan.style===4?0x0a0f0c:0xff9a3c,emissiveIntensity:plan.style===4?.05:(plan.style===2?.18:.9),roughness:.06,metalness:0,clearcoat:1,transparent:true,opacity:.32,depthWrite:false,envMapIntensity:1.6,side:THREE.DoubleSide});
+ const wallColors=[0x805a3d,0xa69b82,0x647d70,0x987253,0x706552,0x956c42,0x986347],roofColors=[0x292c27,0x77796f,0x353d3d,0x3c3028,0x2e332a,0x3a4148,0x4a3428],wallTexture=plan.style===1?stoneWallTexture:(plan.style===2?metalWallTexture:plankTexture),roofTextureForHouse=plan.style===2?metalWallTexture:roofTexture,walls=new THREE.MeshStandardMaterial({color:wallColors[plan.style],roughness:plan.style===2?.76:.96,map:wallTexture,normalMap:wallTexture.userData.normalMap,normalScale:new THREE.Vector2(plan.style===1?.72:.42,plan.style===1?.72:.42),roughnessMap:wallTexture.userData.roughnessMap,metalness:plan.style===2?.32:.02}),roofMatHouse=new THREE.MeshStandardMaterial({color:roofColors[plan.style],map:roofTextureForHouse,normalMap:roofTextureForHouse.userData.normalMap,normalScale:new THREE.Vector2(.28,.28),roughnessMap:roofTextureForHouse.userData.roughnessMap,roughness:plan.style===2?.62:.9,metalness:plan.style===2?.5:.02,side:THREE.DoubleSide}),stone=new THREE.MeshStandardMaterial({color:plan.style===1?0x77776b:0x56564d,roughness:1}),frame=new THREE.MeshStandardMaterial({color:0x30281f,roughness:.94}),glass=new THREE.MeshPhysicalMaterial({color:0x9db8ac,emissive:plan.style===4?0x0a0f0c:0xff9a3c,emissiveIntensity:plan.style===4?.05:(plan.style===2?.18:.9),roughness:.06,metalness:0,clearcoat:1,transparent:true,opacity:.32,depthWrite:false,envMapIntensity:1.6,side:THREE.DoubleSide});
  const add=(geo,mat,x,y,z,cast=true)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;g.add(m);return m};
  const addWallWithOpenings=(axis,plane,openings)=>{
   const length=axis==='x'?w:d,thickness=.34,base=.5,top=base+wallH;
@@ -325,8 +325,10 @@ function buildHouse(plan,group){
   for(let rib=-w/2+.35;rib<w/2;rib+=.55)add(new THREE.BoxGeometry(.045,.035,d+.72),frame,rib,wallH+.85,0,false);
   for(const z of [-d/2-.48,d/2+.48])add(new THREE.BoxGeometry(w+1.05,.38,.12),frame,0,wallH+.9,z);
  }else if(plan.style===4){
-  leftRoof=add(new THREE.BoxGeometry(slopeLen+.65,.2,d+1.0),roofMatHouse,-w/4,wallH+.48+roofRise*.5,0);leftRoof.rotation.z=slope*.92;
-  const fallenRoof=add(new THREE.BoxGeometry(slopeLen*.86,.18,d*.62),roofMatHouse,w*.28,wallH+.55+roofRise*.42,.18);fallenRoof.rotation.set(.24,0,-slope*.36);
+  // Keep both slopes intact; the ruined look comes from loose debris and broken beams.
+  leftRoof=add(new THREE.BoxGeometry(slopeLen+.9,.22,d+1.05),roofMatHouse,-w/4,wallH+.5+roofRise*.5,0);leftRoof.rotation.z=slope;
+  rightRoof=add(new THREE.BoxGeometry(slopeLen+.9,.22,d+1.05),roofMatHouse,w/4,wallH+.5+roofRise*.5,0);rightRoof.rotation.z=-slope;
+  const fallenRoof=add(new THREE.BoxGeometry(1.35,.12,2.2),woodEnd,w/2+.78,.34,-d*.12);fallenRoof.rotation.set(.03,0,-.16);
   const exposedBeam=add(new THREE.CylinderGeometry(.055,.075,d*.9,7),frame,w*.12,wallH+roofRise*.66,-.12);exposedBeam.rotation.x=Math.PI/2;exposedBeam.rotation.z=-.16;
  }else{
   leftRoof=add(new THREE.BoxGeometry(slopeLen+.9,.24,d+1.1),roofMatHouse,-w/4,wallH+.5+roofRise*.5,0);leftRoof.rotation.z=slope;
