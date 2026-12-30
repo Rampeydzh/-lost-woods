@@ -1,4 +1,5 @@
 import test from 'node:test';
+import * as THREE from 'three';
 import assert from 'node:assert/strict';
 import { createPlayerBody } from '../src/player-body.js';
 
@@ -55,4 +56,16 @@ test('crouching lowers the hips and bends knees; axe mode hides the hand flashli
   assert.equal(torchGroup.visible, true);
   settle(body, { x: 0, z: 0, groundY: 0, yaw: 0, pitch: 0, speed: 0, phase: 0, amp: 0, axeMode: true, torchOn: true, time: 1 });
   assert.equal(torchGroup.visible, false, 'hand flashlight hides when the axe is equipped');
+});
+
+test('legs have grounded boots, continuous knee joints and an olive fabric palette', () => {
+  const body = createPlayerBody();
+  body.group.updateMatrixWorld(true);
+  for (const leg of [body.parts.legL, body.parts.legR]) {
+    assert.ok(leg.kneeJoint?.isMesh, 'a rounded knee joint bridges the upper and lower leg');
+    const bounds = new THREE.Box3().setFromObject(leg.hip);
+    assert.ok(bounds.min.y >= -0.025, `boot sole should rest on the ground, got y=${bounds.min.y}`);
+    const pants = leg.hip.children.find(child => child.isMesh)?.material;
+    assert.equal(pants.color.getHex(), 0x6c7650, 'trousers keep their olive color instead of flat gray');
+  }
 });
