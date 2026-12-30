@@ -53,6 +53,19 @@ Progress is saved locally in the browser. Mobile UI and touch-specific rendering
 - Performance: chunked/instanced vegetation with frustum and distance culling, streamed tiles that unload beyond the visibility radius, and a player-following shadow frustum keep the high-quality look affordable.
 - Swept player collision against the cabin, tree trunks and stumps, with regression tests for wall clipping, corner sliding, high-speed tunnelling and invalid spawn positions.
 
+## Field operations menu
+
+The main menu now includes a 3D field-operative preview and six selectable operations:
+
+- Night Shift — restore three signal beacons and return to the ranger cabin.
+- Potato Dossier — inspect the stolen-potato sack, follow fox tracks and recover the token.
+- Emergency Supplies — inspect three scattered supply crates.
+- Missing Ranger — inspect a backpack, field journal and last radio point.
+- Old Crossing — investigate three clues around the river crossing.
+- Sector Survey — visit four survey markers across the forest.
+
+Operation selection and objective progress are stored in the local browser save.
+
 ## Engineering direction
 
 The current Three.js build remains a prototype and a reference for the gameplay loop. The long-term PC target is Unreal Engine 5. See [the AAA technical blueprint](docs/AAA_TECHNICAL_BLUEPRINT.md) for the engine evaluation, visual targets, world systems, performance strategy and staged vertical-slice plan.
