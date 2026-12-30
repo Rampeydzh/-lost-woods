@@ -88,11 +88,12 @@ grassMat.onBeforeCompile=s=>{
 vec3 grassWorld=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;
 float distToPlayer=distance(grassWorld.xz,uPlayer.xz);
 float playerBend=(1.0-smoothstep(.35,2.4,distToPlayer))*0.72;
+vec2 awayFromPlayer=grassWorld.xz-uPlayer.xz;
+vec2 bendDirection=awayFromPlayer/max(length(awayFromPlayer),0.001);
 float windA=sin(uTime*1.7+grassWorld.x*.19+grassWorld.z*.13)*.075;
 float windB=sin(uTime*2.6+grassWorld.x*.37-grassWorld.z*.21)*.035;
-float sway=playerBend+windA+windB;
-transformed.x += sway*position.y;
-transformed.z += (sway*.42+windB)*position.y;`);
+transformed.x += (bendDirection.x*playerBend+windA)*position.y;
+transformed.z += (bendDirection.y*playerBend+windB)*position.y;`);
   grassMat.userData.shader=s;
 };
 const grass=new THREE.InstancedMesh(grassGeo,grassMat,10500);
