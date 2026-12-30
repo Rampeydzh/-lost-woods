@@ -28,114 +28,91 @@
 .character-caption{display:none}
 @media(max-width:800px){.title-content{left:7%;top:47%;width:86vw}.title-content h1{font-size:clamp(74px,19vw,126px)}.title-desc{font-size:12px}.title-character{right:-8%;width:62vw;height:58vh;min-height:0;top:24%;opacity:.5}.title-backdrop:before{background:linear-gradient(90deg,rgba(3,9,7,.92),rgba(3,9,7,.42)),linear-gradient(0deg,#030906e8,transparent 70%),url("https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1600&q=85") center/cover}.primary-button{min-width:250px}}
 
-
-/* NEON AFTERLIGHT — original cyberpunk city interface */
-:root{--line:rgba(91,225,255,.24);--accent:#5de9ff;background:#050914;color:#e8f7ff}
-html,body,#gameRoot{background:#050914}
-.glass{background:linear-gradient(135deg,rgba(6,15,29,.88),rgba(8,10,25,.62));border-color:#4ddff342;box-shadow:0 14px 42px #0007}
-.hud{color:#e5faff;text-shadow:0 2px 12px #000d}
-.hud-top{background:linear-gradient(180deg,rgba(3,7,16,.86),transparent)}
-.brand{letter-spacing:2.1px;color:#65eaff}
-.brand-dot,.live-dot{background:#54eaff;box-shadow:0 0 13px #54eaff}
-.brand-sub,.world-clock span:last-child{color:#ff6ac7}
-.world-clock{color:#9eb5c5}
-#saveStatus{color:#61e7f9}
-.icon-button{border-color:#54dced55;background:#071426d9;color:#dffaff}
-.mission-card{border-color:#40d9f355;background:linear-gradient(135deg,#081a2cf0,#111027c9)}
-.mission-card h2{color:#62eaff;letter-spacing:1.2px}
-.mission-card p{color:#b8c8d7}
-.mission-progress{background:#26394d}
-.mission-progress span{background:#ff5bc6;box-shadow:0 0 12px #ff5bc6}
-.mission-foot,.survival-title{color:#83d8e8}
-.status-row{color:#99b2c4}
-.status-row b{color:#e8fbff}
-.status-track{background:#24364a}
-.status-track i{background:#4de3f5;box-shadow:0 0 9px #4de3f5}
-.compass{color:#81ddec;border-color:#49d8ed77}
-.compass i{background:#ff65c9;box-shadow:0 0 10px #ff65c9}
-.compass b{color:#9aeafa}
-.crosshair i,.crosshair b{background:#87f5ff;box-shadow:0 0 7px #19d8ff}
-.interaction{border-color:#51e5f477;background:#06172bea;color:#eaffff;box-shadow:0 0 30px #23d9ff20}
-.interaction kbd{background:#4de8fa;color:#07101e}
-.toast{background:#06111fea;border-color:#54e6f5;color:#dffaff}
-.equipment,.resources,.map-mini{border-color:#41ddef45;background:linear-gradient(135deg,#08182ae8,#0c1020dc)}
-.equip-icon{color:#58eaff}
-.equipment span,.map-mini-head,.map-mini-foot{color:#77c8da}
-.equipment b,.resources b,.map-mini-head b{color:#f1faff}
-.resources span{color:#9aafc3}
-.control-hint{color:#89c9d8}
-.title-backdrop{background:radial-gradient(ellipse at 75% 48%,#162c4a 0%,#071020 40%,#030711 100%)}
-.title-backdrop:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#030711f7 0%,#061022d9 42%,#0610223b 100%),radial-gradient(circle at 77% 38%,#ff43bf30,transparent 28%),repeating-linear-gradient(0deg,transparent 0 3px,#7bf4ff08 4px);opacity:1;mix-blend-mode:screen}
-.title-grain{opacity:.16;background-image:repeating-linear-gradient(0deg,transparent 0 3px,#5de9ff0b 4px)}
-.title-content h1 em{color:#56eaff;text-shadow:0 0 30px #24dfff48}
-.title-kicker{color:#85d6e6}
-.title-kicker span,.title-rule span{background:#ff59c5}
-.title-rule small{color:#7ed5e4}
-.title-desc{color:#b6c8d9}
-.primary-button{background:linear-gradient(100deg,#53e9f7,#b8f5ff);border:1px solid #b8faff;color:#06101e;box-shadow:0 0 28px #35dfff40;font-weight:800}
-.primary-button:hover{background:#e5fdff;box-shadow:0 0 38px #35dfff75}
-.text-button{color:#8ab9c8;border-bottom-color:#ff5bc655}
-.text-button:hover{color:#fff}
-.title-character .character-halo{background:radial-gradient(ellipse,#26dfff30,#ff3bbb13,transparent 70%)}
-.overlay-screen{background:rgba(2,6,17,.82);backdrop-filter:blur(18px)}
-.overlay-panel{background:linear-gradient(145deg,#111b31,#080d1c);border:1px solid #4edcf15a;box-shadow:0 28px 100px #000e,0 0 50px #17c9e814}
-.overlay-panel h2{color:#e8faff}
-.overlay-panel p{color:#b4c9d8;line-height:1.9}
-.overlay-head h2{color:#e8faff}
-.setting-row{color:#a8c4d4;border-color:#4edcf125}
-.setting-row select{background:#071225;color:#e9faff;border-color:#3eafc5}
-.setting-row input{accent-color:#4be4f6}
-.inventory-cell{background:#10223a;border-color:#46cfe52b}
-.inventory-cell span{color:#7fc6d4}
-.inventory-cell b{color:#e6faff}
-.journal-entry{background:#10203a;border-left-color:#54e9ff}
-.journal-entry time{color:#72dbea}
-.journal-entry p{color:#d7ecf4}
-.journal-toast{background:#07172aeF;border-color:#4be7f2;box-shadow:0 0 35px #28dfff24}
-.journal-toast span{color:#69e7f8}
-#largeMap{background:#091322;border-color:#49d7eb}
-.map-panel{border-color:#4edcf15a}
-#inventoryScreen .crafting{display:none}
-.story-panel,.cipher-panel{width:min(620px,calc(100vw - 30px));max-height:86vh;overflow:auto}
-.story-panel .eyebrow,.cipher-panel .eyebrow{color:#ff70c9}
-.story-panel h2,.cipher-panel h2{font-size:clamp(23px,4vw,34px);letter-spacing:-.8px;margin:14px 0}
-.story-panel p,.cipher-panel p{font-size:13px;line-height:1.95;white-space:pre-line;margin:0 0 24px}
-.dialog-choices{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
-.dialog-choices:empty{display:none}
-.dialog-choice{min-height:48px;padding:12px 16px;background:#10243a;border:1px solid #4cdeef88;color:#c7f7ff;font:10px var(--mono);letter-spacing:1px;text-align:left}
-.dialog-choice:hover{background:#183d55;border-color:#ff63c2;color:#fff}
-.cipher-label{display:block;font:9px var(--mono);letter-spacing:1.5px;color:#8ce8f3;margin:20px 0 8px}
-.cipher-input{width:100%;height:58px;padding:0 18px;border:1px solid #55dff080;background:#040b17;color:#eaffff;font:24px var(--mono);letter-spacing:12px;text-align:center;outline:none}
-.cipher-input:focus{border-color:#ff5ec8;box-shadow:0 0 0 3px #ff5ec822}
-.cipher-panel>.primary-button{width:100%;margin:18px 0 4px}
-.cipher-panel>.text-button{display:block;width:100%;text-align:center}
-@media(max-width:620px){
-  .mission-card{width:min(218px,calc(100vw - 24px));}
-  .survival-card{background:#071427e8;border-color:#41ddef45}
-  .title-content h1{font-size:clamp(54px,16vw,82px);letter-spacing:-.08em}
-  .title-character{opacity:.32}
-  .story-panel,.cipher-panel{padding:22px}
-  .story-panel p,.cipher-panel p{font-size:12px}
-  .dialog-choice{flex:1 1 100%}
-}
-
-/* Final title hierarchy and compact neon wordmark */
-.title-kicker,.title-rule{display:flex}
-.title-content{width:min(680px,56vw);z-index:3}
-.title-content h1{font-size:clamp(58px,8.6vw,112px);line-height:.82;letter-spacing:-.105em;white-space:nowrap}
-.title-desc{max-width:560px}
+/* CYBERPUNK VISUAL GRADE — forest gameplay remains unchanged */
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&display=swap');
+:root{--line:rgba(76,220,255,.28);--accent:#63e9ff;--cyber-pink:#ff4fc8;--mono:"Orbitron","DM Mono",monospace}
+:root{color:#e6f7ff;background:#050817}
+body{background:#050817}
+.glass{background:linear-gradient(135deg,rgba(5,13,32,.84),rgba(10,10,31,.58));border-color:#53dff04a;box-shadow:0 14px 42px #0008,0 0 28px #20dfff0b}
+.hud{color:#e8f9ff;text-shadow:0 2px 12px #000e}
+.hud-top{background:linear-gradient(180deg,rgba(3,7,19,.88),transparent)}
+.brand{color:#72e9ff;letter-spacing:2.2px}
+.brand-dot,.live-dot{background:#62eaff;box-shadow:0 0 13px #42dfff}
+.brand-sub,.world-clock span:last-child{color:#ff70cb}
+.world-clock{color:#b4cada}
+#saveStatus{color:#6be5f5}
+.icon-button{border-color:#4cd9ed66;background:#08152cdc;color:#e9fbff}
+.mission-card{background:linear-gradient(135deg,#08172bef,#11102aca);border-color:#47d9ed55}
+.mission-card h2{color:#65eaff;text-shadow:0 0 14px #32cfff44}
+.mission-card p{color:#c1d1e3}
+.mission-progress{background:#25354e}
+.mission-progress span{background:linear-gradient(90deg,#42dfff,#ff54c7);box-shadow:0 0 12px #4bdfff}
+.mission-foot,.survival-title{color:#86d5e8}
+.status-row{color:#b6c9d8}
+.status-row b{color:#effaff}
+.status-track{background:#27364a}
+.status-track i{background:linear-gradient(90deg,#42dfff,#ff55c8);box-shadow:0 0 9px #42dfff}
+.compass{color:#83dce9;border-color:#46d9ef88}
+.compass i{background:#ff62cb;box-shadow:0 0 9px #ff62cb}
+.compass b{color:#e7faff}
+.crosshair i,.crosshair b{background:#a1f5ff;box-shadow:0 0 7px #39dfff}
+.interaction{background:#071529dc;border-color:#56e6f5aa;color:#e7fcff;box-shadow:0 0 28px #25dfff20}
+.interaction kbd{background:#59e8f8;color:#07101d}
+.toast{background:#061326ee;border-color:#52dff0;color:#e8fbff}
+.equipment,.resources,.map-mini{background:linear-gradient(135deg,#08172be8,#0d1025de);border-color:#4bd9ed50}
+.equip-icon{color:#66eaff}
+.equipment span,.map-mini-head,.map-mini-foot{color:#8dd8e6}
+.equipment b,.resources b,.map-mini-head b{color:#effaff}
+.resources span{color:#a8bdd0}
+.control-hint{color:#9bd2e0}
+.title-backdrop{background:radial-gradient(ellipse at 72% 42%,#1a2348 0%,#071022 46%,#030713 100%)}
 .title-backdrop:before{background:
-  linear-gradient(90deg,rgba(3,7,17,.97) 0%,rgba(5,13,30,.86) 39%,rgba(5,13,30,.20) 76%,rgba(5,13,30,.08) 100%),
-  radial-gradient(ellipse at 78% 42%,rgba(30,218,255,.16),transparent 26%),
-  radial-gradient(ellipse at 88% 70%,rgba(255,56,180,.15),transparent 28%),
-  repeating-linear-gradient(0deg,transparent 0 3px,rgba(90,225,255,.025) 4px);
-}
-.title-character{right:2%;width:min(45vw,610px)}
-@media(max-width:800px){
-  .title-content{width:88vw;top:48%;left:6%;z-index:4}
-  .title-content h1{font-size:clamp(47px,13.7vw,82px);white-space:normal;line-height:.88}
-  .title-kicker{font-size:8px}
-  .title-rule{margin-bottom:15px}
-  .title-desc{max-width:90%;font-size:11px}
-  .title-character{right:-11%;width:68vw;opacity:.26}
+  linear-gradient(90deg,rgba(3,7,18,.94) 0%,rgba(5,12,29,.72) 40%,rgba(5,12,29,.16) 100%),
+  radial-gradient(ellipse at 75% 54%,rgba(26,212,255,.21),transparent 34%),
+  radial-gradient(ellipse at 88% 74%,rgba(255,48,178,.19),transparent 32%),
+  url("https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=2200&q=88") center/cover;
+  filter:saturate(1.25) contrast(1.12) hue-rotate(8deg);opacity:1;mix-blend-mode:screen}
+.title-content h1 em{color:#61eaff;text-shadow:0 0 32px #25dfff64}
+.title-kicker{color:#80d9e9}
+.title-kicker span,.title-rule span{background:#ff57c7;box-shadow:0 0 12px #ff57c7}
+.title-rule small{color:#a9c8db}
+.title-desc{color:#c2d5e3}
+.primary-button{background:linear-gradient(105deg,#48dff5,#a8f5ff);border:1px solid #bdffff;color:#06101d;box-shadow:0 0 26px #37dfff38;font-family:"Orbitron",sans-serif}
+.primary-button:hover{background:#e3fdff;box-shadow:0 0 36px #30dfff72}
+.text-button{color:#9dc8dc}
+.text-button:hover{color:#fff;text-shadow:0 0 12px #ff5ac9}
+.character-halo{background:radial-gradient(ellipse,#2bdfff32,#ff3bbc16,transparent 70%)}
+.boot{background:#050817;color:#7ebdce}
+.boot-mark{color:#e4fbff;text-shadow:0 0 18px #42dfff42}
+.boot-line{background:#24364b}
+.boot-line i{background:#65eaff;box-shadow:0 0 10px #52e5ff}
+.overlay-screen{background:rgba(3,7,19,.82);backdrop-filter:blur(17px)}
+.overlay-panel{background:linear-gradient(145deg,#111b32,#080d1c);border-color:#4bdcf45b;box-shadow:0 28px 100px #000e,0 0 45px #20cbff12}
+.overlay-panel h2{color:#e8faff}
+.overlay-panel p{color:#b8cddd}
+.overlay-head h2{color:#e8faff}
+.inventory-cell{background:#10213a;border-color:#48d8eb38}
+.inventory-cell span{color:#8dc9d8}
+.inventory-cell b{color:#eafaff}
+.crafting{border-color:#4bdaef55}
+.craft-row{border-color:#4bdaef27}
+.craft-row b{color:#e8faff}
+.craft-row span{color:#a9c6d5}
+.small-button{background:linear-gradient(105deg,#4adff3,#aaf4ff);border-color:#8df3ff;color:#07111f}
+.small-button.secondary{background:transparent;color:#cdf5ff;border-color:#56dfee}
+.journal-entry{background:#10203a;border-left-color:#56eaff}
+.journal-entry time{color:#79d9e8}
+.journal-entry p{color:#e1f3fb}
+.setting-row{color:#b6cedd;border-color:#4bdcf42a}
+.setting-row select{background:#08152a;color:#e9faff;border-color:#46c7df}
+.setting-row input{accent-color:#58dff3}
+.journal-toast{background:#07162aee;border-color:#4bdff0;box-shadow:0 0 32px #26dfff24}
+.journal-toast span{color:#6de7f8}
+#largeMap{background:#091426;border-color:#48d7ef}
+.map-panel{border-color:#49d9ef55}
+@media(max-width:620px){
+ .survival-card{background:#071427e9;border-color:#45d9ef42}
+ .title-character{opacity:.44}
+ .title-content h1{text-shadow:0 0 22px #000,0 0 28px #27dfff36}
+ .overlay-panel{background:linear-gradient(145deg,#111b32f5,#080d1cf5)}
 }
