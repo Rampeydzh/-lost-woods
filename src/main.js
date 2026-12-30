@@ -808,8 +808,8 @@ function updateWorldStreaming(dt) {
     for (const mesh of chunk.meshes) {
       mesh.updateMatrixWorld(true);
       let inView = false;
-      if (near && mesh.boundingSphere) {
-        streamSphere.copy(mesh.boundingSphere).applyMatrix4(mesh.matrixWorld);
+      if (near && mesh.geometry.boundingSphere) {
+        streamSphere.copy(mesh.geometry.boundingSphere).applyMatrix4(mesh.matrixWorld);
         inView = streamFrustum.intersectsSphere(streamSphere);
       }
       mesh.visible = near && inView;
