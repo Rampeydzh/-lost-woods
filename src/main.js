@@ -91,6 +91,70 @@ let audioContext = null, audioGain = null, windSource = null;
 const keys = Object.create(null);
 const campfires = [], tents = [], collectedIds = new Set(), searchedIds = new Set(), discoveredSet = new Set(state.discovered);
 const playerPosition = new THREE.Vector3(0, terrainHeight(0, 0), 0);
+
+// NIGHT AMBIENCE — a small field of drifting cyan and magenta fireflies.
+const fireflyCount = 96;
+const fireflyPositions = new Float32Array(fireflyCount * 3);
+const fireflyPhases = new Float32Array(fireflyCount);
+const fireflySizes = new Float32Array(fireflyCount);
+const fireflyColors = new Float32Array(fireflyCount * 3);
+const fireflyOffsets = [];
+for (let i = 0; i < fireflyCount; i++) {
+  const angle = Math.random() * Math.PI * 2;
+  const radius = 5 + Math.random() * 24;
+  const x = Math.cos(angle) * radius;
+  const z = Math.sin(angle) * radius;
+  const lift = 1.15 + Math.random() * 4.6;
+  fireflyOffsets.push({ x, z, lift });
+  fireflyPositions[i * 3] = x;
+  fireflyPositions[i * 3 + 1] = terrainHeight(x, z) + lift;
+  fireflyPositions[i * 3 + 2] = z;
+  fireflyPhases[i] = Math.random() * Math.PI * 2;
+  fireflySizes[i] = 1.6 + Math.random() * 1.6;
+  const pink = i % 11 === 0;
+  fireflyColors[i * 3] = pink ? 1 : .22;
+  fireflyColors[i * 3 + 1] = pink ? .22 : .78;
+  fireflyColors[i * 3 + 2] = pink ? .70 : 1;
+}
+const fireflyGeometry = new THREE.BufferGeometry();
+fireflyGeometry.setAttribute('position', new THREE.BufferAttribute(fireflyPositions, 3));
+fireflyGeometry.setAttribute('aPhase', new THREE.BufferAttribute(fireflyPhases, 1));
+fireflyGeometry.setAttribute('aSize', new THREE.BufferAttribute(fireflySizes, 1));
+fireflyGeometry.setAttribute('aColor', new THREE.BufferAttribute(fireflyColors, 3));
+const fireflyMaterial = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 }, uNight: { value: 1 } },
+  vertexShader: `attribute float aPhase; attribute float aSize; attribute vec3 aColor;
+    uniform float uTime; uniform float uNight;
+    varying vec3 vColor; varying float vAlpha;
+    void main() {
+      vec3 p = position;
+      p.x += sin(uTime * .32 + aPhase) * .22;
+      p.y += sin(uTime * .75 + aPhase * 1.7) * .28;
+      p.z += cos(uTime * .27 + aPhase) * .20;
+      vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+      gl_Position = projectionMatrix * mvPosition;
+      gl_PointSize = aSize * (52.0 / max(1.0, -mvPosition.z));
+      vColor = aColor;
+      float blink = .35 + .65 * (.5 + .5 * sin(uTime * 1.8 + aPhase * 3.1));
+      vAlpha = blink * uNight;
+    }`,
+  fragmentShader: `varying vec3 vColor; varying float vAlpha;
+    void main() {
+      float d = length(gl_PointCoord - vec2(.5));
+      float halo = 1.0 - smoothstep(.06, .5, d);
+      float core = 1.0 - smoothstep(0.0, .17, d);
+      gl_FragColor = vec4(vColor * (.4 + core * 1.7), halo * vAlpha * .82);
+    }`,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending
+});
+const fireflyField = new THREE.Points(fireflyGeometry, fireflyMaterial);
+fireflyField.frustumCulled = false;
+fireflyField.visible = false;
+fireflyField.renderOrder = 3;
+scene.add(fireflyField);
+let fireflyRebuildTimer = 0;
 const playerTarget = new THREE.Vector3();
 const lightDirection = new THREE.Vector3();
 const lightPosition = new THREE.Vector3();
@@ -481,6 +545,7 @@ function setDayNight(dt) {
   const daylight = getDaylight(state.worldMinutes);
   skyMaterial.uniforms.uDaylight.value = daylight;
   skyMaterial.uniforms.uTime.value = elapsed;
+  fireflyMaterial.uniforms.uNight.value = 1 - clamp(daylight * 2.2, 0, 1);
   hemi.intensity = .24 + daylight * .46;
   sun.intensity = .08 + daylight * 1.05;
   fill.intensity = .20 + daylight * .10;
@@ -550,8 +615,23 @@ function updatePlayer(dt) {
   state.yaw = playerFacing;
   updateCamera(dt);
 }
+function updateFireflies(dt) {
+  fireflyField.position.x = playerPosition.x;
+  fireflyField.position.z = playerPosition.z;
+  fireflyMaterial.uniforms.uTime.value = elapsed;
+  fireflyRebuildTimer += dt;
+  if (fireflyRebuildTimer >= .45) {
+    fireflyRebuildTimer = 0;
+    for (let i = 0; i < fireflyCount; i++) {
+      const offset = fireflyOffsets[i];
+      fireflyPositions[i * 3 + 1] = terrainHeight(playerPosition.x + offset.x, playerPosition.z + offset.z) + offset.lift;
+    }
+    fireflyGeometry.attributes.position.needsUpdate = true;
+  }
+}
 function updateWorld(dt) {
   elapsed += dt;
+  updateFireflies(dt);
   wildlife.update(dt, playerPosition, elapsed);
   rainLevel = Math.max(0, Math.min(1, .56 + .44 * Math.sin(elapsed * .018 - 1.7)));
   world.rain.update(dt, playerPosition, rainLevel > .40 ? rainLevel : 0);
@@ -597,6 +677,7 @@ function beginExpedition(continueSave) {
   playerRig.root.visible = false;
   mountFirstPersonArms();
   gameStarted = true; paused = false;
+  fireflyField.visible = true;
   $('titleScreen').classList.add('hidden'); $('pauseScreen').classList.add('hidden'); $('hud').classList.remove('hidden');
   startAudio(); canvas.requestPointerLock?.(); updateHUD(); saveGame();
   if (!continueSave) say('ЭКСПЕДИЦИЯ НАЧАЛАСЬ · НАЙДИ ПЕРВЫЙ МАЯК');
@@ -649,7 +730,7 @@ function bindUI() {
   $('resumeButton').addEventListener('click', resumeGame);
   $('inventoryButton').addEventListener('click', () => setPanel('inventory', true));
   $('journalButton').addEventListener('click', () => setPanel('journal', true));
-  $('returnMenuButton').addEventListener('click', () => { gameStarted = false; paused = false; saveGame(); unmountFirstPersonArms(); playerRig.root.visible = true; scene.remove(playerRig.root); previewScene.add(playerRig.root); playerRig.root.position.set(0,0,0); $('pauseScreen').classList.add('hidden'); $('titleScreen').classList.remove('hidden'); $('hud').classList.add('hidden'); });
+  $('returnMenuButton').addEventListener('click', () => { gameStarted = false; paused = false; fireflyField.visible = false; saveGame(); unmountFirstPersonArms(); playerRig.root.visible = true; scene.remove(playerRig.root); previewScene.add(playerRig.root); playerRig.root.position.set(0,0,0); $('pauseScreen').classList.add('hidden'); $('titleScreen').classList.remove('hidden'); $('hud').classList.add('hidden'); });
   $('closeInventory').addEventListener('click', () => setPanel('inventory', false));
   $('closeJournal').addEventListener('click', () => setPanel('journal', false));
   $('closeMap').addEventListener('click', () => setPanel('map', false));
