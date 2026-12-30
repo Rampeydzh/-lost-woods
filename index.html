@@ -69,6 +69,17 @@
 #intro.pauseMode #characterPanel{opacity:.6}
 @media(max-width:820px){#panel.menuLayout{grid-template-columns:minmax(0,1.15fr) minmax(220px,.7fr);gap:12px;padding:20px}#characterPanel{min-height:420px}.operationCard{min-height:82px}}
 @media(max-width:650px){#intro{padding:8px}#panel.menuLayout{width:calc(100vw - 16px);max-height:calc(100vh - 16px);grid-template-columns:1fr;padding:17px;gap:15px}.menuMain{min-width:0}#menuTitle{font-size:38px}#missionGrid{grid-template-columns:1fr 1fr}.operationCard{min-height:82px;padding:8px}.operationCard .opName{font-size:12px}.operationCard .opTag{font-size:6px}#characterPanel{display:none}#menuActions{flex-wrap:wrap}#menuActions button{flex:1 1 42%}#start{flex:1 1 100%}}
+
+#help{pointer-events:auto;left:18px;bottom:15px;z-index:4;max-width:min(350px,calc(100vw - 30px));}
+#helpToggle{min-width:0!important;padding:9px 13px!important;font-size:9px!important;letter-spacing:1.8px!important;background:rgba(14,24,17,.94)!important;color:#e5eddf!important;border:1px solid #b4c5a45c!important;box-shadow:0 8px 28px #0008}
+#helpToggle:hover{background:#263a29!important}
+#helpPanel{display:block;width:min(340px,calc(100vw - 30px));max-height:min(54vh,430px);overflow:auto;margin-top:8px;padding:14px 15px;background:linear-gradient(145deg,rgba(15,26,18,.97),rgba(5,10,7,.97));border:1px solid #aebfa23d;border-left:2px solid #b8c79d;box-shadow:0 15px 44px #000a;color:#dce7dc;text-shadow:none;backdrop-filter:blur(9px)}
+#helpPanel[hidden]{display:none}
+#helpPanel .helpTitle{font-size:9px;letter-spacing:2.2px;color:#c7d4b9;margin:0 0 8px}
+#helpPanel .helpRow{display:flex;justify-content:space-between;gap:14px;padding:5px 0;border-bottom:1px solid #ffffff0d;font-size:10px;line-height:1.35;color:#aebcaf}
+#helpPanel kbd{font:600 9px system-ui,Arial;letter-spacing:.5px;color:#e8eee3;background:#2a392d;border:1px solid #70816e;border-radius:3px;padding:2px 5px;white-space:nowrap}
+#helpPanel .helpTip{font-size:10px;line-height:1.55;color:#aebcaf;margin:7px 0 0}
+#actionPrompt{max-width:min(92vw,720px);white-space:normal!important;text-align:center;padding:8px 13px;background:rgba(4,10,7,.68);border:1px solid #b8c9a42a;border-radius:3px}
 </style>
 </head>
 <body>
@@ -89,7 +100,23 @@
  </section>
  <aside id="characterPanel"><div id="characterTop"><span>FIELD OPERATIVE / 07</span><strong>ЛЕСНОЙ РАЗВЕДЧИК</strong><small>ПОИСК · НАБЛЮДЕНИЕ · ЭВАКУАЦИЯ</small></div><div id="characterPreview"></div><div id="characterSpecs"><div>СНАРЯЖЕНИЕ<b>Полевой рюкзак</b></div><div>ОСВЕЩЕНИЕ<b>Ручной фонарь</b></div><div>СВЯЗЬ<b>Портативная рация</b></div><div>СТАТУС<b>Готов к выходу</b></div></div></aside>
 </div></div>
-<div id="lobbyPanel"><div id="lobbyCard"><div id="lobbyEyebrow">PRIVATE CO-OP · TWO PLAYERS</div><h2>ЛОББИ</h2><p>Создай комнату и отправь код другу. Подключиться смогут только те, кому ты передал код. Для соединения нужен интернет у обоих игроков.</p><div id="lobbyCode">------</div><div id="lobbyStatus" role="status">Соединение не создано</div><div id="lobbyButtons"><button id="lobbyHost">СОЗДАТЬ ЛОББИ</button><button id="lobbyCopy" class="secondary">КОПИРОВАТЬ КОД</button></div><p style="margin:18px 0 4px">Или введи код друга:</p><input id="lobbyJoinCode" maxlength="12" placeholder="КОД КОМНАТЫ" autocomplete="off"><button id="lobbyJoin" class="secondary" style="width:100%">ПОДКЛЮЧИТЬСЯ</button><button id="lobbyClose" class="secondary">ЗАКРЫТЬ</button></div></div><div id="hud"><div id="brand">LOST WOODS <span style="opacity:.5">/ NIGHT SHIFT</span></div><div id="status">ФОНАРЬ <span id="battery"><span id="charge"></span></span><div id="objective" style="margin-top:12px">СИГНАЛЫ: 0 / 3</div><div style="margin-top:5px;font-size:10px;letter-spacing:.6px;opacity:.72">НАЙДИ 3 СИГНАЛЬНЫХ СТОЛБА И ВЕРНИСЬ В СТОРОЖКУ</div><div id="resources" style="margin-top:8px;font-size:10px;opacity:.8">ДЕРЕВО: 0 · ТРАВЫ: 0 · ГРИБЫ: 0</div></div><div id="dot"></div><div id="message"></div><div id="doorPrompt" style="position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);font-size:11px;letter-spacing:2px;color:#f1dfb8;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .2s">СТОРОЖКА · E — ОТКРЫТЬ ДВЕРЬ</div><div id="actionPrompt" style="position:absolute;left:50%;bottom:34px;transform:translateX(-50%);font-size:11px;letter-spacing:2px;color:#e6eddf;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .15s;white-space:nowrap"></div><div id="help">W A S D — идти · SPACE — прыжок<br>SHIFT — бежать · F — фонарь · E — действие<br>TAB — инвентарь · Ctrl — красться · ESC — меню</div>
+<div id="lobbyPanel"><div id="lobbyCard"><div id="lobbyEyebrow">PRIVATE CO-OP · TWO PLAYERS</div><h2>ЛОББИ</h2><p>Создай комнату и отправь код другу. Подключиться смогут только те, кому ты передал код. Для соединения нужен интернет у обоих игроков.</p><div id="lobbyCode">------</div><div id="lobbyStatus" role="status">Соединение не создано</div><div id="lobbyButtons"><button id="lobbyHost">СОЗДАТЬ ЛОББИ</button><button id="lobbyCopy" class="secondary">КОПИРОВАТЬ КОД</button></div><p style="margin:18px 0 4px">Или введи код друга:</p><input id="lobbyJoinCode" maxlength="12" placeholder="КОД КОМНАТЫ" autocomplete="off"><button id="lobbyJoin" class="secondary" style="width:100%">ПОДКЛЮЧИТЬСЯ</button><button id="lobbyClose" class="secondary">ЗАКРЫТЬ</button></div></div><div id="hud"><div id="brand">LOST WOODS <span style="opacity:.5">/ NIGHT SHIFT</span></div><div id="status">ФОНАРЬ <span id="battery"><span id="charge"></span></span><div id="objective" style="margin-top:12px">СИГНАЛЫ: 0 / 3</div><div style="margin-top:5px;font-size:10px;letter-spacing:.6px;opacity:.72">НАЙДИ 3 СИГНАЛЬНЫХ СТОЛБА И ВЕРНИСЬ В СТОРОЖКУ</div><div id="resources" style="margin-top:8px;font-size:10px;opacity:.8">ДЕРЕВО: 0 · ТРАВЫ: 0 · ГРИБЫ: 0</div></div><div id="dot"></div><div id="message"></div><div id="doorPrompt" style="position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);font-size:11px;letter-spacing:2px;color:#f1dfb8;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .2s">СТОРОЖКА · E — ОТКРЫТЬ ДВЕРЬ</div><div id="actionPrompt" style="position:absolute;left:50%;bottom:34px;transform:translateX(-50%);font-size:11px;letter-spacing:2px;color:#e6eddf;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .15s;white-space:nowrap"></div><div id="help"><button id="helpToggle" type="button" aria-expanded="true">ПОДСКАЗКИ · H / F1</button><div id="helpPanel">
+ <div class="helpTitle">УПРАВЛЕНИЕ</div>
+ <div class="helpRow"><span>Движение</span><kbd>W A S D</kbd></div>
+ <div class="helpRow"><span>Осмотреться</span><kbd>МЫШЬ</kbd></div>
+ <div class="helpRow"><span>Бежать / красться</span><kbd>SHIFT / CTRL</kbd></div>
+ <div class="helpRow"><span>Прыжок</span><kbd>SPACE</kbd></div>
+ <div class="helpRow"><span>Фонарик</span><kbd>F</kbd></div>
+ <div class="helpRow"><span>Взаимодействие</span><kbd>E</kbd></div>
+ <div class="helpRow"><span>Инвентарь</span><kbd>TAB</kbd></div>
+ <div class="helpRow"><span>Пауза</span><kbd>ESC</kbd></div>
+ <div class="helpTitle" style="margin-top:12px">ВЫЖИВАНИЕ И РЕСУРСЫ</div>
+ <div class="helpRow"><span>Создать топор · 2 дерева + 3 камня</span><kbd>X</kbd></div>
+ <div class="helpRow"><span>Развести костёр · 3 дерева</span><kbd>C</kbd></div>
+ <div class="helpRow"><span>Построить укрытие · 6 дерева + 3 травы</span><kbd>B</kbd></div>
+ <p class="helpTip">Подходи к предметам и дверям: подсказка появится внизу экрана. В домах открывай дверь клавишей E, заходи внутрь и ищи ящики с припасами. Ягоды помогают восстановить здоровье и сытость, а сторожка заряжает фонарь.</p>
+ <p class="helpTip">Нажми H или F1, чтобы скрыть эту панель. Повторное нажатие откроет её снова.</p>
+</div></div>
 <div id="survivalPanel"><div class="meterRow"><span>ЗДОРОВЬЕ</span><span id="healthValue">100</span></div><div class="meter"><div id="healthFill" class="meterFill"></div></div><div class="meterRow"><span>ГОЛОД</span><span id="hungerValue">100</span></div><div class="meter"><div id="hungerFill" class="meterFill"></div></div></div>
 <div id="missionPanel"><strong id="missionTitle">ОПЕРАЦИЯ · НОЧНОЕ ДЕЖУРСТВО</strong><div id="missionObjective">Активируй три сигнальных столба и вернись в сторожку.</div></div>
 </div>
@@ -210,7 +237,17 @@ function createRiverTile(group,tx,tz){
   for(const x of [-1.42,1.42]){for(const z of [-halfBridge+.4,halfBridge-.4]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.075,.095,1.1,7),railMat);post.position.set(lx+x,base+.58,cz+z-group.position.z);post.castShadow=true;group.add(post)}const rail=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,halfBridge*2-.6,7),railMat);rail.rotation.x=Math.PI/2;rail.position.set(lx+x,base+1.05,cz-group.position.z);group.add(rail)}
  }
 }
-const plankCanvas=document.createElement('canvas');plankCanvas.width=plankCanvas.height=512;const pctx=plankCanvas.getContext('2d');pctx.fillStyle='#a5906f';pctx.fillRect(0,0,512,512);for(let r=0;r<8;r++){const py=r*64,shade=.82+Math.random()*.36;pctx.fillStyle=`rgb(${168*shade|0},${146*shade|0},${116*shade|0})`;pctx.fillRect(0,py,512,62);for(let gn=0;gn<46;gn++){pctx.strokeStyle=`rgba(58,44,30,${.08+Math.random()*.16})`;pctx.lineWidth=1;pctx.beginPath();const gy=py+4+Math.random()*54;pctx.moveTo(0,gy);pctx.bezierCurveTo(150,gy+(Math.random()-.5)*5,340,gy+(Math.random()-.5)*5,512,gy+(Math.random()-.5)*4);pctx.stroke()}pctx.fillStyle='rgba(24,17,11,.85)';pctx.fillRect(0,py+62,512,2);pctx.fillStyle='rgba(230,214,180,.16)';pctx.fillRect(0,py,512,2);for(let nn=0;nn<3;nn++){const nx=40+((r*173+nn*211)%430);pctx.fillStyle='rgba(18,14,10,.8)';pctx.beginPath();pctx.arc(nx,py+10,3,0,7);pctx.arc(nx,py+52,3,0,7);pctx.fill()}}const plankTexture=new THREE.CanvasTexture(plankCanvas);plankTexture.colorSpace=THREE.SRGBColorSpace;plankTexture.wrapS=plankTexture.wrapT=THREE.RepeatWrapping;plankTexture.repeat.set(2,1.6);plankTexture.anisotropy=8;function buildHouse(plan,group){
+const plankCanvas=document.createElement('canvas');plankCanvas.width=plankCanvas.height=512;const pctx=plankCanvas.getContext('2d');pctx.fillStyle='#a5906f';pctx.fillRect(0,0,512,512);for(let r=0;r<8;r++){const py=r*64,shade=.82+Math.random()*.36;pctx.fillStyle=`rgb(${168*shade|0},${146*shade|0},${116*shade|0})`;pctx.fillRect(0,py,512,62);for(let gn=0;gn<46;gn++){pctx.strokeStyle=`rgba(58,44,30,${.08+Math.random()*.16})`;pctx.lineWidth=1;pctx.beginPath();const gy=py+4+Math.random()*54;pctx.moveTo(0,gy);pctx.bezierCurveTo(150,gy+(Math.random()-.5)*5,340,gy+(Math.random()-.5)*5,512,gy+(Math.random()-.5)*4);pctx.stroke()}pctx.fillStyle='rgba(24,17,11,.85)';pctx.fillRect(0,py+62,512,2);pctx.fillStyle='rgba(230,214,180,.16)';pctx.fillRect(0,py,512,2);for(let nn=0;nn<3;nn++){const nx=40+((r*173+nn*211)%430);pctx.fillStyle='rgba(18,14,10,.8)';pctx.beginPath();pctx.arc(nx,py+10,3,0,7);pctx.arc(nx,py+52,3,0,7);pctx.fill()}}const plankTexture=new THREE.CanvasTexture(plankCanvas);plankTexture.colorSpace=THREE.SRGBColorSpace;plankTexture.wrapS=plankTexture.wrapT=THREE.RepeatWrapping;plankTexture.repeat.set(2,1.6);plankTexture.anisotropy=8;
+const HOUSE_STYLE_INFO=[
+ {name:'БРЕВЕНЧАТАЯ ИЗБА',hint:'Толстые брёвна, выступающие углы и широкая труба.'},
+ {name:'КАМЕННЫЙ КОТТЕДЖ',hint:'Светлый камень, массивные угловые блоки и арочный вход.'},
+ {name:'МЕТАЛЛИЧЕСКИЙ ПОСТ',hint:'Плоская жестяная крыша, вентиляция и наружная панель.'},
+ {name:'ЛЕСНОЙ ЛОДЖ',hint:'Высокая крыша, просторная веранда и верхнее слуховое окно.'},
+ {name:'ЗАБРОШЕННАЯ УСАДЬБА',hint:'Проваленная крыша, доски на окнах и обвалившаяся кладка.'},
+ {name:'ОХОТНИЧЬЯ ЛОЖА',hint:'Рога над входом, навес, дрова и тёплый фонарь.'},
+ {name:'ФЕРМЕРСКИЙ ДОМ',hint:'Боковой сарай, бочки, ограда и отдельная силосная башня.'}
+];
+function buildHouse(plan,group){
  if(!plan)return null;
  const g=new THREE.Group();g.position.set(plan.x-group.position.x,terrainHeight(plan.x,plan.z)-.15,plan.z-group.position.z);group.add(g);
  const wallColors=[0x574634,0x77766a,0x435148,0x655342,0x4d4a41,0x5d4c36,0x6b4a3a],roofColors=[0x292c27,0x77796f,0x353d3d,0x3c3028,0x2e332a,0x3a4148,0x4a3428],walls=new THREE.MeshStandardMaterial({color:wallColors[plan.style],roughness:plan.style===2?.76:.96,map:plan.style===2?barkTexture:plankTexture,bumpMap:plan.style===2?barkTexture:plankTexture,bumpScale:.02,metalness:plan.style===2?.32:.02}),roofMatHouse=new THREE.MeshStandardMaterial({color:roofColors[plan.style],roughness:plan.style===2?.58:.9,metalness:plan.style===2?.5:.02}),stone=new THREE.MeshStandardMaterial({color:plan.style===1?0x77776b:0x56564d,roughness:1}),frame=new THREE.MeshStandardMaterial({color:0x30281f,roughness:.94}),glass=new THREE.MeshPhysicalMaterial({color:0x9db8ac,emissive:plan.style===4?0x0a0f0c:0xff9a3c,emissiveIntensity:plan.style===4?.05:(plan.style===2?.18:.9),roughness:.06,metalness:0,clearcoat:1,transparent:true,opacity:.32,depthWrite:false,envMapIntensity:1.6,side:THREE.DoubleSide});
@@ -225,9 +262,21 @@ const plankCanvas=document.createElement('canvas');plankCanvas.width=plankCanvas
  add(new THREE.BoxGeometry((w-doorW)/2,wallH,.34),walls,(w+doorW)/4,.5+wallH/2,d/2);
  add(new THREE.BoxGeometry(doorW,.65,.34),walls,0,3.0,d/2);for(const cx of [-1,1])for(const cz of [-1,1])add(new THREE.BoxGeometry(.2,wallH,.2),frame,cx*w/2,.5+wallH/2,cz*d/2);add(new THREE.BoxGeometry(w+.06,.14,.06),frame,0,.62,-d/2-.05);add(new THREE.BoxGeometry(w+.06,.14,.06),frame,0,.62,d/2+.05);for(const cx of [-1,1]){add(new THREE.BoxGeometry(.06,.14,d+.06),frame,cx*w/2-.05,.62,0);add(new THREE.BoxGeometry(.06,.14,d+.06),frame,cx*w/2+.05,.62,0)}add(new THREE.BoxGeometry(w+.7,.16,.18),frame,0,wallH+.42,-d/2-.42);add(new THREE.BoxGeometry(w+.7,.16,.18),frame,0,wallH+.42,d/2+.42);
  const roofRise=plan.style===1?.48:(plan.style===2?.95:(plan.style===3?2.2:(plan.style===4?1.05:(plan.style===5?2.6:1.45)))),slope=Math.atan(roofRise/(w/2)),slopeLen=Math.sqrt((w/2)**2+roofRise**2);
- const leftRoof=add(new THREE.BoxGeometry(slopeLen+.9,.24,d+1.1),roofMatHouse,-w/4,wallH+.5+roofRise*.5,0);leftRoof.rotation.z=slope;
- const rightRoof=add(new THREE.BoxGeometry(slopeLen+.9,.24,d+1.1),roofMatHouse,w/4,wallH+.5+roofRise*.5,0);rightRoof.rotation.z=-slope;
- add(new THREE.BoxGeometry(.34,.32,d+1.2),frame,0,wallH+.5+roofRise,0);if(plan.style!==4){add(new THREE.BoxGeometry(.62,1.7,.62),stone,w*.28,wallH+roofRise+.35,0);add(new THREE.BoxGeometry(.8,.14,.8),stone,w*.28,wallH+roofRise+1.24,0)}
+ let leftRoof=null,rightRoof=null;
+ if(plan.style===2){
+  const flatRoof=add(new THREE.BoxGeometry(w+1.0,.3,d+1.1),roofMatHouse,0,wallH+.68,0);flatRoof.rotation.z=.035;
+  for(let rib=-w/2+.35;rib<w/2;rib+=.55)add(new THREE.BoxGeometry(.045,.035,d+.72),detailMetal,rib,wallH+.85,0,false);
+  for(const z of [-d/2-.48,d/2+.48])add(new THREE.BoxGeometry(w+1.05,.38,.12),detailMetal,0,wallH+.9,z);
+ }else if(plan.style===4){
+  leftRoof=add(new THREE.BoxGeometry(slopeLen+.65,.2,d+1.0),roofMatHouse,-w/4,wallH+.48+roofRise*.5,0);leftRoof.rotation.z=slope*.92;
+  const fallenRoof=add(new THREE.BoxGeometry(slopeLen*.86,.18,d*.62),roofMatHouse,w*.28,wallH+.55+roofRise*.42,.18);fallenRoof.rotation.set(.24,0,-slope*.36);
+  const exposedBeam=add(new THREE.CylinderGeometry(.055,.075,d*.9,7),woodEnd,w*.12,wallH+roofRise*.66,-.12);exposedBeam.rotation.x=Math.PI/2;exposedBeam.rotation.z=-.16;
+ }else{
+  leftRoof=add(new THREE.BoxGeometry(slopeLen+.9,.24,d+1.1),roofMatHouse,-w/4,wallH+.5+roofRise*.5,0);leftRoof.rotation.z=slope;
+  rightRoof=add(new THREE.BoxGeometry(slopeLen+.9,.24,d+1.1),roofMatHouse,w/4,wallH+.5+roofRise*.5,0);rightRoof.rotation.z=-slope;
+ }
+ if(plan.style!==2&&plan.style!==4)add(new THREE.BoxGeometry(.34,.32,d+1.2),frame,0,wallH+.5+roofRise,0);
+ if(plan.style!==4){add(new THREE.BoxGeometry(.62,1.7,.62),stone,w*.28,wallH+roofRise+.35,0);add(new THREE.BoxGeometry(.8,.14,.8),stone,w*.28,wallH+roofRise+1.24,0)}
  for(const x of [-w/2+.25,w/2-.25])add(new THREE.CylinderGeometry(.12,.15,wallH+.25,8),frame,x,2.05,d/2-.28);
  for(const [x,z,rot] of [[-2.3,-d/2-.18,0],[2.3,-d/2-.18,0],[-w/2-.18,-1,Math.PI/2],[w/2+.18,1,Math.PI/2]]){
   const pane=add(new THREE.BoxGeometry(1.15,1.0,.055),glass,x,2.1,z,false);pane.rotation.y=rot;
@@ -303,6 +352,48 @@ const plankCanvas=document.createElement('canvas');plankCanvas.width=plankCanvas
   for(let fx=-4;fx<=4;fx+=1.3){if(Math.abs(fx)<1)continue;add(new THREE.CylinderGeometry(.06,.075,1.25,7),frame,fx,1.05,d/2+3.2)}
   for(const side of [-1,1])for(const ry of [1.15,1.5])add(new THREE.BoxGeometry(3.2,.09,.06),frame,side*2.6,ry,d/2+3.2);
  }
+
+ if(plan.style===1){
+  // A stone cottage reads as masonry, not timber: a block arch and deep quoins frame the entrance.
+  for(let i=0;i<9;i++){const a=Math.PI+i*Math.PI/8,x=Math.cos(a)*.98,y=2.62+Math.sin(a)*.72,block=add(new THREE.BoxGeometry(.3,.24,.28),detailStone,x,y,d/2+.28);block.rotation.z=(a-Math.PI*1.5)*.7}
+  for(const side of [-1,1])for(let row=0;row<5;row++)add(new THREE.BoxGeometry(.48,.46,.48),detailStone,side*(w/2+.18),.82+row*.53,d/2-.12);
+  const dormer=add(new THREE.BoxGeometry(1.45,.82,.35),walls,0,wallH+1.02,-d/2-.04);
+  const dormerCap=add(new THREE.ConeGeometry(1.05,.72,4),roofMatHouse,0,wallH+1.78,-d/2-.06);dormerCap.rotation.y=Math.PI/4;
+ }else if(plan.style===2){
+  // Field hut: exterior generator, conduits and a plainly industrial antenna.
+  const generator=add(new THREE.BoxGeometry(1.2,.92,.8),detailMetal,w/2+.72,.96,-d*.18);
+  for(let y=0;y<3;y++)add(new THREE.BoxGeometry(1.22,.045,.84),woodEnd,w/2+.72,.62+y*.24,-d*.18,false);
+  const grille=add(new THREE.BoxGeometry(.72,.42,.05),frame,w/2+.72,1.02,-d*.18-.43,false);
+  for(let i=0;i<5;i++)add(new THREE.BoxGeometry(.035,.34,.035),detailMetal,w/2+.43+i*.145,1.02,-d*.18-.47,false);
+  const pipe=add(new THREE.CylinderGeometry(.075,.1,2.0,9),detailMetal,-w/2-.28,3.85,-d*.25);pipe.rotation.z=-.14;
+  add(new THREE.BoxGeometry(.7,.12,.42),detailMetal,-w/2-.28,4.82,-d*.25);
+  const aerial=add(new THREE.CylinderGeometry(.018,.035,1.8,6),detailMetal,w*.34,4.0,d*.2);aerial.rotation.z=.08;
+  add(new THREE.SphereGeometry(.09,8,6),new THREE.MeshBasicMaterial({color:0xc7d7a5}),w*.34,4.92,d*.2,false);
+ }else if(plan.style===3){
+  // Timber lodge: deep veranda roof and paired supports make a broad, welcoming silhouette.
+  const verandaRoof=add(new THREE.BoxGeometry(w*.76,.18,2.45),roofMatHouse,0,2.95,d/2+1.0);verandaRoof.rotation.x=.08;
+  for(const side of [-1,1]){
+   const post=add(new THREE.CylinderGeometry(.105,.14,2.65,9),frame,side*(w*.34),1.55,d/2+1.85);post.castShadow=true;
+   add(new THREE.BoxGeometry(.52,.12,.42),detailStone,side*(w*.34),.16,d/2+1.85);
+   const brace=add(new THREE.BoxGeometry(.1,.62,.1),woodEnd,side*(w*.34),2.52,d/2+.98);brace.rotation.x=.68;
+  }
+  add(new THREE.BoxGeometry(w*.78,.12,.16),frame,0,2.62,d/2+1.82);
+ }else if(plan.style===4){
+  // Ruin: fallen masonry and a broken roof edge, with boards covering the openings.
+  for(let i=0;i<8;i++){const rubble=add(new THREE.DodecahedronGeometry(.22+(i%3)*.08,0),detailStone,-w*.48+(i%4)*.48,.48+((i*7)%3)*.12,d/2+.45+Math.floor(i/4)*.45);rubble.rotation.set(i*.23,i*.61,i*.17)}
+  const brokenGutter=add(new THREE.CylinderGeometry(.055,.07,d*.76,7),woodEnd,w*.47,wallH+1.02,d*.12);brokenGutter.rotation.x=Math.PI/2;brokenGutter.rotation.z=.12;
+  const hangingBoard=add(new THREE.BoxGeometry(.16,1.55,.09),woodEnd,w/2+.26,1.65,-d*.38);hangingBoard.rotation.z=.26;
+ }else if(plan.style===6){
+  // Farmhouse: a separate metal silo and ladder create a barn/farm profile.
+  const siloX=w/2+2.55,siloZ=-d*.2;
+  const siloMat=new THREE.MeshStandardMaterial({color:0x707a73,metalness:.42,roughness:.78});
+  const silo=add(new THREE.CylinderGeometry(.82,.88,3.25,14),siloMat,siloX,2.12,siloZ);
+  const siloRoof=add(new THREE.ConeGeometry(1.0,.65,14),roofMatHouse,siloX,4.07,siloZ);
+  for(let y=.85;y<3.4;y+=.42){const hoop=add(new THREE.TorusGeometry(.86,.025,5,18),detailMetal,siloX,y,siloZ);hoop.rotation.x=Math.PI/2}
+  for(let y=.8;y<3.25;y+=.42){const rung=add(new THREE.BoxGeometry(.48,.045,.045),frame,siloX, y,siloZ-.9)}
+  for(const side of [-1,1])add(new THREE.CylinderGeometry(.04,.05,3.0,6),frame,siloX+side*.26,2.1,siloZ-.87);
+  const vent=add(new THREE.CylinderGeometry(.07,.09,.5,8),detailMetal,siloX,4.38,siloZ);
+ }
 const doorCollider={minX:plan.x-doorW/2-.08,maxX:plan.x+doorW/2+.08,minZ:plan.z+d/2-.34,maxZ:plan.z+d/2+.05};
  const colliders=[
   {minX:plan.x-w/2,maxX:plan.x+w/2,minZ:plan.z-d/2-.2,maxZ:plan.z-d/2+.2},
@@ -312,7 +403,7 @@ const doorCollider={minX:plan.x-doorW/2-.08,maxX:plan.x+doorW/2+.08,minZ:plan.z+
   {minX:plan.x+doorW/2,maxX:plan.x+w/2,minZ:plan.z+d/2-.2,maxZ:plan.z+d/2+.2},doorCollider
  ];
  for(const c of colliders){group.userData.colliders.push(c);worldColliders.push(c)}
- const record={group:g,x:plan.x,z:plan.z,door,doorOpen:false,doorCollider,search:{x:plan.x+2.45,z:plan.z+2.65,object:stash,lid:stashLid,used:false},plan,owner:group};
+ const houseInfo=HOUSE_STYLE_INFO[plan.style]||HOUSE_STYLE_INFO[0];const record={group:g,x:plan.x,z:plan.z,door,doorOpen:false,doorCollider,houseType:houseInfo.name,houseHint:houseInfo.hint,search:{x:plan.x+2.45,z:plan.z+2.65,object:stash,lid:stashLid,used:false},plan,owner:group};
  worldHouses.push(record);houseRecords.push(record);return record;
 }
 function setWorldHouseDoor(h,open){h.doorOpen=open;h.door.userData.targetY=open?-Math.PI*.48:0;const i=worldColliders.indexOf(h.doorCollider);if(open&&i>=0)worldColliders.splice(i,1);else if(!open&&i<0)worldColliders.push(h.doorCollider)}
@@ -939,6 +1030,11 @@ document.addEventListener('pointerlockerror',()=>{locked=false;console.warn('Poi
 let dragging=false,lastMX=0,lastMY=0;addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('button,input,select'))return;dragging=true;lastMX=e.clientX;lastMY=e.clientY;if(gameStarted&&!locked)setPointer()});addEventListener('mouseup',()=>{dragging=false});addEventListener('touchstart',e=>{if(e.touches.length===1){dragging=true;lastMX=e.touches[0].clientX;lastMY=e.touches[0].clientY}},{passive:true});addEventListener('touchmove',e=>{if(dragging&&e.touches.length===1){const tt=e.touches[0];yaw-=(tt.clientX-lastMX)*.005*mouseSensitivity;pitch-=(tt.clientY-lastMY)*.004*mouseSensitivity;lastMX=tt.clientX;lastMY=tt.clientY;pitch=Math.max(-1.45,Math.min(1.45,pitch))}},{passive:true});addEventListener('touchend',()=>{dragging=false});document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.0022*mouseSensitivity;pitch-=e.movementY*.0018*mouseSensitivity}else if(dragging){const dx=e.movementX||(e.clientX-lastMX),dy=e.movementY||(e.clientY-lastMY);yaw-=dx*.004*mouseSensitivity;pitch-=dy*.0032*mouseSensitivity;lastMX=e.clientX;lastMY=e.clientY}else return;pitch=Math.max(-1.45,Math.min(1.45,pitch))});
 document.addEventListener('keydown',e=>{if(gameStarted&&isGameControlKey(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==='Space'&&gameStarted&&onGround)jumpQueued=true;if(e.code==='Tab'&&gameStarted){toggleInventory();return}if(e.code==='KeyF'&&gameStarted){if(charge>0){lightOn=!lightOn;flashlight.visible=lightOn;syncFlashlightQuality()}else say('ФОНАРЬ РАЗРЯЖЕН — ПОДОЖДИ, ПОКА ОН ЗАРЯДИТСЯ')}if(e.code==='Escape'){if(gameStarted)pauseGame();else if(menuIsPause)document.getElementById('start').click()}if(e.code==='KeyE'&&gameStarted)interact();if(e.code==='KeyC'&&gameStarted)craftCampfire();if(e.code==='KeyX'&&gameStarted)craftAxe();if(e.code==='KeyB'&&gameStarted)craftShelter()},true);
 document.addEventListener('keyup',e=>{keys[e.code]=false},true);
+const helpPanel=document.getElementById('helpPanel'),helpToggle=document.getElementById('helpToggle');
+let helpIsOpen=true;try{const savedHelp=localStorage.getItem('lost-woods-help-open');if(savedHelp!==null)helpIsOpen=savedHelp==='1'}catch{}
+function setHelpOpen(open){helpIsOpen=!!open;helpPanel.hidden=!helpIsOpen;helpToggle.setAttribute('aria-expanded',String(helpIsOpen));helpToggle.textContent=helpIsOpen?'СКРЫТЬ ПОДСКАЗКИ · H / F1':'ПОДСКАЗКИ · H / F1';try{localStorage.setItem('lost-woods-help-open',helpIsOpen?'1':'0')}catch{}}
+helpToggle.addEventListener('click',()=>setHelpOpen(!helpIsOpen));setHelpOpen(helpIsOpen);
+document.addEventListener('keydown',e=>{if((e.code==='KeyH'||e.code==='F1')&&!e.repeat){e.preventDefault();setHelpOpen(!helpIsOpen)}});
 const clearInputState=()=>{for(const code of Object.keys(keys))keys[code]=false;dragging=false};
 window.addEventListener('blur',clearInputState);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInputState()});
@@ -1023,8 +1119,9 @@ function updateInteractionHint(){
  else if(nearDoor)hint=cabinDoorOpen?'E — ЗАКРЫТЬ ДВЕРЬ':'E — ОТКРЫТЬ ДВЕРЬ';
  else if(posts.some(q=>!q.active&&q.p.position.distanceTo(player)<3.2))hint='E — ВКЛЮЧИТЬ СИГНАЛЬНЫЙ МАЯК';
  else if(campfires.some(q=>Math.hypot(q.g.position.x-player.x,q.g.position.z-player.z)<3.2))hint='E — СОГРЕТЬСЯ У КОСТРА';
- else if(worldHouses.some(h=>Math.hypot(player.x-h.x,player.z-(h.z+5))<3.4)){const h=worldHouses.find(h=>Math.hypot(player.x-h.x,player.z-(h.z+5))<3.4);hint=h.doorOpen?'E — ЗАКРЫТЬ ДВЕРЬ ДОМА':'E — ОТКРЫТЬ ДВЕРЬ ДОМА'}
- else if(worldHouses.some(h=>h.doorOpen&&!h.search.used&&Math.hypot(player.x-h.search.x,player.z-h.search.z)<2.8))hint='E — ОБЫСКАТЬ ЯЩИК';
+ else if(worldHouses.some(h=>Math.hypot(player.x-h.x,player.z-(h.z+5))<3.4)){const h=worldHouses.find(h=>Math.hypot(player.x-h.x,player.z-(h.z+5))<3.4);hint=(h.doorOpen?'E — ЗАКРЫТЬ ДВЕРЬ · ':'E — ОТКРЫТЬ ДВЕРЬ · ')+h.houseType}
+ else if(worldHouses.some(h=>h.doorOpen&&!h.search.used&&Math.hypot(player.x-h.search.x,player.z-h.search.z)<2.8))hint='E — ОБЫСКАТЬ ЯЩИК · ВНУТРИ МОГУТ БЫТЬ ПРИПАСЫ';
+ else if(worldHouses.some(h=>Math.hypot(player.x-h.x,player.z-h.z)<Math.max(h.plan.width,h.plan.depth)*.78+3.5)){const h=worldHouses.find(h=>Math.hypot(player.x-h.x,player.z-h.z)<Math.max(h.plan.width,h.plan.depth)*.78+3.5);hint=h.houseType+' · '+h.houseHint}
 
  else if(shelters.some(q=>Math.hypot(q.x-player.x,q.z-player.z)<3.2))hint='E — ОТДОХНУТЬ В УКРЫТИИ';
  else if(worldTrees.some(q=>!q.felled&&Math.hypot(q.wx-player.x,q.wz-player.z)<3.1))hint=hasAxe?'E — РУБИТЬ ДЕРЕВО':'X — СОЗДАТЬ ТОПОР · НУЖНЫ ДЕРЕВО И КАМЕНЬ';
