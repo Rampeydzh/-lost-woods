@@ -80,6 +80,7 @@ const flashlightFill = new THREE.PointLight(0xffdfae, 9, 7, 2); scene.add(flashl
 
 let state = createPlayerState();
 let playerRig = null, gameStarted = false, paused = false, dragging = false, pointerLocked = false;
+let firstPersonArms = null, firstPersonLeftArm = null, firstPersonRightArm = null;
 let cameraYaw = 0, cameraPitch = .13, playerFacing = 0;
 let playerY = 0, verticalVelocity = 0, grounded = true, sprintLocked = false, isSprinting = false;
 let rainLevel = 0, elapsed = 0, saveTimer = 0, uiTimer = 0, mapTimer = 0, landmarkTimer = 0;
@@ -93,6 +94,7 @@ const lightDirection = new THREE.Vector3();
 const lightPosition = new THREE.Vector3();
 const lightTarget = new THREE.Vector3();
 const rightVector = new THREE.Vector3(1, 0, 0);
+const cameraUpVector = new THREE.Vector3(0, 1, 0);
 const movement = new THREE.Vector3();
 const raycaster = new THREE.Raycaster();
 const clock = new THREE.Clock();
@@ -174,13 +176,15 @@ function updateFlashlight(dt) {
   const active = state.flashlightOn && state.battery > 0;
   flashlight.visible = active; flashlightFill.visible = active; flashBeam.visible = active; flashlightDust.visible = active;
   if (!playerRig) return;
-  playerRig.root.updateMatrixWorld(true);
-  playerRig.lampAnchor.getWorldPosition(lightPosition);
-  if (!Number.isFinite(lightPosition.x) || lightPosition.y < .2 || Math.abs(lightPosition.x - playerPosition.x) > 2) {
-    lightPosition.set(playerPosition.x + .32 * Math.cos(playerFacing), playerPosition.y + 1.3, playerPosition.z - .32 * Math.sin(playerFacing));
-  }
-  const cp = Math.cos(cameraPitch), sp = Math.sin(cameraPitch);
-  lightDirection.set(-Math.sin(cameraYaw) * cp, -sp, -Math.cos(cameraYaw) * cp).normalize();
+  camera.updateMatrixWorld(true);
+  camera.getWorldDirection(lightDirection).normalize();
+  rightVector.setFromMatrixColumn(camera.matrixWorld, 0).normalize();
+  cameraUpVector.setFromMatrixColumn(camera.matrixWorld, 1).normalize();
+  // The beam begins just ahead of the visible right-hand flashlight.
+  lightPosition.copy(camera.position)
+    .addScaledVector(lightDirection, .76)
+    .addScaledVector(rightVector, .27)
+    .addScaledVector(cameraUpVector, -.22);
   lightTarget.copy(lightPosition).addScaledVector(lightDirection, 28);
   flashlight.position.copy(lightPosition);
   flashlight.target.position.copy(lightTarget);
@@ -195,6 +199,30 @@ function updateFlashlight(dt) {
   playerRig.flashlightModel?.traverse?.(object => {
     if (object.material?.emissive) object.material.emissiveIntensity = active ? 2.2 : 0;
   });
+}
+function mountFirstPersonArms() {
+  if (firstPersonArms) camera.remove(firstPersonArms);
+  firstPersonArms = new THREE.Group();
+  firstPersonArms.name = 'first-person-visible-arms';
+  firstPersonLeftArm = playerRig.modelParts.arms[0].shoulder.clone(true);
+  firstPersonRightArm = playerRig.modelParts.arms[1].shoulder.clone(true);
+  firstPersonLeftArm.name = 'first-person-left-arm';
+  firstPersonRightArm.name = 'first-person-right-arm';
+  firstPersonLeftArm.position.set(-.35, -.055, -.56);
+  firstPersonRightArm.position.set(.35, -.045, -.58);
+  firstPersonLeftArm.rotation.set(.72, 0, -.14);
+  firstPersonRightArm.rotation.set(.82, 0, .14);
+  firstPersonLeftArm.scale.setScalar(.88);
+  firstPersonRightArm.scale.setScalar(.88);
+  firstPersonArms.add(firstPersonLeftArm, firstPersonRightArm);
+  camera.add(firstPersonArms);
+  firstPersonArms.position.set(0, 0, 0);
+}
+function unmountFirstPersonArms() {
+  if (firstPersonArms) camera.remove(firstPersonArms);
+  firstPersonArms = null;
+  firstPersonLeftArm = null;
+  firstPersonRightArm = null;
 }
 function updateCamera(dt) {
   const crouching = keys.ControlLeft || keys.ControlRight;
@@ -554,8 +582,8 @@ function beginExpedition(continueSave) {
   }
   applySavedWorldState();
   cameraYaw = playerFacing;
-  playerRig.modelParts.head.visible = false;
-  playerRig.modelParts.neck.visible = false;
+  playerRig.root.visible = false;
+  mountFirstPersonArms();
   gameStarted = true; paused = false;
   $('titleScreen').classList.add('hidden'); $('pauseScreen').classList.add('hidden'); $('hud').classList.remove('hidden');
   startAudio(); canvas.requestPointerLock?.(); updateHUD(); saveGame();
@@ -609,7 +637,7 @@ function bindUI() {
   $('resumeButton').addEventListener('click', resumeGame);
   $('inventoryButton').addEventListener('click', () => setPanel('inventory', true));
   $('journalButton').addEventListener('click', () => setPanel('journal', true));
-  $('returnMenuButton').addEventListener('click', () => { gameStarted = false; paused = false; saveGame(); playerRig.modelParts.head.visible = true; playerRig.modelParts.neck.visible = true; scene.remove(playerRig.root); previewScene.add(playerRig.root); playerRig.root.position.set(0,0,0); $('pauseScreen').classList.add('hidden'); $('titleScreen').classList.remove('hidden'); $('hud').classList.add('hidden'); });
+  $('returnMenuButton').addEventListener('click', () => { gameStarted = false; paused = false; saveGame(); unmountFirstPersonArms(); playerRig.root.visible = true; scene.remove(playerRig.root); previewScene.add(playerRig.root); playerRig.root.position.set(0,0,0); $('pauseScreen').classList.add('hidden'); $('titleScreen').classList.remove('hidden'); $('hud').classList.add('hidden'); });
   $('closeInventory').addEventListener('click', () => setPanel('inventory', false));
   $('closeJournal').addEventListener('click', () => setPanel('journal', false));
   $('closeMap').addEventListener('click', () => setPanel('map', false));
