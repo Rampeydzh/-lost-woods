@@ -268,5 +268,11 @@ if (source.includes('let creatures') || source.includes('const creatures') || so
   process.exit(1);
 }
 
+// Shader regression guard: injected GLSL must contain real newline escapes, not literal backslash-n text.
+const waterShaderInjection = source.split('\n').find(line => line.includes('riverMaterial.onBeforeCompile'));
+if (!waterShaderInjection || waterShaderInjection.includes(String.raw`\\n`) || !waterShaderInjection.includes(String.raw`\n`)) {
+  console.error('River shader injection contains an invalid escaped newline sequence.');
+  process.exit(1);
+}
 console.log('Project checks passed: module syntax, DOM ids, menu/settings, cabin interior, controls, save restoration, cabin doorway tests, collision integration, chunked rendering, first-person body, volumetric flashlight, PBR upgrades and animation loop.');
 
