@@ -252,7 +252,14 @@ function loadGame() {
     if (!saved || saved.version !== 2) return false;
     state = createPlayerState(saved);
     foundFieldSecrets.clear();
-    for (const id of saved.fieldSecrets || []) if (typeof id === 'string') foundFieldSecrets.add(id);
+    for (const id of saved.fieldSecrets || []) {
+      if (typeof id !== 'string') continue;
+      const shortId = id.startsWith('field-secret-') ? id.slice('field-secret-'.length) : '';
+      const migratedId = shortId.length === 2 && Number.isInteger(Number(shortId))
+        ? 'field-secret-' + shortId.padStart(3, '0')
+        : id;
+      foundFieldSecrets.add(migratedId);
+    }
     fieldSecrets.restore([...foundFieldSecrets]);
     for (const id of saved.searched || []) if (typeof id === 'string') searchedIds.add(id);
     for (const id of saved.collected || []) if (typeof id === 'string') collectedIds.add(id);
