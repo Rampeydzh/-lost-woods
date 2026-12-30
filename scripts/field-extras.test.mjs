@@ -21,7 +21,12 @@ test('200 models are instanced by sector and collection persists through restore
   assert.equal(field.points.length, 200);
   assert.ok(field.chunks.length > 0);
   assert.ok(field.chunks.every(chunk => chunk.meshes.length > 0));
-  assert.ok(field.points.every(point => point.mesh && point.matrix));
+  assert.ok(field.points.every(point => point.mesh && point.mesh.geometry));
+  assert.equal(new Set(field.points.map(point => point.mesh.geometry)).size, 200);
+  for (const point of field.points) {
+    const triangles = point.mesh.geometry.index ? point.mesh.geometry.index.count / 3 : point.mesh.geometry.attributes.position.count / 3;
+    assert.ok(triangles >= 10000, 'Every collectible must have at least 10,000 triangles');
+  }
   const sample = field.points[0];
   assert.equal(field.collect(sample), true);
   assert.equal(sample.found, true);
