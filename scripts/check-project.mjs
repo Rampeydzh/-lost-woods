@@ -142,16 +142,16 @@ for (const [marker, label] of controlBindings) {
   }
 }
 
-const mobileControls = ['mobileControls', 'movePad', 'moveThumb', 'runTouch', 'useTouch', 'lightTouch', 'pauseTouch'];
-for (const id of mobileControls) {
-  if (!ids.includes(id)) {
-    console.error(`Missing mobile control: #${id}`);
+const forbiddenMobileControls = ['mobileControls', 'movePad', 'moveThumb', 'runTouch', 'useTouch', 'lightTouch', 'pauseTouch'];
+for (const id of forbiddenMobileControls) {
+  if (ids.includes(id)) {
+    console.error(`PC-only build must not include mobile control: #${id}`);
     process.exit(1);
   }
 }
-for (const marker of ["function updateMovePad(e)", "function resetMovePad()", "bindTouchAction('useTouch'", "bindTouchAction('lightTouch'", "bindTouchAction('pauseTouch'", "mobileInput.running?7.2:4.1", "const isTouchDevice=matchMedia('(pointer:coarse)').matches||innerWidth<=800"]) {
+for (const marker of ["const isTouchDevice=false;", "renderer.domElement.addEventListener('mousemove'", "if(gameStarted&&!locked)setPointer()"]) {
   if (!source.includes(marker)) {
-    console.error(`Missing mobile interaction: ${marker}`);
+    console.error(`Missing PC interaction: ${marker}`);
     process.exit(1);
   }
 }
