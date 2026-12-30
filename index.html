@@ -131,7 +131,7 @@ document.getElementById('start').addEventListener('click',()=>{if(!window.__lost
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/"}}
 </script>
-<script>(function(){window.__lwV='ldw-r14-character-fox-20261230';try{var done=sessionStorage.getItem('lw-fresh-'+window.__lwV);var loaded=localStorage.getItem('lw-loaded-v');if(!done&&loaded!==window.__lwV){sessionStorage.setItem('lw-fresh-'+window.__lwV,'1');var u=new URL(location.href);u.searchParams.set('v',window.__lwV);location.replace(u.toString())}}catch(e){}})();</script><script type="module">
+<script>(function(){window.__lwV='ldw-r15-creature-init-order-20261230';try{var done=sessionStorage.getItem('lw-fresh-'+window.__lwV);var loaded=localStorage.getItem('lw-loaded-v');if(!done&&loaded!==window.__lwV){sessionStorage.setItem('lw-fresh-'+window.__lwV,'1');var u=new URL(location.href);u.searchParams.set('v',window.__lwV);location.replace(u.toString())}}catch(e){}})();</script><script type="module">
 import * as THREE from 'three';
 import { moveCircleAgainstAabbs } from './src/world-collision.js';
 import { getViewportMetrics, isGameControlKey } from './src/runtime-helpers.js';
@@ -661,7 +661,7 @@ function createPotatoBag(){const g=new THREE.Group(),fabric=new THREE.MeshStanda
 function createMissionTrack(x,z,index){const g=new THREE.Group(),dark=new THREE.MeshStandardMaterial({color:0x302920,roughness:1}),brown=new THREE.MeshStandardMaterial({color:0x99764d,roughness:1});const pad=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),dark);pad.scale.set(1.3,.13,.85);g.add(pad);for(let i=0;i<3;i++){const toe=new THREE.Mesh(new THREE.SphereGeometry(.075,7,5),brown);toe.position.set((i-1)*.13,.04,-.17);g.add(toe)}g.position.set(x,terrainHeight(x,z)+.035,z);g.rotation.y=index*.9;scene.add(g);missionTracks.push({mesh:g,x,z,found:false})}
 function createMissionFox(){const fox=creatures.fox.root;scene.add(fox);return fox}
 function createDossierToken(){const g=new THREE.Group(),metal=new THREE.MeshStandardMaterial({color:0x4f6662,metalness:.82,roughness:.28}),glowMat=new THREE.MeshStandardMaterial({color:0x9ed8b5,emissive:0x2c9b70,emissiveIntensity:1.2,metalness:.4,roughness:.3});const disk=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.07,12),metal);disk.rotation.x=Math.PI/2;g.add(disk);const core=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),glowMat);core.position.z=.06;g.add(core);g.visible=false;scene.add(g);return g}
-const potatoBag=createPotatoBag();createMissionTrack(9.1,4.8,0);createMissionTrack(14,-1,1);createMissionTrack(18,4,2);const dossierFox=createMissionFox(),dossierToken=createDossierToken();missionTracks.forEach(q=>q.mesh.visible=false);
+const potatoBag=createPotatoBag();createMissionTrack(9.1,4.8,0);createMissionTrack(14,-1,1);createMissionTrack(18,4,2);let dossierFox=null;const dossierToken=createDossierToken();missionTracks.forEach(q=>q.mesh.visible=false);
 function resetDossier(){missionStage=0;missionTracksFound=0;foxMoving=false;dossierFox.visible=false;dossierToken.visible=false;const active=activeOperationId==='potato-dossier';potatoBag.visible=active;missionTracks.forEach(q=>{q.found=false;q.mesh.visible=active&&missionStage===1});updateMissionHud()}
 function applyDossierSave(stage,found){const p=clampMissionProgress(Number(stage),Number(found));missionStage=p.stage;missionTracksFound=p.clues;const active=activeOperationId==='potato-dossier';potatoBag.visible=active&&missionStage===0;missionTracks.forEach((q,i)=>{q.found=i<missionTracksFound;q.mesh.visible=active&&missionStage===1&&!q.found});dossierFox.visible=active&&missionStage===2;dossierToken.visible=active&&missionStage===3;foxMoving=false;if(missionStage===2){dossierFox.position.set(20,terrainHeight(20,-7),-7);dossierFox.rotation.y=Math.PI}if(missionStage===3)dossierToken.position.set(32,terrainHeight(32,-20)+.25,-20);updateMissionHud()}
 renderOperations();syncOperationMarkers();updateMissionHud();
@@ -934,7 +934,7 @@ const posts=[];for(const [x,z] of [[-9,-12],[10,-30],[-5,-52]]){const p=new THRE
 
 const deerFurTexture=makeNoiseTexture('#7d6240',.16,true);deerFurTexture.repeat.set(4,3);
 const wolfFurTexture=makeNoiseTexture('#454a45',.15,true);wolfFurTexture.repeat.set(4,3);
-const creatures=createForestAnimals(deerFurTexture,wolfFurTexture);
+const creatures=createForestAnimals(deerFurTexture,wolfFurTexture);\ndossierFox=createMissionFox();
 const animal=creatures.deer.root,deerLegs=creatures.deer.legs.upper,deerLowerLegs=creatures.deer.legs.lower,deerHead=creatures.deer.head,deerTail=creatures.deer.tail;
 animal.position.set(-13,terrainHeight(-13,-23),-23);animal.visible=false;scene.add(animal);let deerTimer=4,deerVisible=false,deerState='hidden',deerStateTimer=0,firstDeerEncounter=true;
 const wolf=creatures.wolf.root,wolfLegs=creatures.wolf.legs.upper,wolfLowerLegs=creatures.wolf.legs.lower,wolfHead=creatures.wolf.head;
