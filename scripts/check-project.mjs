@@ -36,4 +36,42 @@ if (check.status !== 0) {
   process.exit(check.status ?? 1);
 }
 
-console.log('Project checks passed: module entry point, Three.js import, renderer, animation loop, and JavaScript syntax.');
+
+const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map((match) => match[1]);
+const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
+if (duplicates.length) {
+  console.error(`Duplicate HTML id(s): ${[...new Set(duplicates)].join(', ')}`);
+  process.exit(1);
+}
+
+const requiredControls = ['intro', 'panel', 'start', 'mobileControls', 'stickBase', 'stick', 'runBtn', 'lightBtn', 'useBtn', 'pauseBtn', 'charge', 'objective', 'message'];
+for (const id of requiredControls) {
+  if (!ids.includes(id)) {
+    console.error(`Required game control or HUD element is missing: #${id}`);
+    process.exit(1);
+  }
+}
+
+const controlBindings = [
+  ["document.getElementById('start').onclick", 'start button click handler'],
+  ["document.getElementById('pauseBtn').addEventListener('click',pauseGame)", 'mobile pause button handler'],
+  ["document.getElementById('useBtn').addEventListener('click',interact)", 'mobile interaction button handler'],
+  ["document.getElementById('lightBtn').addEventListener('click'", 'mobile flashlight button handler'],
+  ["document.addEventListener('keydown'", 'keyboard controls'],
+  ["document.addEventListener('keyup'", 'keyboard release handler'],
+];
+for (const [marker, label] of controlBindings) {
+  if (!source.includes(marker)) {
+    console.error(`Missing ${label}.`);
+    process.exit(1);
+  }
+}
+
+const loadCalls = [...source.matchAll(/\\bloadGame\\(\\);/g)].length;
+if (loadCalls !== 1) {
+  console.error(`Expected one save restoration call after scene setup, found ${loadCalls}.`);
+  process.exit(1);
+}
+
+console.log('Project checks passed: module syntax, Three.js entry point, unique DOM ids, game controls, save restoration and animation loop.');
+
