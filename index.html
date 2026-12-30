@@ -199,7 +199,7 @@ const ground=new THREE.Mesh(terrainGeo,groundMat);ground.rotation.x=-Math.PI/2;g
 ground.visible=false; // The streamed terrain tiles replace the old finite floor.
 
 // Infinite streamed terrain. The world is deterministic: revisiting a coordinate rebuilds the same tile.
-const TILE_SIZE=88,TILE_RADIUS=2,worldTiles=new Map(),worldLoot=[],worldTrees=[],worldRivers=[],worldHouses=[],bridgePlatforms=[];
+const TILE_SIZE=88,TILE_RADIUS=2,worldTiles=new Map(),worldLoot=[],worldTrees=[],worldRivers=[],worldHouses=[],bridgePlatforms=[],searchedContainerIds=new Set(),activeSignalPulses=[];
 const tileGroundMaterial=new THREE.MeshPhysicalMaterial({color:0xffffff,map:groundTexture,normalMap:groundTexture.userData.normalMap,normalScale:new THREE.Vector2(.85,.85),roughnessMap:groundTexture.userData.roughnessMap,roughness:1,clearcoat:.18,clearcoatRoughness:.35,vertexColors:true,envMapIntensity:.5});
 const waterCanvas=document.createElement('canvas');waterCanvas.width=512;waterCanvas.height=512;const waterCtx=waterCanvas.getContext('2d');waterCtx.fillStyle='#355c60';waterCtx.fillRect(0,0,512,512);for(let i=0;i<1900;i++){const x=Math.random()*512,y=Math.random()*512;waterCtx.strokeStyle=Math.random()>.5?'rgba(190,215,206,.12)':'rgba(8,26,31,.16)';waterCtx.lineWidth=.5+Math.random()*2;waterCtx.beginPath();waterCtx.moveTo(x,y);waterCtx.lineTo(x+5+Math.random()*28,y+(Math.random()-.5)*3);waterCtx.stroke()}const waterTexture=new THREE.CanvasTexture(waterCanvas);waterTexture.colorSpace=THREE.SRGBColorSpace;waterTexture.wrapS=waterTexture.wrapT=THREE.RepeatWrapping;waterTexture.repeat.set(3,1.2);
 const waterNormalTexture=groundTexture.userData.normalMap.clone();waterNormalTexture.repeat.set(7,3);waterNormalTexture.needsUpdate=true;const riverMaterial=new THREE.MeshPhysicalMaterial({color:0x86a8a4,map:waterTexture,normalMap:waterNormalTexture,normalScale:new THREE.Vector2(.5,.5),roughness:.1,metalness:.05,clearcoat:1,clearcoatRoughness:.06,side:THREE.DoubleSide,transparent:true,opacity:.84,depthWrite:false,envMapIntensity:1.35});
@@ -297,8 +297,14 @@ function buildHouse(plan,group){
  add(new THREE.BoxGeometry(.8,1.35,.78),stone,2.55,1.25,-3.25);
  add(new THREE.BoxGeometry(.55,2.1,.55),stone,2.55,3.0,-3.25);
  const lamp=new THREE.PointLight(0xffb968,plan.style===1?1.25:1.65,10);lamp.position.set(0,2.45,-.4);g.add(lamp);
- const stash=add(new THREE.BoxGeometry(.9,.72,.78),new THREE.MeshStandardMaterial({color:0x6b4a2e,roughness:.94}),2.45,.92,2.65);
+ const crateWood=new THREE.MeshStandardMaterial({color:0x765337,roughness:.96}),crateIron=new THREE.MeshStandardMaterial({color:0x373c37,metalness:.48,roughness:.68});
+ const stash=add(new THREE.BoxGeometry(.9,.72,.78),crateWood,2.45,.92,2.65);
  const stashLid=add(new THREE.BoxGeometry(.98,.16,.84),frame,2.45,1.35,2.65);
+ const stashExtra=add(new THREE.BoxGeometry(.86,.66,.76),crateWood,-2.55,.85,-2.55);stashExtra.rotation.y=-.18;
+ const stashExtraLid=add(new THREE.BoxGeometry(.94,.15,.82),frame,-2.55,1.26,-2.55);stashExtraLid.rotation.y=-.18;
+ const stashField=add(new THREE.BoxGeometry(.82,.62,.7),crateIron,-2.55,.82,2.28);stashField.rotation.y=.14;
+ const stashFieldLid=add(new THREE.BoxGeometry(.9,.14,.76),frame,-2.55,1.2,2.28);stashFieldLid.rotation.y=.14;
+ for(const [cx,cz] of [[2.45,2.65],[-2.55,-2.55],[-2.55,2.28]])for(const side of [-1,1])add(new THREE.BoxGeometry(.055,.16,.055),frame,cx+side*.39,.98,cz,false);
  add(new THREE.BoxGeometry(2.2,.035,2.6),new THREE.MeshStandardMaterial({color:0x3d4338,roughness:1}),-.9,.59,2.2,false);
  // Four construction styles: log cabin, stone cottage, metal field hut and timber lodge.
  const detailMetal=new THREE.MeshStandardMaterial({color:plan.style===2?0x68716b:0x41382d,metalness:plan.style===2?.62:.12,roughness:.72}),detailStone=new THREE.MeshStandardMaterial({color:0x77796e,roughness:1}),woodEnd=new THREE.MeshStandardMaterial({color:0x392c20,roughness:1});
@@ -403,7 +409,7 @@ const doorCollider={minX:plan.x-doorW/2-.08,maxX:plan.x+doorW/2+.08,minZ:plan.z+
   {minX:plan.x+doorW/2,maxX:plan.x+w/2,minZ:plan.z+d/2-.2,maxZ:plan.z+d/2+.2},doorCollider
  ];
  for(const c of colliders){group.userData.colliders.push(c);worldColliders.push(c)}
- const houseInfo=HOUSE_STYLE_INFO[plan.style]||HOUSE_STYLE_INFO[0];const record={group:g,x:plan.x,z:plan.z,door,doorOpen:false,doorCollider,houseType:houseInfo.name,houseHint:houseInfo.hint,search:{x:plan.x+2.45,z:plan.z+2.65,object:stash,lid:stashLid,used:false},plan,owner:group};
+ const houseInfo=HOUSE_STYLE_INFO[plan.style]||HOUSE_STYLE_INFO[0],houseId=plan.tx+','+plan.tz;const searches=[{object:stash,lid:stashLid,dx:2.45,dz:2.65},{object:stashExtra,lid:stashExtraLid,dx:-2.55,dz:-2.55},{object:stashField,lid:stashFieldLid,dx:-2.55,dz:2.28}].map((box,index)=>{const id=houseId+':'+index,used=searchedContainerIds.has(id);if(used)box.lid.rotation.x=-1.05;return{...box,id,x:plan.x+box.dx,z:plan.z+box.dz,used}});const record={group:g,x:plan.x,z:plan.z,door,doorOpen:false,doorCollider,houseType:houseInfo.name,houseHint:houseInfo.hint,searches,plan,owner:group};
  worldHouses.push(record);houseRecords.push(record);return record;
 }
 function setWorldHouseDoor(h,open){h.doorOpen=open;h.door.userData.targetY=open?-Math.PI*.48:0;const i=worldColliders.indexOf(h.doorCollider);if(open&&i>=0)worldColliders.splice(i,1);else if(!open&&i<0)worldColliders.push(h.doorCollider)}
