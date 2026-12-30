@@ -27,7 +27,8 @@ test('looking down bends the torso over the legs and walking swings limbs', () =
   const { legL, legR, torsoPivot } = body.parts;
   // Idle, looking straight ahead: upright torso, feet planted at full hip height.
   settle(body, { x: 5, z: -3, groundY: 1.2, yaw: .7, pitch: 0, speed: 0, phase: 0, amp: 0, time: 2 });
-  assert.equal(body.group.position.x, 5);
+  // Body sits 0.15 m ahead of the eye axis so it enters the frame looking down.
+  assert.ok(Math.abs(body.group.position.x - (5 - Math.sin(.7) * .15)) < .01, `body shifted ahead, got x=${body.group.position.x}`);
   assert.equal(body.group.position.y, 1.2);
   assert.ok(Math.abs(torsoPivot.rotation.x) < .05, `upright torso, got ${torsoPivot.rotation.x}`);
   assert.ok(Math.abs(legL.hip.position.y - .98) < .02, `full hip height, got ${legL.hip.position.y}`);
