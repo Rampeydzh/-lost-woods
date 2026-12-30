@@ -557,7 +557,7 @@ function createAncientTree(scene, x, z, size, id) {
   });
   const deepBark = new THREE.MeshStandardMaterial({ color: 0x453729, map: bark, roughness: 1 });
   const crownMaterial = new THREE.MeshStandardMaterial({
-    color: 0xffffff, vertexColors: true, roughness: .9,
+    color: 0xffffff, roughness: .9,
     emissive: 0x0d210b, emissiveIntensity: .08,
   });
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.72, 1.12, 12, 18, 6), trunkMaterial);

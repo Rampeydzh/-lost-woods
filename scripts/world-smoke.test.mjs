@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createForestWorld } from '../src/world.js';
+import { createForestWorld, terrainHeight } from '../src/world.js';
 
 function makeCanvasContext() {
   const noop = () => {};
