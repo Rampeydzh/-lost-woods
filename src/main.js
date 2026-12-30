@@ -363,7 +363,7 @@ function interact() {
 function updateInteraction() {
   currentInteraction = nearestInteractable();
   const panel = $('interaction');
-  if (currentInteraction && !paused && gameStarted && !inventoryOpen && !journalOpen && !mapOpen) {
+  if (currentInteraction && !paused && gameStarted && !inventoryOpen && !journalOpen && !mapOpen && !dialogueOpen && !cipherOpen) {
     $('interactionText').textContent = currentInteraction.label || 'ВЗАИМОДЕЙСТВОВАТЬ';
     panel.classList.remove('hidden');
   } else panel.classList.add('hidden');
@@ -385,51 +385,40 @@ function craftShelter() {
   say('ПАЛАТКА ПОСТРОЕНА'); updateHUD(); saveGame();
 }
 function renderInventory() {
-  const items = [['ДЕРЕВО', state.wood], ['ЛЕСНЫЕ ТРАВЫ', state.herbs], ['ЯГОДЫ', state.berries], ['АПТЕЧКИ', state.medkits], ['ЗДОРОВЬЕ', Math.round(state.health) + '%'], ['ЗАРЯД ФОНАРЯ', Math.round(state.battery) + '%'], ['СИГНАЛЫ', questProgress(state) + ' / 3']];
-  $('inventoryGrid').innerHTML = items.map(([name, value]) => '<div class="inventory-cell"><span>' + name + '</span><b>' + value + '</b></div>').join('');
+  const items=[
+    ['КРЕДИТЫ',state.wood],['ФРАГМЕНТЫ ПАМЯТИ',campaignFragments],
+    ['КЛЮЧИ ДОСТУПА',state.berries],['ПАТЧИ',state.medkits],
+    ['СОСТОЯНИЕ',Math.round(state.health)+'%'],['ЗАРЯД НЕЙРОСКАНЕРА',Math.round(state.battery)+'%'],
+    ['ПРОТОКОЛ',Math.min(campaignStage,CAMPAIGN_STEPS.length)+' / '+CAMPAIGN_STEPS.length]
+  ];
+  $('inventoryGrid').innerHTML=items.map(([name,value])=>'<div class="inventory-cell"><span>'+name+'</span><b>'+value+'</b></div>').join('');
 }
+
 function renderJournal() {
   $('journalEntries').innerHTML = state.journal.slice().reverse().map(entry => '<article class="journal-entry"><time>' + (entry.time || '') + ' · ' + entry.category + '</time><p>' + entry.text + '</p></article>').join('');
 }
 function renderMap(canvasElement) {
-  if (!canvasElement) return;
-  const ctx = canvasElement.getContext('2d'), size = canvasElement.width, center = size / 2, range = canvasElement.width > 300 ? 185 : 96, scale = size * .44 / range;
-  const point = (x, z) => ({ x: center + (x - playerPosition.x) * scale, y: center + (z - playerPosition.z) * scale });
-  ctx.clearRect(0, 0, size, size); ctx.fillStyle = '#142019'; ctx.fillRect(0, 0, size, size);
-  ctx.save(); ctx.beginPath(); ctx.arc(center, center, center - 3, 0, Math.PI * 2); ctx.clip();
-  ctx.strokeStyle = 'rgba(134,168,159,.7)'; ctx.lineWidth = canvasElement.width > 300 ? 8 : 4; ctx.beginPath();
-  let started = false;
-  for (let i = 0; i <= 150; i++) {
-    const x = playerPosition.x - range + i / 150 * range * 2, z = riverCenterZ(x), p = point(x, z);
-    if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
+  if(!canvasElement)return;
+  const ctx=canvasElement.getContext('2d'),size=canvasElement.width,center=size/2,range=size>300?255:118,scale=size*.44/range;
+  const point=(x,z)=>({x:center+(x-playerPosition.x)*scale,y:center+(z-playerPosition.z)*scale});
+  ctx.clearRect(0,0,size,size);ctx.fillStyle='#07111f';ctx.fillRect(0,0,size,size);
+  ctx.save();ctx.beginPath();ctx.arc(center,center,center-3,0,Math.PI*2);ctx.clip();
+  ctx.strokeStyle='#233c50';ctx.lineWidth=size>300?14:7;
+  for(let i=-240;i<=240;i+=48){let a=point(i,-250),b=point(i,250);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();a=point(-250,i);b=point(250,i);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+  ctx.strokeStyle='#315a6d';ctx.lineWidth=1;
+  for(let i=-240;i<=240;i+=24){let a=point(i,-250),b=point(i,250);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+  ctx.fillStyle='#152435';
+  for(const box of world.colliders){const p=point(box.x-box.halfX,box.z-box.halfZ);ctx.fillRect(p.x,p.y,box.halfX*2*scale,box.halfZ*2*scale);}
+  for(const loc of world.districts){const p=point(loc.x,loc.z);ctx.strokeStyle='#2d6573';ctx.lineWidth=1;ctx.beginPath();ctx.arc(p.x,p.y,loc.radius*scale,0,Math.PI*2);ctx.stroke();}
+  for(const item of world.interactables){const p=point(item.position.x,item.position.z);if(p.x<0||p.x>size||p.y<0||p.y>size)continue;
+    const active=item.stepIndex===campaignStage&&!campaignComplete,completed=item.stepIndex<campaignStage;
+    ctx.fillStyle=active?'#5df2ff':completed?'#3e7180':'#283d50';ctx.beginPath();ctx.arc(p.x,p.y,active?(size>300?7:4):(size>300?3:2),0,Math.PI*2);ctx.fill();
+    if(active){ctx.strokeStyle='#ff65ca';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,size>300?12:7,0,Math.PI*2);ctx.stroke();}
   }
-  ctx.stroke();
-  for (const tree of world.trees) {
-    const p = point(tree.x, tree.z);
-    if (Math.abs(p.x - center) < center && Math.abs(p.y - center) < center) {
-      ctx.fillStyle = '#4c6b47'; ctx.fillRect(p.x - 1, p.y - 1, 2, 2);
-    }
-  }
-  for (const item of world.interactables) {
-    if (!item.mesh.visible || item.used || item.activated || item.searched) continue;
-    const p = point(item.position.x, item.position.z);
-    if (item.type === 'beacon') ctx.fillStyle = '#d6db98';
-    else if (item.type === 'crate') ctx.fillStyle = '#d4af7b';
-    else ctx.fillStyle = '#8db28b';
-    ctx.beginPath(); ctx.arc(p.x, p.y, canvasElement.width > 300 ? 5 : 2.5, 0, Math.PI * 2); ctx.fill();
-  }
-  for (const animal of wildlife.animals) {
-    const p = point(animal.x, animal.z);
-    if (p.x < 0 || p.x > size || p.y < 0 || p.y > size) continue;
-    ctx.fillStyle = animal.type === 'deer' ? '#d9c28f' : animal.type === 'fox' ? '#d18a58' : '#9fa9a1';
-    ctx.beginPath(); ctx.arc(p.x, p.y, canvasElement.width > 300 ? 5 : 3, 0, Math.PI * 2); ctx.fill();
-  }
-  const cabin = point(0, -31); ctx.fillStyle = '#d5af7a'; ctx.fillRect(cabin.x - 4, cabin.y - 4, 8, 8);
   ctx.restore();
-  ctx.save(); ctx.translate(center, center); ctx.rotate(-cameraYaw);
-  ctx.fillStyle = '#e8f0db'; ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(7, 7); ctx.lineTo(0, 4); ctx.lineTo(-7, 7); ctx.closePath(); ctx.fill();
-  ctx.restore();
+  ctx.save();ctx.translate(center,center);ctx.rotate(-cameraYaw);ctx.fillStyle='#f1fcff';ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(7,7);ctx.lineTo(0,4);ctx.lineTo(-7,7);ctx.closePath();ctx.fill();ctx.restore();
 }
+
 function updateHUD() {
   const values = [['health', state.health], ['stamina', state.stamina], ['warmth', state.warmth], ['hunger', state.hunger]];
   for (const [name, value] of values) {
@@ -486,20 +475,17 @@ function applyQuality(level) {
   try { localStorage.setItem('lost-world-quality', level); } catch {}
 }
 function setDayNight(dt) {
-  state.worldMinutes += dt * 2.2;
-  const daylight = getDaylight(state.worldMinutes), night = 1 - daylight;
-  skyMaterial.uniforms.uDaylight.value = daylight; skyMaterial.uniforms.uTime.value = elapsed;
-  hemi.intensity = .18 + daylight * .58; sun.intensity = .12 + daylight * 1.42;
-  fill.intensity = .06 + daylight * .20; sun.position.set(playerPosition.x - 38, playerPosition.y + 55, playerPosition.z + 24);
-  sun.target.position.copy(playerPosition);
-  scene.fog.color.setRGB(.025 + daylight * .30, .05 + daylight * .35, .04 + daylight * .29);
-  scene.fog.density = .0074 - daylight * .0018 + rainLevel * .0012;
-  renderer.toneMappingExposure = .82 + daylight * .28;
-  $('dayLabel').textContent = 'DAY ' + String(getClock(state.worldMinutes).day).padStart(2, '0');
-  $('clockLabel').textContent = getClock(state.worldMinutes).label;
-  $('weatherLabel').textContent = rainLevel > .55 ? 'RAIN' : daylight < .08 ? 'NIGHT' : daylight < .36 ? 'DUSK' : 'CLEAR';
+  state.worldMinutes+=dt*2.2;
+  skyMaterial.uniforms.uDaylight.value=0;skyMaterial.uniforms.uTime.value=elapsed;
+  hemi.intensity=.27;sun.intensity=.025;fill.intensity=.18;
+  scene.fog.color.set(0x071321);scene.fog.density=.0046+rainLevel*.0008;
+  renderer.toneMappingExposure=1.18;
+  $('dayLabel').textContent='CYCLE 09';
+  $('clockLabel').textContent=getClock(state.worldMinutes).label;
+  $('weatherLabel').textContent='NEON RAIN';
   sky.position.copy(playerPosition);
 }
+
 function updateSurvival(dt) {
   const insideCabin = Math.abs(playerPosition.x) < 3.4 && playerPosition.z > -34.3 && playerPosition.z < -28.2;
   const nearFire = campfires.some(f => distance2D(playerPosition, f.position) < 5);
