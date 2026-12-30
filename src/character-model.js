@@ -232,8 +232,8 @@ export function createOperativeModel() {
     [.42, 0, .002, .18, .13],
     [.55, 0, .002, .215, .145],
     [.68, 0, .008, .222, .14],
-    [.78, 0, .01, .17, .118],
-    [.82, 0, .01, .105, .085]
+    [.68, 0, .01, .17, .118],
+    [.72, 0, .01, .105, .085]
   ], jacket, 40, 7);
   const chest = torso.children[0];
   // Lower jacket seam and a fitted waist panel.
@@ -259,8 +259,8 @@ export function createOperativeModel() {
     roundedPanel(torso, jacketShade, side*.16, .72, -.075, .11, .055, .012, .018).rotation.z = side * -.18;
   }
   // Collar wraps close to the neck instead of leaving a long exposed tube.
-  const collar = addMesh(torso, new THREE.TorusGeometry(.083, .019, 12, 40), jacketShade, [0,.79,.002], [Math.PI/2,0,0], [1,.84,1]);
-  curve(torso, [[-.075,.78,-.04],[-.05,.75,-.082],[0,.74,-.09],[.05,.75,-.082],[.075,.78,-.04]], jacket, .008, 24);
+  const collar = addMesh(torso, new THREE.TorusGeometry(.083, .019, 12, 40), jacketShade, [0,.69,.002], [Math.PI/2,0,0], [1,.84,1]);
+  curve(torso, [[-.075,.68,-.04],[-.05,.65,-.082],[0,.64,-.09],[.05,.65,-.082],[.075,.68,-.04]], jacket, .008, 24);
 
   // Belt pouches and utility loops are soft, rounded forms, not square boxes.
   for (const side of [-1, 1]) {
@@ -361,7 +361,7 @@ export function createOperativeModel() {
   // Head has a jaw, cheekbones and skull profile rather than a round sphere.
   const head = new THREE.Group();
   head.name = 'operative-head';
-  head.position.set(0,1.72,-.004);
+  head.position.set(0,1.82,-.004);
   root.add(head);
   loft(head, [
     [-.15,0,-.012,.046,.059],
