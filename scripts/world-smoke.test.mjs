@@ -35,6 +35,9 @@ test('forest world builds the ranger cabin and all base landmarks without missin
   assert.ok(scene.children.includes(world.cabin.group), 'cabin is attached to the world scene');
   assert.ok(world.interactables.length >= 50, 'signals, crates and resources are present');
   assert.ok(world.rain && typeof world.rain.update === 'function', 'rain system is initialized');
+  assert.ok(world.mist?.points?.isPoints, 'ground mist is a single soft-particle layer');
+  world.mist.update(.34, { x: 0, z: 0 }, 2, .72, .15);
+  assert.equal(world.mist.material.uniforms.uDensity.value, .72, 'mist density follows the weather state');
   assert.ok(world.floorDetails.counts.ferns >= 500, 'dense instanced fern understory is created');
   assert.ok(world.floorDetails.counts.fallenLogs >= 90, 'fallen timber adds readable forest structure');
   assert.ok(world.floorDetails.counts.mushrooms >= 300, 'mushroom groups add small-scale ground detail');
