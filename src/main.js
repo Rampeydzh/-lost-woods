@@ -4,15 +4,16 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { createForestWorld, terrainHeight, riverCenterZ, createCampfire, createTent } from './world.js';
-import { createWildlife } from './wildlife.js';
+import { createCyberpunkCity, cityHeight as terrainHeight } from './cyberpunk-world.js';
+import { CAMPAIGN_STEPS, isCampaignCodeCorrect } from './cyberpunk-campaign.js';
+import { createCampfire, createTent } from './world.js';
 import { loadPlayerCharacter } from './character.js';
 import { createPlayerState, tickSurvival, movementVector, getDaylight, getClock, nextDawn, craftMedkit, useMedkit, addJournal, saveSnapshot, applyQuestBit, questProgress, distance2D, clamp } from './core.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('gameCanvas'), scene = new THREE.Scene();
-scene.background = new THREE.Color(0x111c17);
-scene.fog = new THREE.FogExp2(0x1c2a21, .0068);
+scene.background = new THREE.Color(0x030711);
+scene.fog = new THREE.FogExp2(0x071321, .0048);
 const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, .08, 550);
 camera.position.set(0, 3.3, 5.5);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance', stencil: false });
@@ -25,15 +26,15 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.info.autoReset = true;
 
-const hemi = new THREE.HemisphereLight(0xb8c9bd, 0x26382c, .52); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xd9e2c9, .68);
+const hemi = new THREE.HemisphereLight(0x82cde0, 0x11162b, .34); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0x8dc8eb, .045);
 sun.position.set(-38, 52, 22); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.left = -72; sun.shadow.camera.right = 72; sun.shadow.camera.top = 72; sun.shadow.camera.bottom = -72;
 sun.shadow.camera.near = .5; sun.shadow.camera.far = 180;
 sun.shadow.bias = -.00016; sun.shadow.normalBias = .025; sun.shadow.radius = 3;
 scene.add(sun); scene.add(sun.target);
-const fill = new THREE.DirectionalLight(0x789880, .17); fill.position.set(25, 12, -26); scene.add(fill);
+const fill = new THREE.DirectionalLight(0x9d61d6, .22); fill.position.set(25, 12, -26); scene.add(fill);
 
 const skyMaterial = new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false,
@@ -44,8 +45,8 @@ const skyMaterial = new THREE.ShaderMaterial({
 const sky = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 20), skyMaterial);
 sky.frustumCulled = false; scene.add(sky);
 
-const world = createForestWorld(scene);
-const wildlife = createWildlife(scene, terrainHeight);
+const world = createCyberpunkCity(scene);
+const wildlife = { animals: [], update() {} };
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const ssaoPass = new SSAOPass(scene, camera, innerWidth, innerHeight);
@@ -71,14 +72,16 @@ for (let i = 0; i < dustCount; i++) {
 const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
 const dustMaterial = new THREE.PointsMaterial({ color: 0xffe9c7, size: .028, transparent: true, opacity: .36, depthWrite: false, blending: THREE.AdditiveBlending });
 const flashlightDust = new THREE.Points(dustGeo, dustMaterial); flashBeam.add(flashlightDust);
-const flashlight = new THREE.SpotLight(0xffe9c8, 1050, 48, .31, .6, 2);
+const flashlight = new THREE.SpotLight(0x8befff, 1050, 48, .31, .6, 2);
 flashlight.castShadow = true; flashlight.shadow.mapSize.set(1024, 1024);
 flashlight.shadow.camera.near = .15; flashlight.shadow.camera.far = 52;
 flashlight.shadow.bias = -.00015; flashlight.shadow.normalBias = .025;
 scene.add(flashlight); scene.add(flashlight.target);
-const flashlightFill = new THREE.PointLight(0xffdfae, 9, 7, 2); scene.add(flashlightFill);
+const flashlightFill = new THREE.PointLight(0x39dfff, 9, 7, 2); scene.add(flashlightFill);
 
 let state = createPlayerState();
+let campaignStage = 0, campaignFragments = 0, campaignEnding = '', pendingCampaignStep = null, campaignComplete = false;
+let dialogueOpen = false, cipherOpen = false;
 let playerRig = null, gameStarted = false, paused = false, dragging = false, pointerLocked = false;
 let firstPersonArms = null, firstPersonLeftArm = null, firstPersonRightArm = null;
 let cameraYaw = 0, cameraPitch = .13, playerFacing = 0;
@@ -696,7 +699,7 @@ let previewRenderer = null, previewScene = null, previewCamera = null, previewCh
 let previewCharacter = null, mouseSensitivity = 1;
 try { mouseSensitivity = Number(localStorage.getItem('lost-world-sensitivity')) || 1; } catch {}
 async function init() {
-  $('bootLabel').textContent = 'СОЗДАНИЕ ЛЕСНОГО СЕКТОРА';
+  $('bootLabel').textContent = 'ПОСТРОЕНИЕ ГОРОДА НОВА-9';
   const preview = $('characterPreview');
   try {
     previewRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
@@ -723,7 +726,7 @@ async function init() {
   previewCharacter = playerRig;
   playerPosition.set(state.x, terrainHeight(state.x, state.z), state.z);
   playerRig.root.position.set(0, 0, 0);
-  const saved = (() => { try { return !!localStorage.getItem('lost-world-clean-v1'); } catch { return false; } })();
+  const saved = (() => { try { return !!localStorage.getItem('lost-world-neon-v1'); } catch { return false; } })();
   if (saved) $('continueButton').classList.remove('hidden');
   try { $('qualitySelect').value = localStorage.getItem('lost-world-quality') || 'ultra'; } catch { $('qualitySelect').value = 'ultra'; }
   $('sensitivity').value = String(mouseSensitivity);
