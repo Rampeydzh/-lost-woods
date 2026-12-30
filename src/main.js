@@ -37,6 +37,9 @@ scene.add(sun); scene.add(sun.target);
 const fill = new THREE.DirectionalLight(0x9b62d9, .28); fill.position.set(25, 12, -26); scene.add(fill);
 const neonBlue = new THREE.PointLight(0x2bdcff, 5.2, 64, 2); scene.add(neonBlue);
 const neonPink = new THREE.PointLight(0xff3fc8, 3.8, 54, 2); scene.add(neonPink);
+const stormFlash = new THREE.DirectionalLight(0xcceaff, 0);
+stormFlash.position.set(-30, 38, -35);
+scene.add(stormFlash); scene.add(stormFlash.target);
 
 const skyMaterial = new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false,
@@ -134,7 +137,7 @@ let playerRig = null, gameStarted = false, paused = false, dragging = false, poi
 let firstPersonArms = null, firstPersonLeftArm = null, firstPersonRightArm = null;
 let cameraYaw = 0, cameraPitch = .13, playerFacing = 0;
 let playerY = 0, verticalVelocity = 0, grounded = true, sprintLocked = false, isSprinting = false;
-let rainLevel = 0, elapsed = 0, saveTimer = 0, uiTimer = 0, mapTimer = 0, landmarkTimer = 0, streamTimer = 0;
+let rainLevel = 0, mistLevel = .12, weatherMode = 'CLEAR', elapsed = 0, saveTimer = 0, uiTimer = 0, mapTimer = 0, landmarkTimer = 0, streamTimer = 0;
 let qualityLevel = 'ultra', maxRenderRatio = 1.4, adaptivePixelRatio = 1.0, fpsFrames = 0, fpsSampleTimer = 0, measuredFPS = 60, adaptiveCooldown = 0;
 const streamFrustum = new THREE.Frustum(), streamProjection = new THREE.Matrix4(), streamSphere = new THREE.Sphere();
 let currentInteraction = null, inventoryOpen = false, journalOpen = false, mapOpen = false, settingsOpen = false, fieldBookOpen = false;
@@ -700,16 +703,16 @@ function setDayNight(dt) {
   neonBlue.position.set(playerPosition.x + 18, playerPosition.y + 9, playerPosition.z - 20);
   neonPink.position.set(playerPosition.x - 20, playerPosition.y + 5, playerPosition.z + 17);
   // Atmospheric distance fades: warm, airy daytime haze and deeper blue night mist.
-  scene.fog.color.setRGB(.028 + daylight * .34, .036 + daylight * .39, .105 + daylight * .43);
+  scene.fog.color.setRGB(.028 + daylight * .34 + mistLevel * .14, .036 + daylight * .39 + mistLevel * .16, .105 + daylight * .43 + mistLevel * .19);
   const mobileFog = innerWidth < 760;
-  const fogFar = (mobileFog ? 106 : 154) + daylight * (mobileFog ? 34 : 52) - rainLevel * 13;
+  const fogFar = (mobileFog ? 106 : 154) + daylight * (mobileFog ? 34 : 52) - rainLevel * 13 - mistLevel * (mobileFog ? 18 : 28);
   scene.fog.near = fogFar * .38;
   scene.fog.far = fogFar;
   renderer.toneMappingExposure = 1.0 + daylight * .38;
   const clockTime = getClock(state.worldMinutes);
   $('dayLabel').textContent = 'DAY ' + String(clockTime.day).padStart(2, '0');
   $('clockLabel').textContent = clockTime.label;
-  $('weatherLabel').textContent = rainLevel > .55 ? 'NEON RAIN' : daylight < .08 ? 'NIGHT' : daylight < .36 ? 'DUSK' : 'CLEAR';
+  $('weatherLabel').textContent = weatherMode !== 'CLEAR' ? weatherMode : daylight < .08 ? 'NIGHT' : daylight < .36 ? 'DUSK' : 'CLEAR';
   const hour = Number(clockTime.hours);
   const phase = hour >= 5 && hour < 8 ? 'DAWN' : hour >= 8 && hour < 17 ? 'DAY' : hour >= 17 && hour < 20 ? 'DUSK' : 'NIGHT';
   $('phaseLabel').textContent = phase;
@@ -829,8 +832,33 @@ function updateWorld(dt) {
   updateWorldStreaming(dt);
   updateFireflies(dt);
   wildlife.update(dt, playerPosition, elapsed);
-  rainLevel = Math.max(0, Math.min(1, .56 + .44 * Math.sin(elapsed * .018 - 1.7)));
-  world.rain.update(dt, playerPosition, rainLevel > .40 ? rainLevel : 0);
+  const weatherClock = elapsed % 240;
+  let rainTarget = 0, mistTarget = .12;
+  weatherMode = 'CLEAR';
+  if (weatherClock >= 54 && weatherClock < 112) {
+    weatherMode = 'LOW FOG'; mistTarget = .94;
+  } else if (weatherClock >= 112 && weatherClock < 174) {
+    weatherMode = 'NEON RAIN'; rainTarget = .64; mistTarget = .48;
+  } else if (weatherClock >= 174 && weatherClock < 215) {
+    weatherMode = 'ION STORM'; rainTarget = .98; mistTarget = .88;
+  } else if (weatherClock >= 215) {
+    weatherMode = 'CLEARING';
+    const recovery = (weatherClock - 215) / 25;
+    rainTarget = .64 * (1 - recovery);
+    mistTarget = .12 + .68 * (1 - recovery);
+  }
+  rainLevel = THREE.MathUtils.damp(rainLevel, rainTarget, 1.15, dt);
+  mistLevel = THREE.MathUtils.damp(mistLevel, mistTarget, 1.05, dt);
+  world.rain.update(dt, playerPosition, rainLevel > .035 ? rainLevel : 0);
+  world.mist.update(dt, playerPosition, elapsed, mistLevel, getDaylight(state.worldMinutes));
+  const lightningClock = elapsed % 11.4;
+  const boltA = Math.max(0, 1 - Math.abs(lightningClock - 2.4) / .055);
+  const boltB = Math.max(0, 1 - Math.abs(lightningClock - 2.68) / .09) * .46;
+  const boltC = Math.max(0, 1 - Math.abs(lightningClock - 8.1) / .065) * .72;
+  const lightning = weatherMode === 'ION STORM' ? Math.min(1, boltA + boltB + boltC) : 0;
+  stormFlash.intensity = lightning * 3.8;
+  stormFlash.position.set(playerPosition.x - 30, playerPosition.y + 38, playerPosition.z - 35);
+  stormFlash.target.position.copy(playerPosition);
   if (world.leafMat.userData.shader) world.leafMat.userData.shader.uniforms.uForestTime.value = elapsed;
   if (world.grassMat.userData.shader) world.grassMat.userData.shader.uniforms.uForestTime.value = elapsed;
   for (const fire of campfires) {
