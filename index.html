@@ -74,7 +74,7 @@ grassMat.onBeforeCompile=s=>{
   s.uniforms.uTime={value:0};
   s.uniforms.uPlayer={value:new THREE.Vector3()};
   s.vertexShader='uniform float uTime; uniform vec3 uPlayer;\n'+s.vertexShader;
-  s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',\`#include <begin_vertex>
+  s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 vec3 grassWorld=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;
 float distToPlayer=distance(grassWorld.xz,uPlayer.xz);
 float playerBend=(1.0-smoothstep(.35,2.4,distToPlayer))*0.72;
@@ -83,7 +83,7 @@ vec2 bendDirection=awayFromPlayer/max(length(awayFromPlayer),0.001);
 float windA=sin(uTime*1.7+grassWorld.x*.19+grassWorld.z*.13)*.075;
 float windB=sin(uTime*2.6+grassWorld.x*.37-grassWorld.z*.21)*.035;
 transformed.x += (bendDirection.x*playerBend+windA)*position.y;
-transformed.z += (bendDirection.y*playerBend+windB)*position.y;\`);
+transformed.z += (bendDirection.y*playerBend+windB)*position.y;`);
   grassMat.userData.shader=s;
 };
 
