@@ -228,9 +228,9 @@ function buildLegs(parent, fur, lowerMat, endMat, opts) {
       ? [[0, .20, .10], [0, -.02, .155], [0, -opts.kneeDrop * .55, .13], [0, -opts.kneeDrop, .065]]
       : [[0, .20, .01], [0, -.06, 0], [0, -opts.kneeDrop * .6, -.005], [0, -opts.kneeDrop, -.01]];
     const upperRad = (hind
-      ? [[top * 1.25, top * 1.5], [top * 1.05, top * 1.55], [top * .8, top * 1.05], [top * .62, top * .66]]
-      : [[top * 1.3, top * 1.35], [top * 1.0, top * 1.1], [top * .74, top * .8], [top * .6, top * .62]]);
-    leg.add(loftAlongCurve(upperPts, upperRad, fur, { segments: 28, radialSegs: 20, uvV: 1.2 }));
+      ? [[top * 1.35, top * 1.65], [top * 1.15, top * 1.9], [top * .9, top * 1.2], [top * .68, top * .72]]
+      : [[top * 1.45, top * 1.5], [top * 1.15, top * 1.25], [top * .85, top * .92], [top * .65, top * .68]]);
+    leg.add(loftAlongCurve(upperPts, upperRad, fur, { segments: 34, radialSegs: 24, uvV: 1.2 }));
 
     const lowerPivot = new THREE.Group();
     lowerPivot.position.set(0, -opts.kneeDrop, hind ? .065 : -.01);
@@ -239,7 +239,7 @@ function buildLegs(parent, fur, lowerMat, endMat, opts) {
       ? [[0, .07, -.02], [0, -opts.lowerDrop * .5, -.045], [0, -opts.lowerDrop + .06, -.03], [0, -opts.lowerDrop, -.04]]
       : [[0, .07, 0], [0, -opts.lowerDrop * .5, -.01], [0, -opts.lowerDrop + .06, -.015], [0, -opts.lowerDrop, -.035]];
     const lowRad = [[top * .66, top * .7], [top * .44, top * .46], [top * .5, top * .5], [top * .4, top * .42]];
-    lowerPivot.add(loftAlongCurve(lowPts, lowRad, lowerMat, { segments: 24, radialSegs: 18, uvV: 1 }));
+    lowerPivot.add(loftAlongCurve(lowPts, lowRad, lowerMat, { segments: 30, radialSegs: 22, uvV: 1 }));
 
     if (opts.type === 'hoof') {
       for (const toe of [-1, 1]) {
@@ -292,17 +292,20 @@ function createDeer(texture) {
 
   const body = loftAlongCurve(
     [[0, 1.24, 1.06], [0, 1.18, .78], [0, 1.12, .38], [0, 1.10, -.05], [0, 1.12, -.55], [0, 1.15, -.85], [0, 1.22, -1.08], [0, 1.18, -1.18]],
-    [[.03, .04], [.33, .36], [.44, .42], [.46, .43], [.42, .42], [.34, .36], [.20, .24], [.08, .10]],
-    furVC, { segments: 72, radialSegs: 32, colorFn: coat });
+    [[.035, .045], [.38, .38], [.50, .45], [.52, .46], [.48, .45], [.39, .39], [.23, .26], [.09, .11]],
+    furVC, { segments: 80, radialSegs: 36, colorFn: coat });
   root.add(body);
-  addFurShells(root, body, 3, .035, new THREE.Color(0x8a7154), new THREE.Color(0xd8c6a4));
+  // Brisket/chest and withers lofts fused over the barrel give the torso obvious depth from front and side.
+  root.add(loftAlongCurve([[0, .98, -.92], [0, .84, -1.06], [0, .80, -.90]], [[.27, .25], [.23, .21], [.17, .15]], furVC, { segments: 24, radialSegs: 24, colorFn: coat }));
+  root.add(loftAlongCurve([[0, 1.40, -.58], [0, 1.50, -.34], [0, 1.42, -.08]], [[.20, .10], [.25, .13], [.19, .10]], furVC, { segments: 24, radialSegs: 20, colorFn: coat }));
+  addFurShells(root, body, 4, .05, new THREE.Color(0x8a7154), new THREE.Color(0xd8c6a4));
 
   const neck = new THREE.Group();
   neck.position.set(0, 1.04, -.68);
   root.add(neck);
   const neckMesh = loftAlongCurve(
     [[0, -.10, .06], [0, .16, -.08], [0, .42, -.20], [0, .66, -.30]],
-    [[.25, .27], [.205, .23], [.165, .185], [.135, .155]], furVC, { segments: 36, radialSegs: 26, colorFn: coat });
+    [[.285, .305], [.23, .26], [.185, .21], [.15, .17]], furVC, { segments: 36, radialSegs: 26, colorFn: coat });
   neck.add(neckMesh);
   addFurShells(neck, neckMesh, 2, .03, new THREE.Color(0x8a7154), new THREE.Color(0xd8c6a4));
 
@@ -362,7 +365,7 @@ function createDeer(texture) {
 
   const legs = buildLegs(root, fur, legDark, hoofMat, {
     width: .30, hipY: .88, frontZ: -.62, backZ: .62,
-    frontRadius: .085, hindRadius: .12, kneeDrop: .40, lowerDrop: .40, type: 'hoof',
+    frontRadius: .105, hindRadius: .145, kneeDrop: .40, lowerDrop: .40, type: 'hoof',
   });
   return { root, legs, head, tail, neck, ears, jaw, teeth: [] };
 }
@@ -400,7 +403,7 @@ function createWolf(texture) {
   const body = loftAlongCurve(
     [[0, 1.0, 1.02], [0, .96, .80], [0, .92, .40], [0, .90, -.10], [0, .91, -.55], [0, .94, -.85], [0, .92, -1.02]],
     [[.035, .05], [.28, .30], [.345, .33], [.365, .345], [.325, .325], [.24, .26], [.08, .10]],
-    furVC, { segments: 72, radialSegs: 32, colorFn: coat });
+    furVC, { segments: 80, radialSegs: 36, colorFn: coat });
   root.add(body);
   addFurShells(root, body, 3, .045, new THREE.Color(0x5c6058), new THREE.Color(0xb9bcb0));
 

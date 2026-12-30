@@ -85,6 +85,12 @@ const requiredMarkers = [
   'addChunkedInstances(mossGeo,mossMat,mossInstances,30,58)',
   'uPlayerVel',
   'tileRandom(tx,tz,304)*7',
+  'function creekCenterZ',
+  'function creekCarve',
+  'tx===-1&&tz===-1',
+  'tx===0&&tz===-1',
+  'try{updateWorldStreaming()}',
+  'renderer.render(scene,camera)',
 ];
 
 for (const marker of requiredMarkers) {
