@@ -366,21 +366,6 @@ let mouseSensitivity=1;try{mouseSensitivity=Math.max(.5,Math.min(2,Number(localS
 document.getElementById('mouseSensitivity').value=String(mouseSensitivity);
 document.getElementById('mouseSensitivity').addEventListener('input',e=>{mouseSensitivity=Number(e.target.value);try{localStorage.setItem('lost-woods-sensitivity',String(mouseSensitivity))}catch{}});
 document.getElementById('fullscreenBtn').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.()});
-renderer.domElement.addEventListener('pointerdown',e=>{
- if(!gameStarted||locked)return;
- if(isTouchDevice)e.preventDefault();
- mouseLookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;
- renderer.domElement.setPointerCapture(e.pointerId);
-});
-renderer.domElement.addEventListener('pointermove',e=>{
- if(locked||e.pointerId!==mouseLookPointer)return;
- if(isTouchDevice)e.preventDefault();
- const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;
- yaw-=dx*.003*mouseSensitivity;pitch=Math.max(-1.25,Math.min(1.25,pitch-dy*.0025*mouseSensitivity));
-});
-const endMouseLook=e=>{if(e.pointerId===mouseLookPointer)mouseLookPointer=null};
-renderer.domElement.addEventListener('pointerup',endMouseLook);
-renderer.domElement.addEventListener('pointercancel',endMouseLook);
 renderer.domElement.addEventListener('click',()=>{if(gameStarted&&!locked)setPointer()});
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022*mouseSensitivity;pitch-=e.movementY*.0018*mouseSensitivity;pitch=Math.max(-1.25,Math.min(1.25,pitch))});
