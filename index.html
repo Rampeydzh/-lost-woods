@@ -131,7 +131,7 @@ document.getElementById('start').addEventListener('click',()=>{if(!window.__lost
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/"}}
 </script>
-<script>(function(){window.__lwV='ldw-r16-creature-binding-20261230';try{var done=sessionStorage.getItem('lw-fresh-'+window.__lwV);var loaded=localStorage.getItem('lw-loaded-v');if(!done&&loaded!==window.__lwV){sessionStorage.setItem('lw-fresh-'+window.__lwV,'1');var u=new URL(location.href);u.searchParams.set('v',window.__lwV);location.replace(u.toString())}}catch(e){}})();</script><script type="module">
+<script>(function(){window.__lwV='ldw-r17-early-marker-guard-20261230';try{var done=sessionStorage.getItem('lw-fresh-'+window.__lwV);var loaded=localStorage.getItem('lw-loaded-v');if(!done&&loaded!==window.__lwV){sessionStorage.setItem('lw-fresh-'+window.__lwV,'1');var u=new URL(location.href);u.searchParams.set('v',window.__lwV);location.replace(u.toString())}}catch(e){}})();</script><script type="module">
 import * as THREE from 'three';
 import { moveCircleAgainstAabbs } from './src/world-collision.js';
 import { getViewportMetrics, isGameControlKey } from './src/runtime-helpers.js';
@@ -618,7 +618,7 @@ function syncOperationMarkers(){
  const dossier=activeOperationId==='potato-dossier';
  potatoBag.visible=dossier&&missionStage===0;
  missionTracks.forEach(track=>{track.mesh.visible=dossier&&missionStage===1&&!track.found});
- dossierFox.visible=dossier&&missionStage===2;
+ if(dossierFox)dossierFox.visible=dossier&&missionStage===2;
  dossierToken.visible=dossier&&missionStage===3;
 }
 function updateOperationHud(){
