@@ -122,7 +122,7 @@ function createTrees(scene) {
   const leafGeo = createFoliageGeometry();
   const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .93, vertexColors: true });
   setWind(leafMat);
-  const capacity = 780;
+  const capacity = 980;
   const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, capacity);
   const crownsA = new THREE.InstancedMesh(leafGeo, leafMat, capacity);
   const crownsB = new THREE.InstancedMesh(leafGeo, leafMat, capacity);
@@ -135,8 +135,8 @@ function createTrees(scene) {
   let branchCount = 0, rootCount = 0;
   const dummy = new THREE.Object3D(), tint = new THREE.Color();
   let count = 0;
-  for (let i = 0; i < 1700 && count < capacity; i++) {
-    const x = (random() - .5) * 370, z = (random() - .5) * 370;
+  for (let i = 0; i < 2600 && count < capacity; i++) {
+    const x = (random() - .5) * 340, z = (random() - .5) * 340;
     const riverGap = Math.abs(z - riverCenterZ(x));
     if (Math.hypot(x, z - 1) < 17 || Math.hypot(x, z + 31) < 15 || riverGap < 13) continue;
     if (Math.hypot(x - 62, z + 58) < 8 || Math.hypot(x + 72, z - 65) < 8) continue;
