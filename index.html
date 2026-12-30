@@ -33,7 +33,7 @@
 <div id="mobileControls"><div id="stickBase"><div id="stick"></div></div><div id="lookHint">СВАЙП — ОБЗОР</div><div id="mobileButtons"><button id="runBtn">БЕГ</button><button id="lightBtn">СВЕТ</button><button id="useBtn">ДЕЙСТВИЕ</button></div></div>
 <div id="hud"><div id="brand">LOST WOODS <span style="opacity:.5">/ NIGHT SHIFT</span></div><div id="status">ФОНАРЬ <span id="battery"><span id="charge"></span></span><div id="objective" style="margin-top:12px">СИГНАЛЫ: 0 / 3</div></div><div id="dot"></div><div id="message"></div><div id="help">W A S D — идти<br>SHIFT — бежать<br>F — фонарь　 E — действие<br>ESC — освободить курсор</div></div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import * as THREE from 'three';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x07100e);scene.fog=new THREE.FogExp2(0x09120f,.027);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,240);camera.position.set(0,1.7,8);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.body.appendChild(renderer.domElement);
