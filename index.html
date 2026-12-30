@@ -365,6 +365,7 @@ function showMenu(paused=false){
  document.getElementById('settingsBtn').style.display='inline-block';
 }
 function pauseGame(){if(!gameStarted)return;saveGame();pauseForestAudio();showMenu(true)}
+const isTouchDevice=matchMedia('(pointer:coarse)').matches||innerWidth<=800;
 function applyQuality(level){
  const settings={ultra:{scale:2,bloom:.24},epic:{scale:1.65,bloom:.18},high:{scale:1.35,bloom:.1}};
  const chosen=settings[level]||settings.ultra;
@@ -388,7 +389,6 @@ let mouseSensitivity=1;try{mouseSensitivity=Math.max(.5,Math.min(2,Number(localS
 document.getElementById('mouseSensitivity').value=String(mouseSensitivity);
 document.getElementById('mouseSensitivity').addEventListener('input',e=>{mouseSensitivity=Number(e.target.value);try{localStorage.setItem('lost-woods-sensitivity',String(mouseSensitivity))}catch{}});
 document.getElementById('fullscreenBtn').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.()});
-const isTouchDevice=matchMedia('(pointer:coarse)').matches||innerWidth<=800;
 const mobileInput={x:0,y:0,running:false};
 const movePad=document.getElementById('movePad'),moveThumb=document.getElementById('moveThumb');
 let movePointer=null;
