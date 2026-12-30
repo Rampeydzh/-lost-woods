@@ -37,7 +37,7 @@ if (check.status !== 0) {
 }
 
 
-const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map((match) => match[1]);
+const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map((match) => match[1]);
 const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
 if (duplicates.length) {
   console.error(`Duplicate HTML id(s): ${[...new Set(duplicates)].join(', ')}`);
@@ -67,7 +67,7 @@ for (const [marker, label] of controlBindings) {
   }
 }
 
-const loadCalls = [...source.matchAll(/\\bloadGame\\(\\);/g)].length;
+const loadCalls = [...source.matchAll(/\bloadGame\(\);/g)].length;
 if (loadCalls !== 1) {
   console.error(`Expected one save restoration call after scene setup, found ${loadCalls}.`);
   process.exit(1);
