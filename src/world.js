@@ -195,22 +195,184 @@ function splitInstancedIntoChunks(scene, source, chunkSize = 72) {
   return chunks;
 }
 
+
+function createOrganicTrunkGeometry() {
+  const radial = 24, rings = 14, height = 6.1;
+  const positions = [], uvs = [], indices = [];
+
+  for (let row = 0; row <= rings; row++) {
+    const t = row / rings;
+    const y = (t - .5) * height;
+    const flare = Math.pow(1 - t, 2.2) * .19;
+    const taper = .075 + .285 * Math.pow(1 - t, .78) + flare;
+    const bendX = Math.sin(t * 2.55) * .052 * t;
+    const bendZ = (Math.cos(t * 2.1) - 1) * .038 * t;
+
+    for (let side = 0; side <= radial; side++) {
+      const angle = side / radial * Math.PI * 2;
+      const rough = 1
+        + Math.sin(angle * 5 + row * .71) * .026
+        + Math.cos(angle * 9 - row * .43) * .012;
+      const radius = taper * rough;
+      positions.push(
+        bendX + Math.cos(angle) * radius,
+        y,
+        bendZ + Math.sin(angle) * radius
+      );
+      uvs.push(side / radial * 3.2, t * 2.8);
+    }
+  }
+
+  const rowSize = radial + 1;
+  for (let row = 0; row < rings; row++) {
+    for (let side = 0; side < radial; side++) {
+      const a = row * rowSize + side;
+      const b = a + 1;
+      const c = a + rowSize;
+      const d = c + 1;
+      // Outward-facing winding for the X/Z ring parameterisation.
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  const bottom = positions.length / 3;
+  positions.push(0, -height * .5, 0);
+  uvs.push(.5, 0);
+  const top = positions.length / 3;
+  positions.push(Math.sin(2.55) * .052, height * .5, (Math.cos(2.1) - 1) * .038);
+  uvs.push(.5, 1);
+
+  for (let side = 0; side < radial; side++) {
+    indices.push(bottom, side + 1, side);
+    const last = rings * rowSize;
+    indices.push(top, last + side, last + side + 1);
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+function createConiferWhorlGeometry(variant = 0) {
+  const positions = [], colors = [], indices = [];
+  const random = randSeed(7411 + variant * 977);
+  const up = new THREE.Vector3(0, 1, 0);
+
+  function blade(base, direction, widthAxis, length, width, color) {
+    const dir = direction.clone().normalize();
+    const side = widthAxis.clone()
+      .addScaledVector(dir, -widthAxis.dot(dir))
+      .normalize()
+      .multiplyScalar(width);
+    const tip = base.clone().addScaledVector(dir, length);
+    const first = positions.length / 3;
+    const verts = [
+      base.clone().add(side),
+      base.clone().sub(side),
+      tip
+    ];
+    for (const point of verts) {
+      positions.push(point.x, point.y, point.z);
+      colors.push(color.r, color.g, color.b);
+    }
+    indices.push(first, first + 1, first + 2);
+  }
+
+  const armCount = 8 + (variant % 3);
+  const phase = variant * .173;
+  const stemColor = new THREE.Color(0x293d2a);
+  const greenA = new THREE.Color(0x426b3e);
+  const greenB = new THREE.Color(0x6b8750);
+  const greenC = new THREE.Color(0x304f34);
+
+  for (let arm = 0; arm < armCount; arm++) {
+    const angle = arm / armCount * Math.PI * 2 + phase;
+    const radial = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
+    const lateral = new THREE.Vector3(-radial.z, 0, radial.x);
+    const length = .78 + random() * .13;
+    const droop = .18 + variant * .018 + random() * .035;
+    const base = radial.clone().multiplyScalar(.045);
+    base.y = .055;
+
+    const tip = radial.clone().multiplyScalar(length);
+    tip.y = -droop;
+
+    // A slim, gently drooping central bough, crossed in two planes for volume.
+    blade(base, tip.clone().sub(base), up, length, .018, stemColor);
+    blade(base, tip.clone().sub(base), lateral, length, .012, stemColor);
+
+    for (let node = 1; node <= 3; node++) {
+      const t = node / 3.35;
+      const point = base.clone().lerp(tip, t);
+      point.y += .035 * Math.sin(t * Math.PI);
+      const needleLength = (.235 * (1 - t) + .075) * (.9 + random() * .2);
+      const needleWidth = .026 * (1 - t * .43);
+
+      for (const side of [-1, 0, 1]) {
+        const direction = radial.clone()
+          .multiplyScalar(.72)
+          .addScaledVector(up, .44 + (side === 0 ? .12 : 0))
+          .addScaledVector(lateral, side * .48)
+          .normalize();
+        const widthAxis = lateral.clone()
+          .addScaledVector(up, -side * .24);
+        const shade = (random() - .5) * .15;
+        const color = (node + arm + variant) % 3 === 0 ? greenB
+          : (node + side + variant) % 2 === 0 ? greenA : greenC;
+        const tint = color.clone().multiplyScalar(1 + shade);
+
+        blade(point, direction, widthAxis, needleLength, needleWidth, tint);
+        const secondPlane = new THREE.Vector3()
+          .crossVectors(direction, widthAxis)
+          .normalize();
+        blade(point, direction, secondPlane, needleLength * .88, needleWidth * .72, tint);
+      }
+    }
+
+    // Small terminal needles break up the regular radial outline.
+    const terminal = tip.clone();
+    for (let spike = -1; spike <= 1; spike++) {
+      const direction = radial.clone()
+        .addScaledVector(up, .72 + spike * .08)
+        .addScaledVector(lateral, spike * .38)
+        .normalize();
+      blade(terminal, direction, lateral, .16 + random() * .035, .018, greenB);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
 function createTrees(scene) {
   const random = randSeed(98312), trees = [];
-  const trunkGeo = new THREE.CylinderGeometry(.17, .38, 6.1, 12, 5);
+  const trunkGeo = createOrganicTrunkGeometry();
   const bark = canvasTexture('bark'); bark.repeat.set(1.4, 2.8);
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x82705a, map: bark, roughness: .91, bumpMap: bark, bumpScale: .04 });
   const leafGeo = createFoliageGeometry();
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .86, vertexColors: true, emissive: 0x10220b, emissiveIntensity: .07 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .88, vertexColors: true, emissive: 0x081309, emissiveIntensity: .035, side: THREE.DoubleSide });
   setWind(leafMat);
   const capacity = 1240;
   const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, capacity);
   const crownsA = new THREE.InstancedMesh(leafGeo, leafMat, capacity);
   const crownsB = new THREE.InstancedMesh(leafGeo, leafMat, capacity);
   const crownsC = new THREE.InstancedMesh(leafGeo, leafMat, capacity);
-  const pineGeo = new THREE.ConeGeometry(1, 2, 12, 2);
-  const pineLayers = new THREE.InstancedMesh(pineGeo, leafMat, capacity * 4);
-  pineLayers.name = 'layered-conifer-crowns';
+  const pineGeometries = Array.from({ length: 4 }, (_, variant) => createConiferWhorlGeometry(variant));
+  const pineLayerMeshes = pineGeometries.map((geometry, variant) => {
+    const mesh = new THREE.InstancedMesh(geometry, leafMat, capacity);
+    mesh.name = 'layered-conifer-crowns-' + variant;
+    return mesh;
+  });
+  const pineLayerCounts = [0, 0, 0, 0];
   const branchGeo = new THREE.CylinderGeometry(.035, .105, 1.75, 7);
   const branches = new THREE.InstancedMesh(branchGeo, trunkMat, capacity * 3);
   const rootGeo = new THREE.CylinderGeometry(.035, .18, 1.05, 7);
@@ -253,14 +415,25 @@ function createTrees(scene) {
         dummy.rotation.set(0, 0, 0);
         dummy.updateMatrix(); crown.setMatrixAt(count, dummy.matrix); crown.setColorAt(count, tint);
       }
-      const radii = [1.22, .98, .73, .49];
+      const radii = [1.34, 1.16, .94, .70];
       for (let tier = 0; tier < 4; tier++) {
-        dummy.position.set(x, height + (3.25 + tier * .92) * scale, z);
-        dummy.scale.set(scale * radii[tier], scale * (1.08 + tier * .045), scale * radii[tier]);
+        const asymmetry = .94 + ((count * 13 + tier * 7) % 9) * .014;
+        dummy.position.set(
+          x + Math.sin(count * .71 + tier) * .025 * scale,
+          height + (2.92 + tier * .82) * scale,
+          z + Math.cos(count * .53 + tier) * .022 * scale
+        );
+        dummy.scale.set(
+          scale * radii[tier] * asymmetry,
+          scale * (.88 + tier * .035),
+          scale * radii[tier] * (1.9 - asymmetry)
+        );
         dummy.rotation.set(0, random() * Math.PI * 2, 0);
         dummy.updateMatrix();
-        pineLayers.setMatrixAt(pineCount, dummy.matrix);
-        pineLayers.setColorAt(pineCount, tint.clone().multiplyScalar(1 - tier * .055 + (random() - .5) * .05));
+        const variant = (pineCount + tier + count) % pineLayerMeshes.length;
+        const instance = pineLayerCounts[variant]++;
+        pineLayerMeshes[variant].setMatrixAt(instance, dummy.matrix);
+        pineLayerMeshes[variant].setColorAt(instance, tint.clone().multiplyScalar(1 - tier * .055 + (random() - .5) * .05));
         pineCount++;
       }
     }
@@ -280,8 +453,9 @@ function createTrees(scene) {
     }
     trees.push({ x, z, height, scale, radius: .48 * scale }); count++;
   }
-  for (const instanced of [trunks, crownsA, crownsB, crownsC, pineLayers]) {
-    instanced.count = instanced === pineLayers ? pineCount : count;
+  for (const instanced of [trunks, crownsA, crownsB, crownsC, ...pineLayerMeshes]) {
+    const layerVariant = pineLayerMeshes.indexOf(instanced);
+    instanced.count = layerVariant >= 0 ? pineLayerCounts[layerVariant] : count;
     instanced.instanceMatrix.needsUpdate = true;
     if (instanced.instanceColor) instanced.instanceColor.needsUpdate = true;
     instanced.castShadow = instanced === trunks;
@@ -292,10 +466,10 @@ function createTrees(scene) {
   branches.count = branchCount; branches.instanceMatrix.needsUpdate = true; branches.castShadow = false; branches.receiveShadow = true; branches.computeBoundingSphere(); scene.add(branches);
   roots.count = rootCount; roots.instanceMatrix.needsUpdate = true; roots.castShadow = false; roots.receiveShadow = true; roots.computeBoundingSphere(); scene.add(roots);
   const streamChunks = [];
-  for (const instanced of [trunks, crownsA, crownsB, crownsC, pineLayers, branches, roots]) {
+  for (const instanced of [trunks, crownsA, crownsB, crownsC, ...pineLayerMeshes, branches, roots]) {
     streamChunks.push(...splitInstancedIntoChunks(scene, instanced));
   }
-  return { trees, treeBuckets: buildSpatialBuckets(trees), leafMat, count, pineLayerCount: pineCount, branches, roots, streamChunks };
+  return { trees, treeBuckets: buildSpatialBuckets(trees), leafMat, count, pineLayerCount: pineCount, trunkGeometry: trunkGeo, trunkGeometryVertexCount: trunkGeo.attributes.position.count, coniferGeometryVertexCount: pineGeometries[0].attributes.position.count, branches, roots, streamChunks };
 }
 function createGroundCover(scene) {
   const random = randSeed(4019);
