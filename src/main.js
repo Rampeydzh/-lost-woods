@@ -489,8 +489,13 @@ function beginExpedition(continueSave) {
   } else {
     state = createPlayerState();
     collectedIds.clear(); searchedIds.clear(); discoveredSet.clear();
+    for (const fire of campfires) scene.remove(fire.group);
+    for (const tent of tents) scene.remove(tent.group);
+    campfires.length = 0; tents.length = 0;
     journal('Начата новая экспедиция. Исследуй лес и восстанови связь.', 'СИСТЕМА');
   }
+  if (playerRig.root.parent) playerRig.root.parent.remove(playerRig.root);
+  scene.add(playerRig.root);
   playerPosition.set(state.x, terrainHeight(state.x, state.z), state.z);
   playerFacing = Number.isFinite(state.yaw) ? state.yaw : Math.PI;
   cameraYaw = 0; cameraPitch = .13; sprintLocked = false;
@@ -533,7 +538,7 @@ function frame(now) {
   }
   try { composer.render(dt); } catch (error) { renderer.render(scene, camera); }
   if (previewRenderer && !gameStarted) {
-    previewCharacterRoot.rotation.y = Math.PI + Math.sin(now * .00018) * .13;
+    previewCharacterRoot.rotation.y = Math.sin(now * .00018) * .13;
     previewRenderer.render(previewScene, previewCamera);
   }
 }
@@ -553,7 +558,7 @@ function bindUI() {
   $('resumeButton').addEventListener('click', resumeGame);
   $('inventoryButton').addEventListener('click', () => setPanel('inventory', true));
   $('journalButton').addEventListener('click', () => setPanel('journal', true));
-  $('returnMenuButton').addEventListener('click', () => { gameStarted = false; paused = false; saveGame(); $('pauseScreen').classList.add('hidden'); $('titleScreen').classList.remove('hidden'); $('hud').classList.add('hidden'); });
+  $('returnMenuButton').addEventListener('click', () => { gameStarted = false; paused = false; saveGame(); scene.remove(playerRig.root); previewScene.add(playerRig.root); playerRig.root.position.set(0,0,0); $('pauseScreen').classList.add('hidden'); $('titleScreen').classList.remove('hidden'); $('hud').classList.add('hidden'); });
   $('closeInventory').addEventListener('click', () => setPanel('inventory', false));
   $('closeJournal').addEventListener('click', () => setPanel('journal', false));
   $('closeMap').addEventListener('click', () => setPanel('map', false));
@@ -605,7 +610,8 @@ function bindUI() {
   addEventListener('pagehide', saveGame);
 }
 let previewRenderer = null, previewScene = null, previewCamera = null, previewCharacterRoot = null;
-let previewCharacter = null, mouseSensitivity = Number(localStorage.getItem('lost-world-sensitivity')) || 1;
+let previewCharacter = null, mouseSensitivity = 1;
+try { mouseSensitivity = Number(localStorage.getItem('lost-world-sensitivity')) || 1; } catch {}
 async function init() {
   $('bootLabel').textContent = 'СОЗДАНИЕ ЛЕСНОГО СЕКТОРА';
   const preview = $('characterPreview');
@@ -630,7 +636,7 @@ async function init() {
   playerRig.root.position.copy(playerPosition);
   const saved = (() => { try { return !!localStorage.getItem('lost-world-clean-v1'); } catch { return false; } })();
   if (saved) $('continueButton').classList.remove('hidden');
-  $('qualitySelect').value = localStorage.getItem('lost-world-quality') || 'ultra';
+  try { $('qualitySelect').value = localStorage.getItem('lost-world-quality') || 'ultra'; } catch { $('qualitySelect').value = 'ultra'; }
   $('sensitivity').value = String(mouseSensitivity);
   applyQuality($('qualitySelect').value);
   bindUI(); resize(); updateHUD(); updateMission();
