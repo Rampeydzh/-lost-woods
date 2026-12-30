@@ -90,7 +90,7 @@ function createCyberpunkCity(scene) {
   const campaignPoints=CAMPAIGN_STEPS.map(s=>new THREE.Vector2(s.x,s.z));
   for(let bx=-216;bx<=216;bx+=48) for(let bz=-216;bz<=216;bz+=48) {
     const x=bx+24,z=bz+24;
-    if(campaignPoints.some(p=>p.distanceTo(new THREE.Vector2(x,z))<22)) continue;
+    if(campaignPoints.some(p=>p.distanceTo(new THREE.Vector2(x,z))<30)) continue;
     if(Math.hypot(x,z)<29) continue;
     const w=24+random()*9,d=24+random()*9,h=15+random()*62;
     const group=new THREE.Group(); group.name='nova9-building-'+buildingIndex++;
