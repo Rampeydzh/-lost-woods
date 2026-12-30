@@ -72,13 +72,11 @@ for (const marker of [
   'function roundedPanel(',
   'function makeFabricTexture()',
   'Head has a jaw, cheekbones and skull profile',
-  'Short, integrated neck',
-  'parts: { torso, head, arms, legs, backpack, neck }',
 ]) {
   if (!operative.includes(marker)) throw new Error('Detailed anatomical character geometry missing: ' + marker);
 }
 const characterSmoke = readFileSync(new URL('./character-smoke.test.mjs', import.meta.url), 'utf8');
-if (!characterSmoke.includes('anatomical loft meshes exist') || !characterSmoke.includes('neck remains short and integrated')) {
+if (!characterSmoke.includes('anatomical loft meshes exist') || !characterSmoke.includes('separate neck geometry is removed')) {
   throw new Error('Character anatomy regression test is missing');
 }
 for (const path of ['../src/main.js', '../src/world.js', '../src/character.js', '../src/character-model.js', '../src/core.js', '../src/wildlife.js']) {
