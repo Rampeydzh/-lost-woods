@@ -662,13 +662,19 @@ try { mouseSensitivity = Number(localStorage.getItem('lost-world-sensitivity')) 
 async function init() {
   $('bootLabel').textContent = 'СОЗДАНИЕ ЛЕСНОГО СЕКТОРА';
   const preview = $('characterPreview');
-  previewRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
-  previewRenderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.25));
-  previewRenderer.setSize(Math.max(1, preview.clientWidth), Math.max(1, preview.clientHeight), false);
-  previewRenderer.outputColorSpace = THREE.SRGBColorSpace;
-  previewRenderer.toneMapping = THREE.ACESFilmicToneMapping;
-  previewRenderer.toneMappingExposure = 1.12;
-  preview.appendChild(previewRenderer.domElement);
+  try {
+    previewRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
+    previewRenderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.25));
+    previewRenderer.setSize(Math.max(1, preview.clientWidth), Math.max(1, preview.clientHeight), false);
+    previewRenderer.outputColorSpace = THREE.SRGBColorSpace;
+    previewRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+    previewRenderer.toneMappingExposure = 1.12;
+    preview.appendChild(previewRenderer.domElement);
+  } catch (previewError) {
+    console.warn('Character preview disabled; keeping the main game renderer.', previewError);
+    previewRenderer = null;
+    preview.style.display = 'none';
+  }
   previewScene = new THREE.Scene();
   previewScene.add(new THREE.HemisphereLight(0xd5e1d3, 0x263529, 2.0));
   const key = new THREE.DirectionalLight(0xf0ead3, 3.1); key.position.set(3, 6, 4); key.castShadow = true; previewScene.add(key);
@@ -693,6 +699,7 @@ async function init() {
 }
 init().catch(error => {
   console.error('Clean foundation boot failed:', error);
-  $('bootLabel').textContent = 'ОШИБКА ЗАПУСКА · ОБНОВИ СТРАНИЦУ';
+  const label = $('bootLabel');
+  label.textContent = 'ОШИБКА ЗАПУСКА: ' + String(error?.message || error || 'UNKNOWN').slice(0, 54);
   $('boot').classList.add('error');
 });
