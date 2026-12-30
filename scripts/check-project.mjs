@@ -73,6 +73,7 @@ const requiredMarkers = [
   'const trotPhase=[0,Math.PI,Math.PI,0]',
   'moonHalo.position.copy(moonDisc.position)',
   'gradePass.uniforms.uTime.value=t',
+  'composer.addPass(gradePass);composer.addPass(new OutputPass());',
   'texture.userData={normalMap,roughnessMap}',
   'normalMap:groundTexture.userData.normalMap',
   'new EffectComposer(renderer)',
@@ -98,6 +99,11 @@ const requiredMarkers = [
   'try{updateWorldStreaming()}',
   'renderer.render(scene,camera)',
 ];
+
+if(source.includes('composer.addPass(new OutputPass());const gradePass=')){
+  console.error('OutputPass must be the final post-processing stage.');
+  process.exit(1);
+}
 
 for (const marker of requiredMarkers) {
   if (!source.includes(marker)) {
