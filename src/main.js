@@ -40,7 +40,7 @@ const skyMaterial = new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false,
   uniforms: { uDaylight: { value: 0 }, uTime: { value: 0 } },
   vertexShader: 'varying vec3 vDirection; void main(){vDirection=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-  fragmentShader: 'varying vec3 vDirection;uniform float uDaylight;uniform float uTime;void main(){vec3 d=normalize(vDirection);float h=max(d.y,0.0);vec3 night=mix(vec3(.055,.10,.085),vec3(.008,.018,.025),pow(h,.72));vec3 day=mix(vec3(.47,.59,.61),vec3(.20,.38,.51),pow(h,.72));vec3 sky=mix(night,day,uDaylight);float haze=exp(-abs(d.y-.035)*20.0);sky+=mix(vec3(.12,.14,.105),vec3(.26,.31,.26),uDaylight)*haze*.24;vec3 cell=floor(d*160.0);float hash=fract(sin(dot(cell,vec3(12.9898,78.233,45.164)))*43758.5453);float star=step(.998,hash)*smoothstep(.06,.42,d.y)*(1.0-uDaylight);sky+=vec3(.8,.9,.83)*star;gl_FragColor=vec4(sky,1.0);}'
+  fragmentShader: 'varying vec3 vDirection;uniform float uDaylight;uniform float uTime;void main(){vec3 d=normalize(vDirection);float h=max(d.y,0.0);vec3 night=mix(vec3(.035,.055,.12),vec3(.004,.008,.022),pow(h,.72));vec3 day=mix(vec3(.30,.40,.62),vec3(.14,.23,.42),pow(h,.72));vec3 sky=mix(night,day,uDaylight);float haze=exp(-abs(d.y-.035)*20.0);sky+=mix(vec3(.12,.06,.18),vec3(.10,.18,.31),uDaylight)*haze*.24;vec3 cell=floor(d*160.0);float hash=fract(sin(dot(cell,vec3(12.9898,78.233,45.164)))*43758.5453);float star=step(.998,hash)*smoothstep(.06,.42,d.y)*(1.0-uDaylight);sky+=vec3(.8,.9,.83)*star;gl_FragColor=vec4(sky,1.0);}'
 });
 const sky = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 20), skyMaterial);
 sky.frustumCulled = false; scene.add(sky);
@@ -52,13 +52,13 @@ composer.addPass(new RenderPass(scene, camera));
 const ssaoPass = new SSAOPass(scene, camera, innerWidth, innerHeight);
 ssaoPass.kernelRadius = 14; ssaoPass.minDistance = .001; ssaoPass.maxDistance = .12;
 composer.addPass(ssaoPass);
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .14, .55, .88);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .62, .48, .76);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
 const flashBeam = new THREE.Group(); flashBeam.name = 'flashlight-volume';
 const beamGeo = new THREE.CylinderGeometry(.055, 2.45, 27, 32, 1, true);
-const beamMat = new THREE.MeshBasicMaterial({ color: 0xffe8bd, transparent: true, opacity: .055, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+const beamMat = new THREE.MeshBasicMaterial({ color: 0x65eaff, transparent: true, opacity: .055, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
 const beamMesh = new THREE.Mesh(beamGeo, beamMat);
 beamMesh.rotation.x = Math.PI / 2; beamMesh.position.z = -13.5; flashBeam.add(beamMesh);
 scene.add(flashBeam);
@@ -70,7 +70,7 @@ for (let i = 0; i < dustCount; i++) {
   dustPositions[i * 3 + 2] = z;
 }
 const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
-const dustMaterial = new THREE.PointsMaterial({ color: 0xffe9c7, size: .028, transparent: true, opacity: .36, depthWrite: false, blending: THREE.AdditiveBlending });
+const dustMaterial = new THREE.PointsMaterial({ color: 0x83f4ff, size: .028, transparent: true, opacity: .36, depthWrite: false, blending: THREE.AdditiveBlending });
 const flashlightDust = new THREE.Points(dustGeo, dustMaterial); flashBeam.add(flashlightDust);
 const flashlight = new THREE.SpotLight(0x8befff, 1050, 48, .31, .6, 2);
 flashlight.castShadow = true; flashlight.shadow.mapSize.set(1024, 1024);
@@ -634,6 +634,10 @@ function bindUI() {
   });
   $('craftFire').addEventListener('click', craftFire);
   $('craftTent').addEventListener('click', craftShelter);
+  $('dialogContinue').addEventListener('click', () => { if(campaignComplete){closeCampaignDialog();return;} if(pendingCampaignStep) { const step=pendingCampaignStep; closeCampaignDialog(); completeCampaignStep(step); } });
+  $('cipherSubmit').addEventListener('click', verifyCipher);
+  $('cipherCancel').addEventListener('click', closeCipher);
+  $('cipherInput').addEventListener('keydown', e => { if(e.key==='Enter') verifyCipher(); });
   $('qualitySelect').addEventListener('change', e => applyQuality(e.target.value));
   $('sensitivity').addEventListener('input', e => { mouseSensitivity = Number(e.target.value); try { localStorage.setItem('lost-world-sensitivity', String(mouseSensitivity)); } catch {} });
   $('volume').addEventListener('input', e => { if (audioGain) audioGain.gain.value = Number(e.target.value) * .12; });
