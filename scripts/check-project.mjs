@@ -41,7 +41,7 @@ for (const marker of ['createDeer()', 'createFox()', 'createWolf()', 'export fun
 for (const marker of ['resolveWorldCollision', 'resolveCabinCollision', 'nearestInteractable', 'updateSurvival', 'updateFlashlight']) {
   if (!main.includes(marker)) throw new Error('Gameplay loop missing: ' + marker);
 }
-if (!character.includes('raw.githubusercontent.com/mrdoob/three.js/r172/examples/models/gltf/Soldier.glb')) throw new Error('Pinned human model URL missing');
+if (!character.includes('tevy.dev/models/casual-walker/v1/lod0.glb')) throw new Error('Pinned Casual Walker model URL missing');
 for (const path of ['../src/main.js', '../src/world.js', '../src/character.js', '../src/core.js', '../src/wildlife.js']) {
   const source = readFileSync(new URL(path, import.meta.url), 'utf8');
   const check = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: source, encoding: 'utf8' });
