@@ -38,6 +38,9 @@ window.addEventListener('error',e=>{const box=document.getElementById('bootError
 window.addEventListener('unhandledrejection',e=>{const box=document.getElementById('bootError');if(box){box.style.display='block';box.textContent='Ошибка запуска: '+(e.reason?.message||String(e.reason)||'не удалось загрузить игру')}});
 document.getElementById('start').addEventListener('click',()=>{if(!window.__lostWoodsReady){const box=document.getElementById('bootError');if(box){box.style.display='block';box.textContent='Игра ещё не загрузилась. Подожди пару секунд и обнови страницу.'}}});
 </script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/"}}
+</script>
 <script type="module">
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
