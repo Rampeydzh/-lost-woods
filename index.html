@@ -30,4 +30,32 @@ html,body,#gameRoot{margin:0;width:100%;height:100%;overflow:hidden}html,body{ba
 <section id="mapScreen" class="overlay-screen hidden"><div class="overlay-panel map-panel"><div class="overlay-head"><div><div class="eyebrow">TOPOGRAPHIC SURVEY</div><h2>КАРТА СЕКТОРА</h2></div><button id="closeMap" class="icon-button">×</button></div><canvas id="largeMap" width="720" height="720"></canvas><p class="map-legend">○ ТЫ&nbsp;&nbsp; <i class="legend-beacon"></i> МАЯК&nbsp;&nbsp; <i class="legend-cabin"></i> СТОРОЖКА&nbsp;&nbsp; <i class="legend-resource"></i> РЕСУРСЫ</p></div></section>
 <section id="settingsScreen" class="overlay-screen hidden"><div class="overlay-panel"><div class="overlay-head"><div><div class="eyebrow">SYSTEM CONFIGURATION</div><h2>НАСТРОЙКИ</h2></div><button id="closeSettings" class="icon-button">×</button></div><label class="setting-row">КАЧЕСТВО ГРАФИКИ <select id="qualitySelect"><option value="high">ВЫСОКОЕ</option><option value="epic">ЭПИЧЕСКОЕ</option><option value="ultra" selected>УЛЬТРА</option></select></label><label class="setting-row">ЧУВСТВИТЕЛЬНОСТЬ МЫШИ <input id="sensitivity" type="range" min="0.5" max="2" step="0.05" value="1"></label><label class="setting-row">ГРОМКОСТЬ ЗВУКА <input id="volume" type="range" min="0" max="1" step="0.05" value="0.65"></label><button id="settingsDone" class="primary-button"><span>ГОТОВО</span><b>↗</b></button></div></section>
 <section id="journalToast" class="journal-toast hidden"><span>НОВАЯ ЗАПИСЬ</span><b id="journalToastText"></b></section>
-</main><script type="module" src="./src/main.js"></script></body></html>
+</main><script id="LOST_WORLD_BOOT_GUARD">
+(() => {
+  const showBootError = message => {
+    const boot = document.getElementById('boot');
+    const label = document.getElementById('bootLabel');
+    if (!boot || boot.classList.contains('ready')) return;
+    if (label) label.textContent = message;
+    boot.classList.add('error');
+  };
+  window.addEventListener('error', event => {
+    showBootError('ОШИБКА ГРАФИКИ / СКРИПТА: ' + String(event.message || 'UNKNOWN').slice(0, 54));
+  });
+  window.addEventListener('unhandledrejection', event => {
+    showBootError('ОШИБКА ЗАГРУЗКИ: ' + String(event.reason?.message || event.reason || 'UNKNOWN').slice(0, 54));
+  });
+  window.setTimeout(() => {
+    const boot = document.getElementById('boot');
+    if (boot && !boot.classList.contains('ready')) {
+      showBootError('ЗАПУСК ЗАНЯЛ СЛИШКОМ МНОГО ВРЕМЕНИ · ОБНОВИ СТРАНИЦУ');
+    }
+  }, 18000);
+})();
+</script>
+<style>
+.boot.error{background:#100e0a}
+.boot.error #bootLabel{max-width:90vw;text-align:center;line-height:1.8;color:#e0a17e}
+.boot.error .boot-line{display:none}
+</style>
+<script type="module" src="./src/main.js"></script></body></html>
