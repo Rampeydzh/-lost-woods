@@ -122,13 +122,20 @@ function createTrees(scene) {
   const leafGeo = createFoliageGeometry();
   const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .93, vertexColors: true });
   setWind(leafMat);
-  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, 520);
-  const crownsA = new THREE.InstancedMesh(leafGeo, leafMat, 520);
-  const crownsB = new THREE.InstancedMesh(leafGeo, leafMat, 520);
-  const crownsC = new THREE.InstancedMesh(leafGeo, leafMat, 520);
+  const capacity = 780;
+  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, capacity);
+  const crownsA = new THREE.InstancedMesh(leafGeo, leafMat, capacity);
+  const crownsB = new THREE.InstancedMesh(leafGeo, leafMat, capacity);
+  const crownsC = new THREE.InstancedMesh(leafGeo, leafMat, capacity);
+  const branchGeo = new THREE.CylinderGeometry(.035, .105, 1.75, 7);
+  const branches = new THREE.InstancedMesh(branchGeo, trunkMat, capacity * 3);
+  const rootGeo = new THREE.CylinderGeometry(.035, .18, 1.05, 7);
+  const roots = new THREE.InstancedMesh(rootGeo, trunkMat, capacity * 4);
+  const branchDirection = new THREE.Vector3(), worldUp = new THREE.Vector3(0, 1, 0);
+  let branchCount = 0, rootCount = 0;
   const dummy = new THREE.Object3D(), tint = new THREE.Color();
   let count = 0;
-  for (let i = 0; i < 1100 && count < 520; i++) {
+  for (let i = 0; i < 1700 && count < capacity; i++) {
     const x = (random() - .5) * 370, z = (random() - .5) * 370;
     const riverGap = Math.abs(z - riverCenterZ(x));
     if (Math.hypot(x, z - 1) < 17 || Math.hypot(x, z + 31) < 15 || riverGap < 13) continue;
@@ -151,14 +158,30 @@ function createTrees(scene) {
     dummy.position.set(x + (random() - .5) * .22, height + 3.62 * scale, z + (random() - .5) * .22);
     dummy.scale.set(scale * .85 * crownScale, scale * .74, scale * .85 * crownScale);
     dummy.rotation.y = random() * Math.PI * 2; dummy.updateMatrix(); crownsC.setMatrixAt(count, dummy.matrix); crownsC.setColorAt(count, tint.clone().multiplyScalar(.88));
-    trees.push({ x, z, height, scale }); count++;
+    for (let b = 0; b < 3; b++) {
+      const angle = random() * Math.PI * 2, length = 1.1 + random() * .75;
+      branchDirection.set(Math.cos(angle) * .85, .3 + random() * .25, Math.sin(angle) * .85).normalize();
+      dummy.position.set(x + branchDirection.x * length * .34, height + (3.1 + b * .42) * scale, z + branchDirection.z * length * .34);
+      dummy.quaternion.setFromUnitVectors(worldUp, branchDirection);
+      dummy.scale.setScalar(scale * (.75 + random() * .25)); dummy.updateMatrix(); branches.setMatrixAt(branchCount++, dummy.matrix);
+    }
+    for (let root = 0; root < 4; root++) {
+      const angle = root * Math.PI / 2 + random() * .28;
+      branchDirection.set(Math.cos(angle) * .88, -.36, Math.sin(angle) * .88).normalize();
+      dummy.position.set(x + branchDirection.x * .28 * scale, height + .30 * scale, z + branchDirection.z * .28 * scale);
+      dummy.quaternion.setFromUnitVectors(worldUp, branchDirection);
+      dummy.scale.setScalar(scale); dummy.updateMatrix(); roots.setMatrixAt(rootCount++, dummy.matrix);
+    }
+    trees.push({ x, z, height, scale, radius: .48 * scale }); count++;
   }
   for (const instanced of [trunks, crownsA, crownsB, crownsC]) {
     instanced.count = count; instanced.instanceMatrix.needsUpdate = true;
     instanced.castShadow = instanced === trunks; instanced.receiveShadow = true;
     instanced.computeBoundingSphere(); scene.add(instanced);
   }
-  return { trees, leafMat, count };
+  branches.count = branchCount; branches.instanceMatrix.needsUpdate = true; branches.castShadow = true; branches.receiveShadow = true; branches.computeBoundingSphere(); scene.add(branches);
+  roots.count = rootCount; roots.instanceMatrix.needsUpdate = true; roots.castShadow = true; roots.receiveShadow = true; roots.computeBoundingSphere(); scene.add(roots);
+  return { trees, leafMat, count, branches, roots };
 }
 
 function createGroundCover(scene) {
@@ -200,16 +223,20 @@ function createGroundCover(scene) {
 function createRocks(scene) {
   const random = randSeed(3201), geo = new THREE.DodecahedronGeometry(1, 1);
   const mat = new THREE.MeshStandardMaterial({ color: 0x74756a, roughness: .98 });
-  const rocks = new THREE.InstancedMesh(geo, mat, 290), dummy = new THREE.Object3D(), tint = new THREE.Color();
-  for (let i = 0; i < 290; i++) {
+  const rocks = new THREE.InstancedMesh(geo, mat, 290), dummy = new THREE.Object3D(), tint = new THREE.Color(), obstacles = [];
+  let count = 0;
+  for (let i = 0; i < 520 && count < 290; i++) {
     const x = (random() - .5) * 300, z = (random() - .5) * 300;
+    if (Math.hypot(x, z) < 14 || Math.hypot(x, z + 31) < 12 || Math.abs(z - riverCenterZ(x)) < 8) continue;
     dummy.position.set(x, terrainHeight(x, z) + .22, z);
     dummy.scale.set(.2 + random() * 1.0, .16 + random() * .72, .25 + random() * .9);
     dummy.rotation.set(random() * .4, random() * Math.PI * 2, random() * .4);
-    dummy.updateMatrix(); rocks.setMatrixAt(i, dummy.matrix);
-    tint.setHSL(.16 + random() * .06, .04 + random() * .07, .28 + random() * .15); rocks.setColorAt(i, tint);
+    dummy.updateMatrix(); rocks.setMatrixAt(count, dummy.matrix);
+    tint.setHSL(.16 + random() * .06, .04 + random() * .07, .28 + random() * .15); rocks.setColorAt(count, tint);
+    obstacles.push({ x, z, radius: Math.max(dummy.scale.x, dummy.scale.z) * .72 }); count++;
   }
-  rocks.instanceMatrix.needsUpdate = true; rocks.castShadow = true; rocks.receiveShadow = true; scene.add(rocks);
+  rocks.count = count; rocks.instanceMatrix.needsUpdate = true; rocks.castShadow = true; rocks.receiveShadow = true; rocks.computeBoundingSphere(); scene.add(rocks);
+  return { rocks, rockPositions: obstacles };
 }
 
 function createRiver(scene) {
@@ -263,7 +290,7 @@ function createCabin(scene, interactables) {
   add(new THREE.BoxGeometry(8.3, .22, 6.6), roofMat, [0, 3.75, 0]);
   const slopeA = add(new THREE.BoxGeometry(4.7, .28, 6.8), roofMat, [-2.0, 4.02, 0], [0, 0, -.45]);
   const slopeB = add(new THREE.BoxGeometry(4.7, .28, 6.8), roofMat, [2.0, 4.02, 0], [0, 0, .45]);
-  add(new THREE.BoxGeometry(1.28, 2.05, .08), wood, [0, 1.75, 3.07]);
+  add(new THREE.BoxGeometry(1.28, 2.05, .08), wood, [-.72, 1.75, 2.97], [0, Math.PI / 2, 0]);
   for (const side of [-1, 1]) {
     add(new THREE.BoxGeometry(.12, 1.1, .1), darkWood, [side * 2.4, 2.4, 3.03]);
     add(new THREE.BoxGeometry(1.25, .1, .1), darkWood, [side * 2.4, 2.98, 3.03]);
@@ -403,7 +430,7 @@ export function createForestWorld(scene) {
   const ground = createGround(scene);
   const trees = createTrees(scene);
   const cover = createGroundCover(scene);
-  createRocks(scene);
+  const rockWorld = createRocks(scene);
   const river = createRiver(scene);
   const cabin = createCabin(scene, []);
   const interactables = [];
@@ -418,5 +445,5 @@ export function createForestWorld(scene) {
     interactables.push(createCollectible(scene, random() > .44 ? 'herbs' : 'berries', x, z, resourceIndex++));
   }
   const rain = createRain(scene);
-  return { ...ground, ...trees, ...cover, river, cabin, interactables, rain, signalPoints };
+  return { ...ground, ...trees, ...cover, ...rockWorld, river, cabin, interactables, rain, signalPoints };
 }
