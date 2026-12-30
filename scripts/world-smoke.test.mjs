@@ -45,6 +45,30 @@ test('forest world builds the ranger cabin and all base landmarks without missin
   assert.ok(world.streamChunks.some(({ mesh }) => mesh.name.startsWith('understory-bioluminescent-mushrooms-sector-')), 'glowing mushrooms are split into streamable sectors');
   assert.ok(world.count >= 1100, `forest tree count is expanded (got ${world.count})`);
   assert.ok(world.pineLayerCount >= 3000, `conifer crowns use layered 3D boughs (got ${world.pineLayerCount})`);
+  assert.ok(world.trunkGeometry?.isBufferGeometry, 'tree trunks use custom organic geometry');
+  assert.ok(world.trunkGeometryVertexCount >= 300, 'trunk has a dense tapered ring mesh');
+  assert.ok(world.coniferGeometryVertexCount > 500, 'conifer whorls contain detailed branch and needle geometry');
+
+  const trunkPositions = world.trunkGeometry.attributes.position;
+  const trunkNormals = world.trunkGeometry.attributes.normal;
+  const radialSegments = 24;
+  const rowSize = radialSegments + 1;
+  let outwardNormals = 0;
+  let testedNormals = 0;
+  for (let row = 1; row < 14; row++) {
+    for (let side = 0; side < radialSegments; side++) {
+      const index = row * rowSize + side;
+      const radialDot =
+        trunkPositions.getX(index) * trunkNormals.getX(index) +
+        trunkPositions.getZ(index) * trunkNormals.getZ(index);
+      if (radialDot > 0) outwardNormals++;
+      testedNormals++;
+    }
+  }
+  assert.ok(
+    outwardNormals / testedNormals > .95,
+    'organic trunk normals point outward around the bark surface'
+  );
   assert.equal(world.ancientTrees.length, 3, 'three huge ancient-tree landmarks are visible in the forest');
   assert.ok(world.ancientTrees[0].children.length >= 30, 'the nearest landmark has a large trunk, roots, branches and glowing growths');
   assert.ok(terrainHeight(0, -139) > terrainHeight(0, -80) + 5, 'northern ridge creates a distant elevated skyline');
