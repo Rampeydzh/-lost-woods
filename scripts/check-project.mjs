@@ -107,7 +107,13 @@ const requiredMarkers = [
   "normalizeJournalEntries(data.journal)",
   "if(e.code==='KeyJ'&&gameStarted)",
   "if(compassTimer>=.12)",
-  "gameStarted&&!inventoryOpen&&!journalOpen",
+  "function renderMinimap()",
+  "function toggleMap(force)",
+  "if(e.code==='KeyM'&&gameStarted)",
+  "sprintRequested&&bodySpeed>4.5",
+  "tickSurvival(survival,dt,bodySprint,weatherNow,insideWarmCabin||nearWarmFire||nearWarmShelter)",
+  "stamina:survival.stamina,warmth:survival.warmth",
+  "gameStarted&&!inventoryOpen&&!journalOpen&&!mapExpanded",
   'function resizeViewport()',
   "document.addEventListener('fullscreenchange',scheduleViewportResize)",
   'window.addEventListener(\'blur\',clearInputState)',
@@ -183,7 +189,7 @@ if (duplicates.length) {
   process.exit(1);
 }
 
-const requiredControls = ['intro', 'panel', 'start', 'charge', 'objective', 'message', 'doorPrompt', 'survivalPanel', 'healthFill', 'hungerFill', 'missionPanel', 'missionObjective', 'inventoryOverlay', 'inventoryItems', 'eatBerriesBtn', 'closeInventoryBtn', 'compassHud', 'compassNeedle', 'compassTarget', 'compassDistance', 'journalOverlay', 'journalList', 'journalCount', 'closeJournalBtn'];
+const requiredControls = ['intro', 'panel', 'start', 'charge', 'objective', 'message', 'doorPrompt', 'survivalPanel', 'healthFill', 'hungerFill', 'staminaValue', 'staminaFill', 'warmthValue', 'warmthFill', 'missionPanel', 'missionObjective', 'inventoryOverlay', 'inventoryItems', 'eatBerriesBtn', 'closeInventoryBtn', 'compassHud', 'compassNeedle', 'compassTarget', 'compassDistance', 'journalOverlay', 'journalList', 'journalCount', 'closeJournalBtn', 'minimap', 'minimapCanvas'];
 for (const id of requiredControls) {
   if (!ids.includes(id)) {
     console.error(`Required game control or HUD element is missing: #${id}`);
@@ -250,6 +256,7 @@ for (const [relative, markers] of [
   ['../src/player-body.js', ['export function createPlayerBody', 'first-person-body', 'hand-flashlight', 'function update(s = {})', 'boot.position.set(0, -.28, 0);', 'const kneeJoint = ball(knee, pantsMat, [0, -.025, 0], [.079, .105, .079]);']],
   ['../src/survival.js', ['export function createSurvivalState', 'export function tickSurvival', 'export function feedSurvival', 'export function stepJump', 'export function clampMissionProgress']],
   ['../src/field-systems.js', ['export function normalizeJournalEntries', 'export function addJournalEntry', 'export function calculateCompassDirection']],
+  ['../src/runtime-helpers.js', ['isGameControlKey', 'getViewportMetrics', "'KeyM'"]],
 ]) {
   const src = readFileSync(new URL(relative, import.meta.url), 'utf8');
   for (const marker of markers) {
@@ -316,5 +323,5 @@ if (source.includes("add(new THREE.BoxGeometry(w,wallH,.34),walls,0,.5+wallH/2,-
   process.exit(1);
 }
 
-console.log('Project checks passed: menu, missions, save restoration, collision, world streaming, wildlife, shaders, PBR, field journal, objective compass and animation loop.');
+console.log('Project checks passed: missions, save restoration, collision, world streaming, wildlife, shaders, PBR, journal, compass, minimap, stamina and cold exposure.');
 
