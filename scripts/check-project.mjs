@@ -98,6 +98,6 @@ console.log('NOVA-9 checks passed: first-person character, neon city, cyberpunk 
 const campaign = readFileSync(new URL('../src/cyberpunk-campaign.js', import.meta.url), 'utf8');
 if (!campaign.includes('export const CAMPAIGN_STEPS') || !campaign.includes("kind: 'choice'")) throw new Error('NOVA-9 long-form story campaign is missing');
 const city = readFileSync(new URL('../src/cyberpunk-world.js', import.meta.url), 'utf8');
-for (const marker of ['createCyberpunkCity', 'new THREE.InstancedMesh', 'createRain(scene)', 'NOVA-9']) {
+for (const marker of ['createCyberpunkCity', 'new THREE.InstancedMesh', 'createRain(scene)', 'nova9-building']) {
   if (!city.includes(marker)) throw new Error('Cyberpunk city pipeline missing: ' + marker);
 }
