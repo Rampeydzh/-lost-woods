@@ -38,6 +38,18 @@ if (!worldSmoke.includes('createForestWorld(scene)')) throw new Error('World sta
 for (const marker of ['InstancedMesh', 'function createGround(scene)', 'function createRiver(scene)', 'function createCabin(scene', 'function mesh(parent, geometry, material', 'function createSignal', 'export function createRain', 'export function createCampfire', 'export function createTent']) {
   if (!world.includes(marker)) throw new Error('World pipeline missing: ' + marker);
 }
+for (const marker of [
+  'const eyeHeight = crouching ? 1.12 : 1.66',
+  'camera.lookAt(playerTarget)',
+  'playerFacing = cameraYaw;',
+  'playerRig.modelParts.head.visible = false;',
+  'playerRig.modelParts.neck.visible = false;',
+]) {
+  if (!main.includes(marker)) throw new Error('First-person camera system missing: ' + marker);
+}
+if (main.includes('cameraDistance') || main.includes("e.code === 'KeyV'")) {
+  throw new Error('Gameplay camera must stay in first-person mode');
+}
 if (!main.includes('const ssaoPass')) throw new Error('Ambient occlusion render pass is missing');
 const wildlife = readFileSync(new URL('../src/wildlife.js', import.meta.url), 'utf8');
 for (const marker of ['createDeer()', 'createFox()', 'createWolf()', 'export function createWildlife', 'fleeRadius', 'smoothAngle', 'makeLeg']) {
