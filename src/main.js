@@ -41,7 +41,51 @@ const skyMaterial = new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false,
   uniforms: { uDaylight: { value: 0 }, uTime: { value: 0 } },
   vertexShader: 'varying vec3 vDirection; void main(){vDirection=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-  fragmentShader: 'varying vec3 vDirection;uniform float uDaylight;uniform float uTime;void main(){vec3 d=normalize(vDirection);float h=max(d.y,0.0);vec3 night=mix(vec3(.035,.045,.15),vec3(.004,.008,.028),pow(h,.72));vec3 day=mix(vec3(.42,.49,.68),vec3(.19,.29,.52),pow(h,.72));vec3 sky=mix(night,day,uDaylight);float haze=exp(-abs(d.y-.035)*20.0);float pulse=.78+.22*sin(uTime*.11+d.x*5.0);sky+=mix(vec3(.34,.075,.42),vec3(.12,.30,.58),uDaylight)*haze*.23*pulse;float auroraBand=sin(d.x*17.0+d.z*12.0+uTime*.08)*.5+.5;float aurora=smoothstep(.66,.96,auroraBand)*smoothstep(-.04,.38,d.y)*(1.0-uDaylight);sky+=vec3(.035,.20,.48)*aurora*.22;vec3 cell=floor(d*160.0);float hash=fract(sin(dot(cell,vec3(12.9898,78.233,45.164)))*43758.5453);float star=step(.9978,hash)*smoothstep(.04,.40,d.y)*(1.0-uDaylight);sky+=vec3(.35,.82,1.0)*star;gl_FragColor=vec4(sky,1.0);}'
+  fragmentShader: `varying vec3 vDirection;
+    uniform float uDaylight;
+    uniform float uTime;
+    void main() {
+      vec3 d = normalize(vDirection);
+      float h = clamp(d.y * .5 + .5, 0.0, 1.0);
+      vec3 nightZenith = vec3(.008, .014, .052);
+      vec3 nightHorizon = vec3(.095, .075, .19);
+      vec3 dayZenith = vec3(.12, .34, .62);
+      vec3 dayHorizon = vec3(.92, .68, .43);
+      vec3 night = mix(nightHorizon, nightZenith, smoothstep(.02, .88, h));
+      vec3 day = mix(dayHorizon, dayZenith, smoothstep(.02, .92, h));
+      vec3 sky = mix(night, day, uDaylight);
+
+      vec3 sunDir = normalize(vec3(-.48, .36, -.80));
+      float sunDot = max(dot(d, sunDir), 0.0);
+      float sunDisc = smoothstep(.99935, .99978, sunDot);
+      float sunGlow = pow(sunDot, 18.0) * .34 + pow(sunDot, 5.0) * .10;
+      sky += vec3(1.0, .72, .42) * (sunDisc * 2.2 + sunGlow) * uDaylight;
+
+      float horizonHaze = exp(-abs(d.y + .025) * 11.0);
+      sky += mix(vec3(.25, .11, .31), vec3(.96, .67, .39), uDaylight) * horizonHaze * .22;
+
+      float cloudA = sin(d.x * 18.0 + uTime * .004) * cos(d.z * 23.0 - uTime * .003);
+      float cloudB = sin((d.x + d.z) * 31.0 + sin(d.y * 9.0 + uTime * .002) * 2.0);
+      float cloudField = cloudA * .55 + cloudB * .22 + sin(d.x * 47.0 - d.z * 29.0) * .13;
+      float cloudMask = smoothstep(.18, .72, cloudField) * smoothstep(.04, .24, d.y) * (1.0 - smoothstep(.42, .78, d.y));
+      vec3 cloudColor = mix(vec3(.18, .17, .31), vec3(1.0, .83, .64), uDaylight);
+      sky = mix(sky, cloudColor, cloudMask * (.20 + .46 * uDaylight));
+
+      vec3 moonDir = normalize(vec3(.62, .42, .66));
+      float moon = smoothstep(.99925, .99972, dot(d, moonDir));
+      float moonHalo = pow(max(dot(d, moonDir), 0.0), 22.0) * .24;
+      sky += vec3(.55, .76, 1.0) * (moon * 1.7 + moonHalo) * (1.0 - uDaylight);
+
+      float auroraBand = sin(d.x * 17.0 + d.z * 12.0 + uTime * .08) * .5 + .5;
+      float aurora = smoothstep(.66, .96, auroraBand) * smoothstep(-.04, .38, d.y) * (1.0 - uDaylight);
+      sky += vec3(.035, .28, .48) * aurora * .34;
+
+      vec3 cell = floor(d * 160.0);
+      float hash = fract(sin(dot(cell, vec3(12.9898, 78.233, 45.164))) * 43758.5453);
+      float star = step(.9977, hash) * smoothstep(.04, .40, d.y) * (1.0 - uDaylight);
+      sky += vec3(.55, .82, 1.0) * star * (1.0 + .25 * sin(uTime * 1.7 + hash * 80.0));
+      gl_FragColor = vec4(sky, 1.0);
+    }`
 });
 const sky = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 20), skyMaterial);
 sky.frustumCulled = false; scene.add(sky);
@@ -554,19 +598,27 @@ function setDayNight(dt) {
   skyMaterial.uniforms.uDaylight.value = daylight;
   skyMaterial.uniforms.uTime.value = elapsed;
   fireflyMaterial.uniforms.uNight.value = 1 - clamp(daylight * 2.2, 0, 1);
-  hemi.intensity = .24 + daylight * .46;
-  sun.intensity = .08 + daylight * 1.05;
-  fill.intensity = .20 + daylight * .10;
+  // Bright natural daylight; cool moonlit ambience after sunset.
+  hemi.intensity = .22 + daylight * 1.12;
+  hemi.color.setRGB(.30 + daylight * .43, .38 + daylight * .48, .72 + daylight * .28);
+  hemi.groundColor.setRGB(.018 + daylight * .13, .028 + daylight * .17, .075 + daylight * .06);
+  sun.intensity = .035 + daylight * 2.05;
+  sun.color.setRGB(1.0, .68 + daylight * .25, .48 + daylight * .46);
+  fill.intensity = .14 + daylight * .24;
+  fill.color.setRGB(.34 + daylight * .32, .22 + daylight * .32, .58 + daylight * .22);
+  neonBlue.intensity = 5.2 * (.18 + (1 - daylight) * .82);
+  neonPink.intensity = 3.8 * (.12 + (1 - daylight) * .88);
   sun.position.set(playerPosition.x - 38, playerPosition.y + 55, playerPosition.z + 24);
   sun.target.position.copy(playerPosition);
   neonBlue.position.set(playerPosition.x + 18, playerPosition.y + 9, playerPosition.z - 20);
   neonPink.position.set(playerPosition.x - 20, playerPosition.y + 5, playerPosition.z + 17);
-  scene.fog.color.setRGB(.018 + daylight * .20, .022 + daylight * .18, .075 + daylight * .28);
+  // Atmospheric distance fades: warm, airy daytime haze and deeper blue night mist.
+  scene.fog.color.setRGB(.028 + daylight * .34, .036 + daylight * .39, .105 + daylight * .43);
   const mobileFog = innerWidth < 760;
-  const fogFar = (mobileFog ? 112 : 164) + daylight * 10 - rainLevel * 15;
-  scene.fog.near = fogFar * .43;
+  const fogFar = (mobileFog ? 106 : 154) + daylight * (mobileFog ? 34 : 52) - rainLevel * 13;
+  scene.fog.near = fogFar * .38;
   scene.fog.far = fogFar;
-  renderer.toneMappingExposure = .96 + daylight * .25;
+  renderer.toneMappingExposure = 1.0 + daylight * .38;
   const clockTime = getClock(state.worldMinutes);
   $('dayLabel').textContent = 'DAY ' + String(clockTime.day).padStart(2, '0');
   $('clockLabel').textContent = clockTime.label;
