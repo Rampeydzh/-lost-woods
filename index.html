@@ -29,9 +29,15 @@
 </style>
 </head>
 <body>
-<div id="intro"><div id="panel"><div id="small">A NIGHT IN THE WOODS</div><h1>LOST WOODS</h1><p>Ночная смена. Лесная тропа давно заросла, а в темноте постоянно что-то движется. Найди три сигнальных столба и вернись к сторожке.</p><p>WASD — движение · мышь — обзор · Shift — бег · F — фонарь · E — взаимодействие · Esc — меню</p><button id="start">НАЧАТЬ СМЕНУ</button></div></div>
+<div id="intro"><div id="panel"><div id="small">A NIGHT IN THE WOODS</div><h1>LOST WOODS</h1><p>Ночная смена. Лесная тропа давно заросла, а в темноте постоянно что-то движется. Найди три сигнальных столба и вернись к сторожке.</p><p>WASD — движение · мышь — обзор · Shift — бег · F — фонарь · E — взаимодействие · Esc — меню</p><button id="start">НАЧАТЬ СМЕНУ</button><p id="bootError" role="status" style="display:none;color:#ffb4a8;font-size:12px;max-width:440px;margin:14px auto 0"></p></div></div>
 <div id="mobileControls"><div id="stickBase"><div id="stick"></div></div><div id="lookHint">СВАЙП — ОБЗОР</div><div id="mobileButtons"><button id="runBtn">БЕГ</button><button id="lightBtn">СВЕТ</button><button id="useBtn">ДЕЙСТВИЕ</button><button id="pauseBtn">ПАУЗА</button></div></div>
 <div id="hud"><div id="brand">LOST WOODS <span style="opacity:.5">/ NIGHT SHIFT</span></div><div id="status">ФОНАРЬ <span id="battery"><span id="charge"></span></span><div id="objective" style="margin-top:12px">СИГНАЛЫ: 0 / 3</div></div><div id="dot"></div><div id="message"></div><div id="help">W A S D — идти<br>SHIFT — бежать<br>F — фонарь　 E — действие<br>ESC — освободить курсор</div></div>
+<script>
+window.__lostWoodsReady=false;
+window.addEventListener('error',e=>{const box=document.getElementById('bootError');if(box){box.style.display='block';box.textContent='Ошибка запуска: '+(e.message||'не удалось загрузить игру')+'. Обнови страницу; если повторится, сообщи разработчику.'}});
+window.addEventListener('unhandledrejection',e=>{const box=document.getElementById('bootError');if(box){box.style.display='block';box.textContent='Ошибка запуска: '+(e.reason?.message||String(e.reason)||'не удалось загрузить игру')}});
+document.getElementById('start').addEventListener('click',()=>{if(!window.__lostWoodsReady){const box=document.getElementById('bootError');if(box){box.style.display='block';box.textContent='Игра ещё не загрузилась. Подожди пару секунд и обнови страницу.'}}});
+</script>
 <script type="module">
 import * as THREE from 'three';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x07100e);scene.fog=new THREE.FogExp2(0x09120f,.027);
@@ -217,7 +223,7 @@ const animal=new THREE.Group();const deerMat=new THREE.MeshStandardMaterial({col
 function setPointer(){renderer.domElement.requestPointerLock?.()}
 function pauseGame(){if(!gameStarted)return;gameStarted=false;saveGame();document.getElementById('intro').style.display='grid';document.querySelector('#panel p').textContent='Пауза. Твой прогресс сохранён.';document.getElementById('start').textContent='ПРОДОЛЖИТЬ'}
 
-document.getElementById('start').onclick=()=>{document.getElementById('intro').style.display='none';gameStarted=true;if(!isTouch)setPointer();saveGame()};
+document.getElementById('start').onclick=()=>{try{document.getElementById('intro').style.display='none';gameStarted=true;flashlight.visible=lightOn&&charge>0;if(!isTouch){try{setPointer()}catch(error){console.warn('Pointer lock unavailable:',error)}}saveGame()}catch(error){gameStarted=false;document.getElementById('intro').style.display='grid';const box=document.getElementById('bootError');box.style.display='block';box.textContent='Не удалось начать игру: '+error.message}};
 if(isTouch){
  const base=document.getElementById('stickBase'),stick=document.getElementById('stick');
  const resetStick=()=>{joyX=joyY=0;stick.style.transform='translate(0px,0px)'};
@@ -229,7 +235,7 @@ if(isTouch){
  renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;yaw-=dx*.005;pitch=Math.max(-1.25,Math.min(1.25,pitch-dy*.004));});
  const endLook=e=>{if(e.pointerId===lookPointer)lookPointer=null};renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
  document.getElementById('runBtn').addEventListener('pointerdown',()=>keys.ShiftLeft=true);['pointerup','pointercancel','pointerleave'].forEach(ev=>document.getElementById('runBtn').addEventListener(ev,()=>keys.ShiftLeft=false));
- document.getElementById('lightBtn').addEventListener('click',()=>{lightOn=!lightOn;flashlight.visible=lightOn});
+ document.getElementById('lightBtn').addEventListener('click',()=>{if(charge<=0){say('ФОНАРЬ РАЗРЯЖЕН — ПОДОЖДИ, ПОКА ОН ЗАРЯДИТСЯ');return}lightOn=!lightOn;flashlight.visible=lightOn});
  document.getElementById('useBtn').addEventListener('click',interact);
  document.getElementById('pauseBtn').addEventListener('click',pauseGame);
 }
@@ -250,7 +256,7 @@ renderer.domElement.addEventListener('pointercancel',endMouseLook);
 renderer.domElement.addEventListener('click',()=>{if(gameStarted&&!isTouch&&!locked)setPointer()});
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-1.25,Math.min(1.25,pitch))});
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF'&&gameStarted){lightOn=!lightOn;flashlight.visible=lightOn}if(e.code==='Escape')pauseGame();if(e.code==='KeyE'&&gameStarted)interact()});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF'&&gameStarted){if(charge>0){lightOn=!lightOn;flashlight.visible=lightOn}else say('ФОНАРЬ РАЗРЯЖЕН — ПОДОЖДИ, ПОКА ОН ЗАРЯДИТСЯ')}if(e.code==='Escape')pauseGame();if(e.code==='KeyE'&&gameStarted)interact()});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 function saveGame(){try{localStorage.setItem('lost-woods-save-v1',JSON.stringify({version:1,player:{x:player.x,y:player.y,z:player.z},yaw,pitch,charge,lightOn,signals,posts:posts.map(q=>q.active),savedAt:Date.now()}))}catch(error){console.warn('Save unavailable:',error)}}
 function loadGame(){try{const raw=localStorage.getItem('lost-woods-save-v1');if(!raw)return;const data=JSON.parse(raw);if(!data||data.version>1)return;if(data.player&&Number.isFinite(data.player.x)&&Number.isFinite(data.player.z)){player.set(data.player.x,1.7,data.player.z)}if(Number.isFinite(data.yaw))yaw=data.yaw;if(Number.isFinite(data.pitch))pitch=Math.max(-1.25,Math.min(1.25,data.pitch));if(Number.isFinite(data.charge))charge=Math.max(0,Math.min(100,data.charge));lightOn=data.lightOn!==false&&charge>0;if(Array.isArray(data.posts)){data.posts.forEach((active,i)=>{if(active&&posts[i]){posts[i].active=true;posts[i].lamp.material.color.set(0xb8d99a);posts[i].pl.color.set(0x8fcf91);posts[i].pl.intensity=2.5;signals++}})}else if(Number.isFinite(data.signals)){signals=Math.max(0,Math.min(3,data.signals));posts.forEach((q,i)=>{if(i<signals){q.active=true;q.lamp.material.color.set(0xb8d99a);q.pl.color.set(0x8fcf91);q.pl.intensity=2.5}})}document.getElementById('objective').textContent='СИГНАЛЫ: '+signals+' / 3';document.getElementById('charge').style.width=charge+'%';flashlight.visible=lightOn;if(signals>0)say('СОХРАНЁННЫЙ ПРОГРЕСС ВОССТАНОВЛЕН')}catch(error){console.warn('Save data could not be loaded:',error)}}
@@ -260,6 +266,8 @@ const weather=Math.max(0,Math.min(1,.5+.5*Math.sin(t/47-1.1)));rainMat.opacity=.
 const rp=rainGeo.attributes.position.array;for(let i=0;i<rainCount;i++){const k=i*6;rp[k]+=dt*1.7;rp[k+1]-=dt*(13+weather*8);rp[k+2]+=dt*.6;rp[k+3]=rp[k];rp[k+5]=rp[k+2];rp[k+4]=rp[k+1]-.42;if(rp[k+1]<0){rp[k]=rp[k+3]=player.x+(Math.random()-.5)*42;rp[k+1]=18+Math.random()*5;rp[k+2]=rp[k+5]=player.z+(Math.random()-.5)*48;rp[k+4]=rp[k+1]-.42}}rainGeo.attributes.position.needsUpdate=true;rain.position.set(0,0,0);
 stars.position.x=player.x*.08;stars.position.z=player.z*.08;renderer.render(scene,camera)}
 loadGame();
+flashlight.visible=lightOn&&charge>0;
+window.__lostWoodsReady=true;
 let saveClock=0;
 addEventListener('pagehide',saveGame);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});
