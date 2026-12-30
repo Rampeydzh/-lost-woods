@@ -69,7 +69,7 @@ const requiredMarkers = [
   'const beamGroup=new THREE.Group()',
   'waterNormalTexture',
   'new THREE.PMREMGenerator(renderer)',
-  'scene.environmentIntensity=.3',
+  'scene.environmentIntensity=.55',
   'const trotPhase=[0,Math.PI,Math.PI,0]',
   'moonHalo.position.copy(moonDisc.position)',
   'gradePass.uniforms.uTime.value=t',

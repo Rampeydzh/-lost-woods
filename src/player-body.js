@@ -205,7 +205,7 @@ export function createPlayerBody() {
   torchLight.position.set(0, -.26, 0);
   torchGroup.add(torchLight);
 
-  group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
   lens.castShadow = false;
 
   let crouchSm = 0, axeSm = 0, ampSm = 0;
@@ -226,7 +226,10 @@ export function createPlayerBody() {
     const bobY = moving ? Math.abs(Math.sin(ph)) * .028 * ampSm : Math.sin(time * 1.4) * .0035;
     const hipY = .98 - .30 * crouchSm + bobY * .6;
 
-    group.position.set(s.x ?? 0, (s.groundY ?? 0) + (moving ? bobY * .4 : 0), s.z ?? 0);
+    // Body sits slightly ahead of the eye axis (as a real stance does) so
+    // torso, hands and boots actually enter the frame when you glance down.
+    const fwdX = -Math.sin(yaw) * .15, fwdZ = -Math.cos(yaw) * .15;
+    group.position.set((s.x ?? 0) + fwdX, (s.groundY ?? 0) + (moving ? bobY * .4 : 0), (s.z ?? 0) + fwdZ);
     group.rotation.y = yaw;
 
     const stride = s.sprint ? .78 : .58;
@@ -239,7 +242,7 @@ export function createPlayerBody() {
     }
 
     torsoPivot.position.y = hipY - .03;
-    torsoPivot.rotation.x = THREE.MathUtils.clamp(pitch, -1.2, .6) * .42 - (s.sprint ? .1 : 0) * ampSm - crouchSm * .28 + swing * .015 * ampSm;
+    torsoPivot.rotation.x = THREE.MathUtils.clamp(pitch, -1.35, .7) * .6 - (s.sprint ? .1 : 0) * ampSm - crouchSm * .28 + swing * .015 * ampSm;
     torsoPivot.rotation.z = Math.sin(ph) * .03 * ampSm - (s.strafe ?? 0) * .05 + Math.sin(time * 1.5) * .006;
     torsoPivot.rotation.y = Math.sin(ph) * .04 * ampSm;
     const breath = 1 + Math.sin(time * 1.5) * .012;
