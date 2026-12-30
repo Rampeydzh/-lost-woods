@@ -35,4 +35,9 @@ test('forest world builds the ranger cabin and all base landmarks without missin
   assert.ok(scene.children.includes(world.cabin.group), 'cabin is attached to the world scene');
   assert.ok(world.interactables.length >= 50, 'signals, crates and resources are present');
   assert.ok(world.rain && typeof world.rain.update === 'function', 'rain system is initialized');
+  assert.ok(world.floorDetails.counts.ferns >= 500, 'dense instanced fern understory is created');
+  assert.ok(world.floorDetails.counts.fallenLogs >= 90, 'fallen timber adds readable forest structure');
+  assert.ok(world.floorDetails.counts.mushrooms >= 300, 'mushroom groups add small-scale ground detail');
+  assert.ok(world.streamChunks.some(({ mesh }) => mesh.name.startsWith('understory-ferns-sector-')), 'understory is split into streamable sectors');
+  assert.ok(world.streamChunks.some(({ mesh }) => mesh.name.startsWith('understory-bioluminescent-mushrooms-sector-')), 'glowing mushrooms are split into streamable sectors');
 });

@@ -326,6 +326,191 @@ function createRocks(scene) {
   return { rocks, rockPositions: obstacles, rockBuckets: buildSpatialBuckets(obstacles), streamChunks };
 }
 
+
+function createFernGeometry() {
+  const positions = [], colors = [], indices = [];
+  const stemColor = new THREE.Color(0x557f45);
+  const leafColor = new THREE.Color();
+  const addTriangle = (a, b, c, tint) => {
+    const start = positions.length / 3;
+    positions.push(...a, ...b, ...c);
+    for (let i = 0; i < 3; i++) colors.push(tint.r, tint.g, tint.b);
+    indices.push(start, start + 1, start + 2);
+  };
+  for (let frond = 0; frond < 9; frond++) {
+    const angle = frond / 9 * Math.PI * 2;
+    const radial = [Math.cos(angle), 0, Math.sin(angle)];
+    const lateral = [-radial[2], 0, radial[0]];
+    const point = t => [radial[0] * Math.sin(t * 1.2) * .31, t * .82, radial[2] * Math.sin(t * 1.2) * .31];
+    for (let segment = 0; segment < 8; segment++) {
+      const a = point(segment / 8), b = point((segment + 1) / 8);
+      const width = .012;
+      addTriangle(
+        [a[0] - lateral[0] * width, a[1], a[2] - lateral[2] * width],
+        [a[0] + lateral[0] * width, a[1], a[2] + lateral[2] * width],
+        [b[0], b[1], b[2]], stemColor
+      );
+    }
+    for (let leaf = 1; leaf <= 7; leaf++) {
+      const t = leaf / 8, center = point(t);
+      const extent = .07 * (1 - t * .36);
+      leafColor.setHSL(.245 + frond * .003 + (leaf % 3) * .006, .48, .28 + (leaf % 2) * .045);
+      for (const side of [-1, 1]) {
+        const outer = [
+          center[0] + lateral[0] * extent * side + radial[0] * .035,
+          center[1] + .025,
+          center[2] + lateral[2] * extent * side + radial[2] * .035,
+        ];
+        const tip = [
+          center[0] + lateral[0] * extent * .18 * side + radial[0] * .13,
+          center[1] + .012,
+          center[2] + lateral[2] * extent * .18 * side + radial[2] * .13,
+        ];
+        addTriangle(center, outer, tip, leafColor);
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+function createForestFloorDetails(scene) {
+  const random = randSeed(772041);
+  const dummy = new THREE.Object3D();
+  const tint = new THREE.Color();
+  const up = new THREE.Vector3(0, 1, 0);
+
+  // Fern clusters create a readable second layer between grass and tree crowns.
+  const fernGeometry = createFernGeometry();
+  const fernMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffffff, vertexColors: true, roughness: .96,
+    side: THREE.DoubleSide, emissive: 0x10240c, emissiveIntensity: .055,
+  });
+  setWind(fernMaterial);
+  const fernCapacity = 620;
+  const ferns = new THREE.InstancedMesh(fernGeometry, fernMaterial, fernCapacity);
+  ferns.name = 'understory-ferns';
+  let fernCount = 0;
+  for (let attempt = 0; attempt < fernCapacity * 5 && fernCount < fernCapacity; attempt++) {
+    const x = (random() - .5) * 252, z = (random() - .5) * 252;
+    const riverGap = Math.abs(z - riverCenterZ(x));
+    if (Math.hypot(x, z - 1) < 18 || Math.hypot(x, z + 31) < 17 || riverGap < 9) continue;
+    const scale = .72 + random() * .86;
+    dummy.position.set(x, terrainHeight(x, z) + .018, z);
+    dummy.scale.set(scale, scale * (.82 + random() * .48), scale);
+    dummy.rotation.set((random() - .5) * .16, random() * Math.PI * 2, (random() - .5) * .16);
+    dummy.updateMatrix();
+    ferns.setMatrixAt(fernCount, dummy.matrix);
+    tint.setHSL(.245 + random() * .105, .38 + random() * .22, .18 + random() * .12);
+    ferns.setColorAt(fernCount, tint);
+    fernCount++;
+  }
+  ferns.count = fernCount;
+  ferns.instanceMatrix.needsUpdate = true;
+  if (ferns.instanceColor) ferns.instanceColor.needsUpdate = true;
+  ferns.castShadow = false;
+  ferns.receiveShadow = true;
+  scene.add(ferns);
+
+  // Fallen timber uses a bark texture and individual orientations, not flat props.
+  const bark = canvasTexture('bark');
+  bark.repeat.set(.65, 1.6);
+  const logMaterial = new THREE.MeshStandardMaterial({
+    color: 0x8b765d, map: bark, bumpMap: bark, bumpScale: .028,
+    roughness: .96, vertexColors: true,
+  });
+  const logGeometry = new THREE.CylinderGeometry(.16, .205, 1, 12, 2);
+  const logs = new THREE.InstancedMesh(logGeometry, logMaterial, 112);
+  logs.name = 'understory-fallen-logs';
+  let logCount = 0;
+  for (let attempt = 0; attempt < 900 && logCount < 112; attempt++) {
+    const x = (random() - .5) * 286, z = (random() - .5) * 286;
+    const riverGap = Math.abs(z - riverCenterZ(x));
+    if (Math.hypot(x, z - 1) < 20 || Math.hypot(x, z + 31) < 18 || riverGap < 10) continue;
+    const angle = random() * Math.PI * 2;
+    const length = 1.8 + random() * 3.2;
+    const direction = new THREE.Vector3(Math.cos(angle), .018 + random() * .06, Math.sin(angle)).normalize();
+    dummy.position.set(x, terrainHeight(x, z) + .16, z);
+    dummy.quaternion.setFromUnitVectors(up, direction);
+    dummy.scale.set(.82 + random() * .34, length, .82 + random() * .34);
+    dummy.updateMatrix();
+    logs.setMatrixAt(logCount, dummy.matrix);
+    tint.setHSL(.075 + random() * .025, .22 + random() * .12, .23 + random() * .11);
+    logs.setColorAt(logCount, tint);
+    logCount++;
+  }
+  logs.count = logCount;
+  logs.instanceMatrix.needsUpdate = true;
+  if (logs.instanceColor) logs.instanceColor.needsUpdate = true;
+  logs.castShadow = false;
+  logs.receiveShadow = true;
+  scene.add(logs);
+
+  // Small mushroom groups, with occasional cyan and violet bioluminescent caps.
+  const stemGeometry = new THREE.CylinderGeometry(.035, .052, .22, 8);
+  const capGeometry = new THREE.SphereGeometry(.155, 16, 12);
+  const stemMaterial = new THREE.MeshStandardMaterial({ color: 0xbbb39b, roughness: .92 });
+  const capMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffffff, vertexColors: true, roughness: .42,
+    emissive: 0x0b2634, emissiveIntensity: .38,
+  });
+  const stems = new THREE.InstancedMesh(stemGeometry, stemMaterial, 340);
+  const caps = new THREE.InstancedMesh(capGeometry, capMaterial, 340);
+  stems.name = 'understory-mushroom-stems';
+  caps.name = 'understory-bioluminescent-mushrooms';
+  let mushroomCount = 0;
+  for (let attempt = 0; attempt < 2200 && mushroomCount < 340; attempt++) {
+    const x = (random() - .5) * 242, z = (random() - .5) * 242;
+    const riverGap = Math.abs(z - riverCenterZ(x));
+    if (Math.hypot(x, z - 1) < 15 || Math.hypot(x, z + 31) < 15 || riverGap < 8) continue;
+    const y = terrainHeight(x, z);
+    const size = .68 + random() * .8;
+    const yaw = random() * Math.PI * 2;
+    dummy.position.set(x, y + .11 * size, z);
+    dummy.scale.set(size, size, size);
+    dummy.rotation.set(0, yaw, 0);
+    dummy.updateMatrix();
+    stems.setMatrixAt(mushroomCount, dummy.matrix);
+    dummy.position.y = y + .265 * size;
+    dummy.scale.set(size * (1.0 + random() * .22), size * (.48 + random() * .12), size * (1.0 + random() * .22));
+    dummy.updateMatrix();
+    caps.setMatrixAt(mushroomCount, dummy.matrix);
+    const luminous = random() < .19;
+    if (luminous) {
+      tint.setHSL(random() < .7 ? .51 : .82, .78, .52);
+    } else {
+      tint.setHSL(.015 + random() * .055, .38 + random() * .22, .25 + random() * .15);
+    }
+    caps.setColorAt(mushroomCount, tint);
+    mushroomCount++;
+  }
+  stems.count = mushroomCount;
+  caps.count = mushroomCount;
+  for (const object of [stems, caps]) {
+    object.instanceMatrix.needsUpdate = true;
+    if (object.instanceColor) object.instanceColor.needsUpdate = true;
+    object.castShadow = false;
+    object.receiveShadow = true;
+    scene.add(object);
+  }
+
+  const streamChunks = [
+    ...splitInstancedIntoChunks(scene, ferns),
+    ...splitInstancedIntoChunks(scene, logs),
+    ...splitInstancedIntoChunks(scene, stems),
+    ...splitInstancedIntoChunks(scene, caps),
+  ];
+  return {
+    floorDetails: { counts: { ferns: fernCount, fallenLogs: logCount, mushrooms: mushroomCount } },
+    streamChunks,
+  };
+}
+
 function createRiver(scene) {
   const points = 180, vertices = [], uvs = [], indices = [];
   for (let i = 0; i <= points; i++) {
@@ -539,6 +724,7 @@ export function createForestWorld(scene) {
   const trees = createTrees(scene);
   const cover = createGroundCover(scene);
   const rockWorld = createRocks(scene);
+  const floorDetails = createForestFloorDetails(scene);
   const river = createRiver(scene);
   const cabin = createCabin(scene, []);
   const interactables = [];
@@ -553,5 +739,5 @@ export function createForestWorld(scene) {
     interactables.push(createCollectible(scene, random() > .44 ? 'herbs' : 'berries', x, z, resourceIndex++));
   }
   const rain = createRain(scene);
-  return { ...ground, ...trees, ...cover, ...rockWorld, streamChunks: [...trees.streamChunks, ...cover.streamChunks, ...rockWorld.streamChunks], river, cabin, interactables, rain, signalPoints };
+  return { ...ground, ...trees, ...cover, ...rockWorld, streamChunks: [...trees.streamChunks, ...cover.streamChunks, ...rockWorld.streamChunks, ...floorDetails.streamChunks], floorDetails: floorDetails.floorDetails, river, cabin, interactables, rain, signalPoints };
 }
