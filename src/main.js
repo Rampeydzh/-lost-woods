@@ -719,9 +719,9 @@ async function init() {
     preview.style.display = 'none';
   }
   previewScene = new THREE.Scene();
-  previewScene.add(new THREE.HemisphereLight(0xd5e1d3, 0x263529, 2.0));
-  const key = new THREE.DirectionalLight(0xf0ead3, 3.1); key.position.set(3, 6, 4); key.castShadow = true; previewScene.add(key);
-  const rim = new THREE.DirectionalLight(0x7b9c7a, 2.1); rim.position.set(-4, 2, -3); previewScene.add(rim);
+  previewScene.add(new THREE.HemisphereLight(0x8feaff, 0x16152f, 2.0));
+  const key = new THREE.DirectionalLight(0x51dfff, 3.5); key.position.set(3, 6, 4); key.castShadow = true; previewScene.add(key);
+  const rim = new THREE.DirectionalLight(0xff4fc8, 2.55); rim.position.set(-4, 2, -3); previewScene.add(rim);
   previewCamera = new THREE.PerspectiveCamera(31, 1, .1, 30); previewCamera.position.set(2.1, 2.25, -5.1); previewCamera.lookAt(0, 1.02, 0);
   $('bootLabel').textContent = 'ЗАГРУЗКА ПЕРСОНАЖА';
   playerRig = await loadPlayerCharacter();
