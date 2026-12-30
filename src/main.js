@@ -229,17 +229,13 @@ function resolveWorldCollision(position) {
 }
 function resolveCabinCollision(position) {
   const x = position.x, z = position.z + 31;
-  const insideRoom = Math.abs(x) < 3.42 && Math.abs(z) < 2.52;
-  if (insideRoom) return;
-  if (Math.abs(x) > 4.32 || Math.abs(z) > 3.52) return;
-  // The front doorway is the only walkable opening in the cabin walls.
-  if (z > 2.52 && Math.abs(x) < .78) return;
-  const frontPenetration = z > 2.52 ? Math.abs(z - 3.55) : Infinity;
-  const backPenetration = z < -2.52 ? Math.abs(z + 3.55) : Infinity;
-  const sidePenetration = Math.abs(x) > 3.42 ? Math.abs(Math.abs(x) - 4.34) : Infinity;
-  if (frontPenetration <= backPenetration && frontPenetration <= sidePenetration) position.z = -31 + 3.58;
-  else if (backPenetration <= sidePenetration) position.z = -31 - 3.58;
-  else position.x = Math.sign(x || 1) * 4.34;
+  if (Math.abs(x) < 3.45 && Math.abs(z) < 2.62) return;
+  if (z > 2.62 && z < 3.65 && Math.abs(x) < .78) return;
+  if (Math.abs(x) > 4.38 || Math.abs(z) > 3.65) return;
+  if (z > 2.62) position.z = -31 + 3.66;
+  else if (z < -2.62) position.z = -31 - 3.66;
+  else if (x > 3.45) position.x = 4.39;
+  else if (x < -3.45) position.x = -4.39;
 }
 function addWorldDiscovery() {
   const locations = [
