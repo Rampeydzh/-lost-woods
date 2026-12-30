@@ -22,7 +22,7 @@ document.getElementById('start').addEventListener('click',()=>{if(!window.__lost
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/"}}
 </script>
-<script type="module">
+<script>(function(){window.__lwV='ldw-r11-20261230';try{var done=sessionStorage.getItem('lw-fresh-'+window.__lwV);var loaded=localStorage.getItem('lw-loaded-v');if(!done&&loaded!==window.__lwV){sessionStorage.setItem('lw-fresh-'+window.__lwV,'1');var u=new URL(location.href);u.searchParams.set('v',window.__lwV);location.replace(u.toString())}}catch(e){}})();</script><script type="module">
 import * as THREE from 'three';
 import { moveCircleAgainstAabbs } from './src/world-collision.js';
 import { createForestAnimals } from './src/creatures.js';
@@ -823,7 +823,7 @@ flashlight.visible=lightOn&&charge>0;
 // Co-op preview: BroadcastChannel links separate tabs on this browser and same origin.
 const peerChannel=('BroadcastChannel'in window)?new BroadcastChannel('lost-world-local-coop'):null,peerMeshes=new Map(),peerId=Math.random().toString(36).slice(2);
 if(peerChannel){peerChannel.onmessage=e=>{const d=e.data;if(!d||d.id===peerId)return;if(d.kind==='leave'){const m=peerMeshes.get(d.id);if(m){scene.remove(m);peerMeshes.delete(d.id)}return}if(d.kind==='state'){let m=peerMeshes.get(d.id);if(!m){m=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.82,4,7),new THREE.MeshStandardMaterial({color:0x89998c,roughness:1}));body.position.y=1.05;m.add(body);const lamp=new THREE.PointLight(0x91c7a1,.8,4);lamp.position.y=2;m.add(lamp);scene.add(m);peerMeshes.set(d.id,m)}m.position.set(d.x,0,d.z);m.rotation.y=d.yaw||0}};setInterval(()=>{if(gameStarted)peerChannel.postMessage({kind:'state',id:peerId,x:player.x,z:player.z,yaw})},120);addEventListener('pagehide',()=>peerChannel.postMessage({kind:'leave',id:peerId}))}
-window.__lostWoodsReady=true;
+window.__lostWoodsReady=true;try{localStorage.setItem('lw-loaded-v',window.__lwV||'')}catch(e){};
 let saveClock=0;
 addEventListener('pagehide',saveGame);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){saveGame();pauseForestAudio()}else if(gameStarted)startForestAudio()});
