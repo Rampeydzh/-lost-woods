@@ -2,7 +2,7 @@ const GAME_INPUT_CODES = new Set([
   'KeyW', 'KeyA', 'KeyS', 'KeyD',
   'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
   'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight',
-  'KeyF', 'KeyE', 'KeyC', 'KeyX', 'KeyB', 'KeyM', 'Escape', 'Space', 'Tab',
+  'KeyF', 'KeyE', 'KeyC', 'KeyX', 'KeyB', 'KeyM', 'KeyP', 'KeyR', 'Escape', 'Space', 'Tab',
 ]);
 
 export function isGameControlKey(code) {
