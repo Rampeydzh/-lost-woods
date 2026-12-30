@@ -198,7 +198,7 @@ function createGroundCover(scene) {
   const dummy = new THREE.Object3D(), tint = new THREE.Color();
   for (let i = 0; i < 15500; i++) {
     const x = (random() - .5) * 240, z = (random() - .5) * 240;
-    if (Math.hypot(x, z) < 11 || Math.abs(z - riverCenterZ(x)) < 10) { dummy.position.set(x, -100, z); }
+    if (Math.hypot(x, z) < 11 || Math.hypot(x, z + 31) < 15 || Math.abs(z - riverCenterZ(x)) < 10) { dummy.position.set(x, -100, z); }
     else dummy.position.set(x, terrainHeight(x, z), z);
     const scale = .65 + random() * .85;
     dummy.scale.set(scale, scale * (.7 + random() * .6), scale);
@@ -208,15 +208,16 @@ function createGroundCover(scene) {
   }
   grass.instanceMatrix.needsUpdate = true; grass.castShadow = false; grass.receiveShadow = true; scene.add(grass);
   const bushGeo = new THREE.IcosahedronGeometry(1, 1), bushMat = new THREE.MeshStandardMaterial({ color: 0x38503a, roughness: 1 });
-  const bushes = new THREE.InstancedMesh(bushGeo, bushMat, 650);
-  for (let i = 0; i < 650; i++) {
+  const bushes = new THREE.InstancedMesh(bushGeo, bushMat, 650); let bushCount = 0;
+  for (let i = 0; i < 1050 && bushCount < 650; i++) {
     const x = (random() - .5) * 210, z = (random() - .5) * 210;
+    if (Math.hypot(x, z) < 12 || Math.hypot(x, z + 31) < 14 || Math.abs(z - riverCenterZ(x)) < 11) continue;
     dummy.position.set(x, terrainHeight(x, z) + .35, z);
     dummy.scale.set(.55 + random() * .6, .35 + random() * .45, .55 + random() * .6);
     dummy.rotation.set(random() * .3, random() * Math.PI * 2, random() * .2);
-    dummy.updateMatrix(); bushes.setMatrixAt(i, dummy.matrix);
+    dummy.updateMatrix(); bushes.setMatrixAt(bushCount++, dummy.matrix);
   }
-  bushes.instanceMatrix.needsUpdate = true; bushes.castShadow = true; bushes.receiveShadow = true; scene.add(bushes);
+  bushes.count = bushCount; bushes.instanceMatrix.needsUpdate = true; bushes.castShadow = true; bushes.receiveShadow = true; scene.add(bushes);
   return { grass, grassMat, bushes };
 }
 
@@ -252,7 +253,7 @@ function createRiver(scene) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geo.setIndex(indices); geo.computeVertexNormals();
   const tex = canvasTexture('water');
-  const material = new THREE.MeshPhysicalMaterial({ color: 0x94bbb0, map: tex, transparent: true, opacity: .85, roughness: .14, metalness: .12, clearcoat: 1, clearcoatRoughness: .08, side: THREE.DoubleSide });
+  const material = new THREE.MeshPhysicalMaterial({ color: 0x94bbb0, map: tex, bumpMap: tex, bumpScale: .045, transparent: true, opacity: .85, roughness: .14, metalness: .12, clearcoat: 1, clearcoatRoughness: .08, side: THREE.DoubleSide });
   const river = new THREE.Mesh(geo, material); river.receiveShadow = true; scene.add(river);
   const bankMat = new THREE.MeshStandardMaterial({ color: 0x95856a, map: canvasTexture('ground'), roughness: 1 });
   for (let side of [-1, 1]) {
@@ -279,10 +280,22 @@ function createCabin(scene, interactables) {
   const glass = new THREE.MeshPhysicalMaterial({ color: 0x78958e, roughness: .18, metalness: .1, transparent: true, opacity: .65, emissive: 0x344a35, emissiveIntensity: .35 });
   const add = (geo, mat, pos, rot = [0, 0, 0]) => mesh(group, geo, mat, pos, [1, 1, 1], rot);
   add(new THREE.BoxGeometry(8, .55, 6.2), stone, [0, .25, 0]);
-  // Four separate wall panels leave a real open doorway into the cabin.
-  add(new THREE.BoxGeometry(2.85, 3.1, .3), wood, [-2.45, 2.05, 2.92]);
-  add(new THREE.BoxGeometry(2.85, 3.1, .3), wood, [2.45, 2.05, 2.92]);
-  add(new THREE.BoxGeometry(1.65, .55, .3), wood, [0, 3.32, 2.92]);
+  // A real doorway and two cut-out windows; no decorative panes pasted onto solid walls.
+  const frontWallZ = 2.92, wallDepth = .3;
+  // Door jambs and lintel.
+  add(new THREE.BoxGeometry(.42, 3.1, wallDepth), wood, [-1.0, 2.05, frontWallZ]);
+  add(new THREE.BoxGeometry(.42, 3.1, wallDepth), wood, [1.0, 2.05, frontWallZ]);
+  add(new THREE.BoxGeometry(1.65, .55, wallDepth), wood, [0, 3.32, frontWallZ]);
+  // Left window bay, with sill, lintel and side posts.
+  add(new THREE.BoxGeometry(.92, 3.1, wallDepth), wood, [-3.4, 2.05, frontWallZ]);
+  add(new THREE.BoxGeometry(.82, 3.1, wallDepth), wood, [-1.425, 2.05, frontWallZ]);
+  add(new THREE.BoxGeometry(1.1, 1.32, wallDepth), wood, [-2.4, 1.16, frontWallZ]);
+  add(new THREE.BoxGeometry(1.1, .78, wallDepth), wood, [-2.4, 3.21, frontWallZ]);
+  // Right window bay.
+  add(new THREE.BoxGeometry(.82, 3.1, wallDepth), wood, [1.425, 2.05, frontWallZ]);
+  add(new THREE.BoxGeometry(.92, 3.1, wallDepth), wood, [3.4, 2.05, frontWallZ]);
+  add(new THREE.BoxGeometry(1.1, 1.32, wallDepth), wood, [2.4, 1.16, frontWallZ]);
+  add(new THREE.BoxGeometry(1.1, .78, wallDepth), wood, [2.4, 3.21, frontWallZ]);
   add(new THREE.BoxGeometry(7.7, 3.1, .3), wood, [0, 2.05, -2.92]);
   add(new THREE.BoxGeometry(.3, 3.1, 5.9), wood, [-3.85, 2.05, 0]);
   add(new THREE.BoxGeometry(.3, 3.1, 5.9), wood, [3.85, 2.05, 0]);
@@ -290,7 +303,7 @@ function createCabin(scene, interactables) {
   add(new THREE.BoxGeometry(8.3, .22, 6.6), roofMat, [0, 3.75, 0]);
   const slopeA = add(new THREE.BoxGeometry(4.7, .28, 6.8), roofMat, [-2.0, 4.02, 0], [0, 0, -.45]);
   const slopeB = add(new THREE.BoxGeometry(4.7, .28, 6.8), roofMat, [2.0, 4.02, 0], [0, 0, .45]);
-  add(new THREE.BoxGeometry(1.28, 2.05, .08), wood, [-.72, 1.75, 2.97], [0, Math.PI / 2, 0]);
+  add(new THREE.BoxGeometry(1.28, 2.05, .08), darkWood, [-.72, 1.75, 2.97], [0, Math.PI / 2, 0]);
   for (const side of [-1, 1]) {
     add(new THREE.BoxGeometry(.12, 1.1, .1), darkWood, [side * 2.4, 2.4, 3.03]);
     add(new THREE.BoxGeometry(1.25, .1, .1), darkWood, [side * 2.4, 2.98, 3.03]);
