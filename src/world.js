@@ -17,7 +17,7 @@ function canvasTexture(kind, size = 512) {
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d');
   if (kind === 'bark') {
-    ctx.fillStyle = '#29283b'; ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = '#332b24'; ctx.fillRect(0, 0, size, size);
     for (let i = 0; i < 440; i++) {
       const x = Math.random() * size, w = 1 + Math.random() * 12;
       ctx.fillStyle = Math.random() > .5 ? 'rgba(8,12,28,.34)' : 'rgba(104,91,155,.20)';
@@ -28,20 +28,20 @@ function canvasTexture(kind, size = 512) {
       ctx.fillStyle = 'rgba(9,14,32,.24)'; ctx.beginPath(); ctx.ellipse(x, y, r, r * 2.1, 0, 0, Math.PI * 2); ctx.fill();
     }
   } else if (kind === 'ground') {
-    ctx.fillStyle = '#17263a'; ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = '#263629'; ctx.fillRect(0, 0, size, size);
     for (let i = 0; i < 30000; i++) {
       const shade = Math.random();
-      ctx.fillStyle = shade > .55 ? 'rgba(92,214,245,.075)' : 'rgba(11,17,39,.28)';
+      ctx.fillStyle = shade > .55 ? 'rgba(145,174,91,.12)' : 'rgba(16,25,17,.24)';
       const x = Math.random() * size, y = Math.random() * size;
       ctx.fillRect(x, y, .7 + Math.random() * 3, .7 + Math.random() * 2);
     }
     for (let i = 0; i < 850; i++) {
-      ctx.strokeStyle = 'rgba(37,109,145,.18)'; ctx.lineWidth = 1 + Math.random() * 2;
+      ctx.strokeStyle = 'rgba(117,139,78,.20)'; ctx.lineWidth = 1 + Math.random() * 2;
       const x = Math.random() * size, y = Math.random() * size;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.random() * 12, y + Math.random() * 20); ctx.stroke();
     }
   } else if (kind === 'water') {
-    ctx.fillStyle = '#10354a'; ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = '#164052'; ctx.fillRect(0, 0, size, size);
     for (let i = 0; i < 1400; i++) {
       const x = Math.random() * size, y = Math.random() * size;
       ctx.strokeStyle = 'rgba(89,220,255,' + (.04 + Math.random() * .13) + ')';
@@ -72,8 +72,8 @@ function createGround(scene) {
       const x = (ix / segments - .5) * width, z = (iz / segments - .5) * width;
       const y = terrainHeight(x, z);
       vertices.push(x, y, z); uvs.push(ix / segments * 34, iz / segments * 34);
-      const variation = .18 + Math.sin(x * .03 + z * .04) * .035 + Math.cos(z * .06) * .025;
-      tint.setHSL(.62 + variation * .025, .30 + Math.sin(x * .08) * .04, .14 + variation * .12);
+      const variation = .24 + Math.sin(x * .03 + z * .04) * .045 + Math.cos(z * .06) * .035;
+      tint.setHSL(.245 + variation * .045, .34 + Math.sin(x * .08) * .05, .18 + variation * .15);
       colors.push(tint.r, tint.g, tint.b);
       if (ix < segments && iz < segments) {
         const a = iz * (segments + 1) + ix, b = a + 1, c = a + segments + 1, d = c + 1;
@@ -88,9 +88,9 @@ function createGround(scene) {
   geo.setIndex(indices); geo.computeVertexNormals();
   const groundTexture = canvasTexture('ground');
   groundTexture.repeat.set(36, 36);
-  const material = new THREE.MeshStandardMaterial({ map: groundTexture, vertexColors: true, roughness: .82, metalness: .08, emissive: 0x07172d, emissiveIntensity: .24 });
+  const material = new THREE.MeshStandardMaterial({ map: groundTexture, vertexColors: true, roughness: .96, metalness: .015, emissive: 0x10200b, emissiveIntensity: .055 });
   const ground = new THREE.Mesh(geo, material); ground.receiveShadow = true; ground.frustumCulled = false; scene.add(ground);
-  const pathMat = new THREE.MeshStandardMaterial({ color: 0x534c3a, map: groundTexture, roughness: 1 });
+  const pathMat = new THREE.MeshStandardMaterial({ color: 0x776345, map: groundTexture, roughness: 1 });
   for (let i = 0; i < 58; i++) {
     const z = 12 - i * 1.15, x = Math.sin(i * .14) * 2.5;
     const patch = new THREE.Mesh(new THREE.CircleGeometry(1.1 + (i % 4) * .18, 12), pathMat);
@@ -98,7 +98,7 @@ function createGround(scene) {
     patch.scale.set(1.3, 1.7, 1); patch.position.set(x, terrainHeight(x, z) + .025, z);
     scene.add(patch);
   }
-  return { ground, material, groundTexture };
+  return { ground, groundMaterial: material, groundTexture };
 }
 
 function createFoliageGeometry() {
@@ -183,9 +183,9 @@ function createTrees(scene) {
   const random = randSeed(98312), trees = [];
   const trunkGeo = new THREE.CylinderGeometry(.17, .38, 6.1, 10, 4);
   const bark = canvasTexture('bark'); bark.repeat.set(1.4, 2.8);
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x66627d, map: bark, roughness: .84, bumpMap: bark, bumpScale: .035 });
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x82705a, map: bark, roughness: .91, bumpMap: bark, bumpScale: .04 });
   const leafGeo = createFoliageGeometry();
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .78, vertexColors: true, emissive: 0x0a1c3b, emissiveIntensity: .42 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .86, vertexColors: true, emissive: 0x10220b, emissiveIntensity: .07 });
   setWind(leafMat);
   const capacity = 980;
   const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, capacity);
@@ -211,7 +211,7 @@ function createTrees(scene) {
     dummy.rotation.set((random() - .5) * .06, random() * Math.PI * 2, (random() - .5) * .06);
     dummy.updateMatrix(); trunks.setMatrixAt(count, dummy.matrix);
     const broadleaf = random() > .72;
-    tint.setHSL(broadleaf ? .76 + random() * .055 : .55 + random() * .075, .38 + random() * .16, .17 + random() * .105);
+    tint.setHSL(broadleaf ? .105 + random() * .045 : .235 + random() * .105, .38 + random() * .19, .19 + random() * .13);
     const crownScale = broadleaf ? 1.1 : .84;
     dummy.position.set(x, height + 4.45 * scale, z);
     dummy.scale.set(scale * crownScale, scale * 1.12, scale * crownScale);
@@ -261,7 +261,7 @@ function createGroundCover(scene) {
     -.035, 0, 0, .035, 0, 0, .012, .36, .012,
   ], 3));
   grassGeo.computeVertexNormals();
-  const grassMat = new THREE.MeshStandardMaterial({ color: 0x426e88, roughness: .84, side: THREE.DoubleSide, emissive: 0x071a31, emissiveIntensity: .34 });
+  const grassMat = new THREE.MeshStandardMaterial({ color: 0x8caa62, roughness: .91, side: THREE.DoubleSide, emissive: 0x14250a, emissiveIntensity: .045 });
   setWind(grassMat);
   const grass = new THREE.InstancedMesh(grassGeo, grassMat, 15500);
   const dummy = new THREE.Object3D(), tint = new THREE.Color();
@@ -273,10 +273,10 @@ function createGroundCover(scene) {
     dummy.scale.set(scale, scale * (.7 + random() * .6), scale);
     dummy.rotation.set(0, random() * Math.PI * 2, (random() - .5) * .15);
     dummy.updateMatrix(); grass.setMatrixAt(i, dummy.matrix);
-    tint.setHSL(.54 + random() * .20, .32 + random() * .22, .16 + random() * .13); grass.setColorAt(i, tint);
+    tint.setHSL(.22 + random() * .12, .36 + random() * .20, .17 + random() * .15); grass.setColorAt(i, tint);
   }
   grass.instanceMatrix.needsUpdate = true; grass.castShadow = false; grass.receiveShadow = true; scene.add(grass);
-  const bushGeo = new THREE.IcosahedronGeometry(1, 1), bushMat = new THREE.MeshStandardMaterial({ color: 0x263b58, roughness: .82, emissive: 0x08142e, emissiveIntensity: .25 });
+  const bushGeo = new THREE.IcosahedronGeometry(1, 1), bushMat = new THREE.MeshStandardMaterial({ color: 0x597b3e, roughness: .88, emissive: 0x14240b, emissiveIntensity: .06 });
   const bushes = new THREE.InstancedMesh(bushGeo, bushMat, 650); let bushCount = 0;
   for (let i = 0; i < 1050 && bushCount < 650; i++) {
     const x = (random() - .5) * 210, z = (random() - .5) * 210;
@@ -296,7 +296,7 @@ function createGroundCover(scene) {
 
 function createRocks(scene) {
   const random = randSeed(3201), geo = new THREE.DodecahedronGeometry(1, 1);
-  const mat = new THREE.MeshStandardMaterial({ color: 0x48516d, roughness: .78, metalness: .16 });
+  const mat = new THREE.MeshStandardMaterial({ color: 0x77786d, roughness: .91, metalness: .035 });
   const rocks = new THREE.InstancedMesh(geo, mat, 290), dummy = new THREE.Object3D(), tint = new THREE.Color(), obstacles = [];
   let count = 0;
   for (let i = 0; i < 520 && count < 290; i++) {
@@ -327,7 +327,7 @@ function createRiver(scene) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); geo.setIndex(indices); geo.computeVertexNormals();
   const tex = canvasTexture('water');
-  const material = new THREE.MeshPhysicalMaterial({ color: 0x65c8e8, map: tex, bumpMap: tex, bumpScale: .04, transparent: true, opacity: .9, roughness: .095, metalness: .28, emissive: 0x09264c, emissiveIntensity: .5, clearcoat: 1, clearcoatRoughness: .035, side: THREE.DoubleSide });
+  const material = new THREE.MeshPhysicalMaterial({ color: 0x6bc9df, map: tex, bumpMap: tex, bumpScale: .035, transparent: true, opacity: .94, roughness: .14, metalness: .18, emissive: 0x06263b, emissiveIntensity: .16, clearcoat: 1, clearcoatRoughness: .06, side: THREE.DoubleSide });
   const river = new THREE.Mesh(geo, material); river.receiveShadow = true; scene.add(river);
   const cyanEdge = [], pinkEdge = [];
   for (let i = 0; i <= points; i++) {
