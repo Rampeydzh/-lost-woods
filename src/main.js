@@ -440,7 +440,7 @@ function nearestInteractable() {
     if (closest) best = { type: 'wildlife', animal: closest, position: new THREE.Vector3(closest.x, terrainHeight(closest.x, closest.z), closest.z), label: 'НАБЛЮДАТЬ · ' + closest.label };
   }
   for (const secret of fieldSecrets.points) {
-    if (secret.found) continue;
+    if (secret.found || !secret.mesh.visible) continue;
     const d = Math.hypot(playerPosition.x - secret.x, playerPosition.z - secret.z);
     if (d < bestD) { best = { type: 'field-secret', secret, position: new THREE.Vector3(secret.x, secret.y, secret.z), label: 'НАЙТИ · ' + secret.title }; bestD = d; }
   }
