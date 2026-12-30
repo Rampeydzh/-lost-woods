@@ -126,3 +126,9 @@ body{background:#050817}
 .cycle-track i{display:block;width:0;height:100%;background:linear-gradient(90deg,#44e3ff,#ff54c9);box-shadow:0 0 9px #45e5ff;transition:width .25s linear}
 @media(max-width:760px){.world-clock{gap:7px}.stream-label{display:none}.cycle-track{width:34px}}
 @media(max-width:430px){.world-clock{gap:5px}.phase-label{padding:4px 5px;font-size:7px}.cycle-track{width:25px}.world-clock span:first-child{display:none}}
+
+
+/* Adaptive frame-rate and camera-sector indicators */
+.fps-label{font-size:8px;color:#8fe9c7!important;letter-spacing:1px;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.fps-label{display:none}}
+/* Richer forest daylight palette */
