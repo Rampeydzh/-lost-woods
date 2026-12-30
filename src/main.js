@@ -12,31 +12,37 @@ import { createPlayerState, tickSurvival, movementVector, getDaylight, getClock,
 
 const $ = id => document.getElementById(id);
 const canvas = $('gameCanvas'), scene = new THREE.Scene();
-scene.background = new THREE.Color(0x070b1d);
-scene.fog = new THREE.Fog(0x10142b, 58, 138);
+scene.background = new THREE.Color(0x080d12);
+scene.fog = new THREE.Fog(0x182027, 58, 138);
 const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, .08, 550);
 camera.position.set(0, 3.3, 5.5);
+// Camera-mounted first-person arms must be part of the render scene.
+scene.add(camera);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance', stencil: false });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
+renderer.setPixelRatio(1);
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.16;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = false;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.info.autoReset = true;
 
-const hemi = new THREE.HemisphereLight(0x9fcfff, 0x17152d, .46); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xaecbff, .58);
-sun.position.set(-38, 52, 22); sun.castShadow = true;
+// Software rasterizers need a bounded single-pass path, even with a saved ultra preset.
+const gl = renderer.getContext();
+const debugRendererInfo = gl.getExtension('WEBGL_debug_renderer_info');
+const gpuLabel = String(debugRendererInfo ? gl.getParameter(debugRendererInfo.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+const softwareRenderer = /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(gpuLabel);
+const lowPowerDevice = softwareRenderer || innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 4;
+const hemi = new THREE.HemisphereLight(0xa6b4bd, 0x252a20, .36); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xe8e5d7, .58);
+sun.position.set(-38, 52, 22); sun.castShadow = false;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.camera.left = -72; sun.shadow.camera.right = 72; sun.shadow.camera.top = 72; sun.shadow.camera.bottom = -72;
 sun.shadow.camera.near = .5; sun.shadow.camera.far = 180;
 sun.shadow.bias = -.00016; sun.shadow.normalBias = .025; sun.shadow.radius = 3;
 scene.add(sun); scene.add(sun.target);
-const fill = new THREE.DirectionalLight(0x9b62d9, .28); fill.position.set(25, 12, -26); scene.add(fill);
-const neonBlue = new THREE.PointLight(0x2bdcff, 5.2, 64, 2); scene.add(neonBlue);
-const neonPink = new THREE.PointLight(0xff3fc8, 3.8, 54, 2); scene.add(neonPink);
+const fill = new THREE.DirectionalLight(0x7c8c92, .12); fill.position.set(25, 12, -26); scene.add(fill);
 const stormFlash = new THREE.DirectionalLight(0xcceaff, 0);
 stormFlash.position.set(-30, 38, -35);
 scene.add(stormFlash); scene.add(stormFlash.target);
@@ -51,10 +57,10 @@ const skyMaterial = new THREE.ShaderMaterial({
     void main() {
       vec3 d = normalize(vDirection);
       float h = clamp(d.y * .5 + .5, 0.0, 1.0);
-      vec3 nightZenith = vec3(.008, .014, .052);
-      vec3 nightHorizon = vec3(.095, .075, .19);
+      vec3 nightZenith = vec3(.008, .013, .022);
+      vec3 nightHorizon = vec3(.032, .044, .057);
       vec3 dayZenith = vec3(.12, .34, .62);
-      vec3 dayHorizon = vec3(.92, .68, .43);
+      vec3 dayHorizon = vec3(.52, .66, .75);
       vec3 night = mix(nightHorizon, nightZenith, smoothstep(.02, .88, h));
       vec3 day = mix(dayHorizon, dayZenith, smoothstep(.02, .92, h));
       vec3 sky = mix(night, day, uDaylight);
@@ -66,23 +72,19 @@ const skyMaterial = new THREE.ShaderMaterial({
       sky += vec3(1.0, .72, .42) * (sunDisc * 2.2 + sunGlow) * uDaylight;
 
       float horizonHaze = exp(-abs(d.y + .025) * 11.0);
-      sky += mix(vec3(.25, .11, .31), vec3(.96, .67, .39), uDaylight) * horizonHaze * .22;
+      sky += mix(vec3(.08, .10, .12), vec3(.96, .67, .39), uDaylight) * horizonHaze * .22;
 
       float cloudA = sin(d.x * 18.0 + uTime * .004) * cos(d.z * 23.0 - uTime * .003);
       float cloudB = sin((d.x + d.z) * 31.0 + sin(d.y * 9.0 + uTime * .002) * 2.0);
       float cloudField = cloudA * .55 + cloudB * .22 + sin(d.x * 47.0 - d.z * 29.0) * .13;
       float cloudMask = smoothstep(.18, .72, cloudField) * smoothstep(.04, .24, d.y) * (1.0 - smoothstep(.42, .78, d.y));
-      vec3 cloudColor = mix(vec3(.18, .17, .31), vec3(1.0, .83, .64), uDaylight);
+      vec3 cloudColor = mix(vec3(.08, .10, .13), vec3(1.0, .83, .64), uDaylight);
       sky = mix(sky, cloudColor, cloudMask * (.20 + .46 * uDaylight));
 
       vec3 moonDir = normalize(vec3(.62, .42, .66));
       float moon = smoothstep(.99925, .99972, dot(d, moonDir));
       float moonHalo = pow(max(dot(d, moonDir), 0.0), 22.0) * .24;
-      sky += vec3(.55, .76, 1.0) * (moon * 1.7 + moonHalo) * (1.0 - uDaylight);
-
-      float auroraBand = sin(d.x * 17.0 + d.z * 12.0 + uTime * .08) * .5 + .5;
-      float aurora = smoothstep(.66, .96, auroraBand) * smoothstep(-.04, .38, d.y) * (1.0 - uDaylight);
-      sky += vec3(.035, .28, .48) * aurora * .34;
+      sky += vec3(.72, .79, .85) * (moon * 1.7 + moonHalo) * (1.0 - uDaylight);
 
       vec3 cell = floor(d * 160.0);
       float hash = fract(sin(dot(cell, vec3(12.9898, 78.233, 45.164))) * 43758.5453);
@@ -100,18 +102,24 @@ const fieldSecrets = createFieldSecrets(scene, terrainHeight, riverCenterZ);
 for (const chunk of fieldSecrets.chunks) for (const mesh of chunk.meshes) mesh.visible = false;
 const foundFieldSecrets = new Set();
 const wildlife = createWildlife(scene, terrainHeight);
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
-const ssaoPass = new SSAOPass(scene, camera, innerWidth, innerHeight);
-ssaoPass.kernelRadius = 14; ssaoPass.minDistance = .001; ssaoPass.maxDistance = .12;
-composer.addPass(ssaoPass);
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .48, .62, .78);
-composer.addPass(bloom);
-composer.addPass(new OutputPass());
+// High uses the renderer directly. Allocate multi-pass buffers only on demand.
+let composer = null, ssaoPass = null, bloom = null;
+let postProcessingEnabled = false, renderedFrames = 0;
+function ensurePostProcessing() {
+  if (composer) return;
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  ssaoPass = new SSAOPass(scene, camera, innerWidth, innerHeight);
+  ssaoPass.minDistance = .001; ssaoPass.maxDistance = .12;
+  composer.addPass(ssaoPass);
+  bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .16, .35, 1.15);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+}
 
 const flashBeam = new THREE.Group(); flashBeam.name = 'flashlight-volume';
 const beamGeo = new THREE.CylinderGeometry(.055, 2.45, 27, 32, 1, true);
-const beamMat = new THREE.MeshBasicMaterial({ color: 0x70eaff, transparent: true, opacity: .075, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+const beamMat = new THREE.MeshBasicMaterial({ color: 0xffe3b2, transparent: true, opacity: .006, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
 const beamMesh = new THREE.Mesh(beamGeo, beamMat);
 beamMesh.rotation.x = Math.PI / 2; beamMesh.position.z = -13.5; flashBeam.add(beamMesh);
 scene.add(flashBeam);
@@ -123,14 +131,14 @@ for (let i = 0; i < dustCount; i++) {
   dustPositions[i * 3 + 2] = z;
 }
 const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
-const dustMaterial = new THREE.PointsMaterial({ color: 0x8fefff, size: .034, transparent: true, opacity: .48, depthWrite: false, blending: THREE.AdditiveBlending });
+const dustMaterial = new THREE.PointsMaterial({ color: 0xffe8c4, size: .034, transparent: true, opacity: .48, depthWrite: false, blending: THREE.AdditiveBlending });
 const flashlightDust = new THREE.Points(dustGeo, dustMaterial); flashBeam.add(flashlightDust);
-const flashlight = new THREE.SpotLight(0x9ceeff, 1120, 52, .31, .6, 2);
+const flashlight = new THREE.SpotLight(0xffead1, 1120, 52, .31, .6, 2);
 flashlight.castShadow = true; flashlight.shadow.mapSize.set(1024, 1024);
 flashlight.shadow.camera.near = .15; flashlight.shadow.camera.far = 52;
 flashlight.shadow.bias = -.00015; flashlight.shadow.normalBias = .025;
 scene.add(flashlight); scene.add(flashlight.target);
-const flashlightFill = new THREE.PointLight(0x49dfff, 11, 8, 2); scene.add(flashlightFill);
+const flashlightFill = new THREE.PointLight(0xffe4c0, 3, 8, 2); scene.add(flashlightFill);
 
 let state = createPlayerState();
 let playerRig = null, gameStarted = false, paused = false, dragging = false, pointerLocked = false;
@@ -138,7 +146,7 @@ let firstPersonArms = null, firstPersonLeftArm = null, firstPersonRightArm = nul
 let cameraYaw = 0, cameraPitch = .13, playerFacing = 0;
 let playerY = 0, verticalVelocity = 0, grounded = true, sprintLocked = false, isSprinting = false;
 let rainLevel = 0, mistLevel = .12, weatherMode = 'CLEAR', elapsed = 0, saveTimer = 0, uiTimer = 0, mapTimer = 0, landmarkTimer = 0, streamTimer = 0;
-let qualityLevel = 'ultra', maxRenderRatio = 1.4, adaptivePixelRatio = 1.0, fpsFrames = 0, fpsSampleTimer = 0, measuredFPS = 60, adaptiveCooldown = 0;
+let qualityLevel = 'high', maxRenderRatio = 1, adaptivePixelRatio = 1, fpsFrames = 0, fpsSampleTimer = 0, measuredFPS = 60, adaptiveCooldown = 0;
 const streamFrustum = new THREE.Frustum(), streamProjection = new THREE.Matrix4(), streamSphere = new THREE.Sphere();
 let currentInteraction = null, inventoryOpen = false, journalOpen = false, mapOpen = false, settingsOpen = false, fieldBookOpen = false;
 let audioContext = null, audioGain = null, windSource = null;
@@ -146,69 +154,6 @@ const keys = Object.create(null);
 const campfires = [], tents = [], collectedIds = new Set(), searchedIds = new Set(), discoveredSet = new Set(state.discovered);
 const playerPosition = new THREE.Vector3(0, terrainHeight(0, 0), 0);
 
-// NIGHT AMBIENCE — a small field of drifting cyan and magenta fireflies.
-const fireflyCount = 96;
-const fireflyPositions = new Float32Array(fireflyCount * 3);
-const fireflyPhases = new Float32Array(fireflyCount);
-const fireflySizes = new Float32Array(fireflyCount);
-const fireflyColors = new Float32Array(fireflyCount * 3);
-const fireflyOffsets = [];
-for (let i = 0; i < fireflyCount; i++) {
-  const angle = Math.random() * Math.PI * 2;
-  const radius = 5 + Math.random() * 24;
-  const x = Math.cos(angle) * radius;
-  const z = Math.sin(angle) * radius;
-  const lift = 1.15 + Math.random() * 4.6;
-  fireflyOffsets.push({ x, z, lift });
-  fireflyPositions[i * 3] = x;
-  fireflyPositions[i * 3 + 1] = terrainHeight(x, z) + lift;
-  fireflyPositions[i * 3 + 2] = z;
-  fireflyPhases[i] = Math.random() * Math.PI * 2;
-  fireflySizes[i] = 1.6 + Math.random() * 1.6;
-  const pink = i % 11 === 0;
-  fireflyColors[i * 3] = pink ? 1 : .22;
-  fireflyColors[i * 3 + 1] = pink ? .22 : .78;
-  fireflyColors[i * 3 + 2] = pink ? .70 : 1;
-}
-const fireflyGeometry = new THREE.BufferGeometry();
-fireflyGeometry.setAttribute('position', new THREE.BufferAttribute(fireflyPositions, 3));
-fireflyGeometry.setAttribute('aPhase', new THREE.BufferAttribute(fireflyPhases, 1));
-fireflyGeometry.setAttribute('aSize', new THREE.BufferAttribute(fireflySizes, 1));
-fireflyGeometry.setAttribute('aColor', new THREE.BufferAttribute(fireflyColors, 3));
-const fireflyMaterial = new THREE.ShaderMaterial({
-  uniforms: { uTime: { value: 0 }, uNight: { value: 1 } },
-  vertexShader: `attribute float aPhase; attribute float aSize; attribute vec3 aColor;
-    uniform float uTime; uniform float uNight;
-    varying vec3 vColor; varying float vAlpha;
-    void main() {
-      vec3 p = position;
-      p.x += sin(uTime * .32 + aPhase) * .22;
-      p.y += sin(uTime * .75 + aPhase * 1.7) * .28;
-      p.z += cos(uTime * .27 + aPhase) * .20;
-      vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
-      gl_Position = projectionMatrix * mvPosition;
-      gl_PointSize = aSize * (52.0 / max(1.0, -mvPosition.z));
-      vColor = aColor;
-      float blink = .35 + .65 * (.5 + .5 * sin(uTime * 1.8 + aPhase * 3.1));
-      vAlpha = blink * uNight;
-    }`,
-  fragmentShader: `varying vec3 vColor; varying float vAlpha;
-    void main() {
-      float d = length(gl_PointCoord - vec2(.5));
-      float halo = 1.0 - smoothstep(.06, .5, d);
-      float core = 1.0 - smoothstep(0.0, .17, d);
-      gl_FragColor = vec4(vColor * (.4 + core * 1.7), halo * vAlpha * .82);
-    }`,
-  transparent: true,
-  depthWrite: false,
-  blending: THREE.AdditiveBlending
-});
-const fireflyField = new THREE.Points(fireflyGeometry, fireflyMaterial);
-fireflyField.frustumCulled = false;
-fireflyField.visible = false;
-fireflyField.renderOrder = 3;
-scene.add(fireflyField);
-let fireflyRebuildTimer = 0;
 const playerTarget = new THREE.Vector3();
 const lightDirection = new THREE.Vector3();
 const lightPosition = new THREE.Vector3();
@@ -324,8 +269,8 @@ function updateFlashlight(dt) {
   flashBeam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), lightDirection);
   const power = clamp(state.battery / 100, .25, 1);
   flashlight.intensity = 1050 * power;
-  flashlightFill.intensity = 9 * power;
-  beamMat.opacity = .025 + power * .035;
+  flashlightFill.intensity = 3 * power;
+  beamMat.opacity = .003 + power * .008;
   dustMaterial.opacity = .16 + power * .24;
   playerRig.flashlightModel?.traverse?.(object => {
     if (object.material?.emissive) object.material.emissiveIntensity = active ? 2.2 : 0;
@@ -341,13 +286,17 @@ function mountFirstPersonArms() {
   firstPersonRightArm.name = 'first-person-right-arm';
   firstPersonLeftArm.position.set(-.35, -.055, -.56);
   firstPersonRightArm.position.set(.35, -.045, -.58);
-  firstPersonLeftArm.rotation.set(.72, 0, -.14);
-  firstPersonRightArm.rotation.set(.82, 0, .14);
+  firstPersonLeftArm.rotation.set(1.6, 0, -.14);
+  firstPersonRightArm.rotation.set(1.8, 0, .14);
   firstPersonLeftArm.scale.setScalar(.88);
   firstPersonRightArm.scale.setScalar(.88);
   firstPersonArms.add(firstPersonLeftArm, firstPersonRightArm);
   camera.add(firstPersonArms);
-  firstPersonArms.position.set(0, 0, 0);
+  // Shoulders start below/behind the near plane; hands extend into view.
+  firstPersonArms.position.set(0, -.28, .45);
+  const visibleLamp = firstPersonRightArm.getObjectByName('hand-flashlight');
+  if (visibleLamp) visibleLamp.rotation.x = 0;
+  firstPersonArms.traverse(object => { if(object.isMesh) object.castShadow = false; });
 }
 function unmountFirstPersonArms() {
   if (firstPersonArms) camera.remove(firstPersonArms);
@@ -636,24 +585,38 @@ function startAudio() {
   } catch (error) { console.warn('Ambient audio unavailable', error); }
 }
 function applyQuality(level) {
-  const presets = { high: { ratio: 1, bloom: .32, ao: 7 }, epic: { ratio: 1.25, bloom: .43, ao: 10 }, ultra: { ratio: 1.5, bloom: .52, ao: 12 } };
-  const choice = presets[level] || presets.ultra;
-  const lowPower = innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 4;
-  qualityLevel = level;
-  maxRenderRatio = Math.min(devicePixelRatio || 1, choice.ratio, lowPower ? 1.05 : 1.5);
+  const presets = { high: { ratio: 1, bloom: 0, ao: 0 }, epic: { ratio: 1.25, bloom: .12, ao: 7 }, ultra: { ratio: 1.5, bloom: .18, ao: 10 } };
+  qualityLevel = Object.hasOwn(presets, level) ? level : 'high';
+  const choice = presets[qualityLevel];
+  // Keep a software frame under 750k pixels rather than allocating at desktop DPR.
+  const softwareRatio = Math.min(.85, Math.sqrt(750000 / Math.max(1, innerWidth * innerHeight)));
+  maxRenderRatio = Math.min(devicePixelRatio || 1, choice.ratio, softwareRenderer ? softwareRatio : lowPowerDevice ? 1 : 1.5);
   adaptivePixelRatio = maxRenderRatio;
+  postProcessingEnabled = !lowPowerDevice && qualityLevel !== 'high';
+  if (postProcessingEnabled) {
+    ensurePostProcessing();
+    bloom.strength = choice.bloom;
+    ssaoPass.kernelRadius = choice.ao;
+    ssaoPass.enabled = true;
+  }
+  resizeRenderTargets();
+  renderer.shadowMap.enabled = !lowPowerDevice && qualityLevel !== 'high';
+  sun.castShadow = renderer.shadowMap.enabled;
+  flashlight.castShadow = renderer.shadowMap.enabled && qualityLevel === 'ultra';
+  fpsFrames = 0; fpsSampleTimer = 0; adaptiveCooldown = 2.2;
+  $('qualitySelect').value = qualityLevel;
+  try { localStorage.setItem('lost-world-quality', qualityLevel); } catch {}
+}
+function resizeRenderTargets() {
   renderer.setPixelRatio(adaptivePixelRatio);
   renderer.setSize(innerWidth, innerHeight, false);
-  composer.setPixelRatio(adaptivePixelRatio); composer.setSize(innerWidth, innerHeight);
-  bloom.strength = choice.bloom; ssaoPass.kernelRadius = choice.ao;
-  ssaoPass.enabled = !lowPower && level !== 'high';
-  renderer.shadowMap.enabled = !lowPower && level !== 'high';
-  sun.castShadow = renderer.shadowMap.enabled;
-  flashlight.castShadow = false;
-  try { localStorage.setItem('lost-world-quality', level); } catch {}
+  if (composer && postProcessingEnabled) {
+    composer.setPixelRatio(adaptivePixelRatio);
+    composer.setSize(innerWidth, innerHeight);
+  }
 }
 function updateAdaptivePerformance(dt) {
-  if (document.hidden) return;
+  if (document.hidden || !gameStarted) return;
   fpsFrames++;
   fpsSampleTimer += dt;
   adaptiveCooldown = Math.max(0, adaptiveCooldown - dt);
@@ -665,19 +628,16 @@ function updateAdaptivePerformance(dt) {
   if (adaptiveCooldown > 0) return;
   let nextRatio = adaptivePixelRatio;
   if (measuredFPS < 43) {
-    nextRatio = Math.max(.78, adaptivePixelRatio - .10);
-    if (ssaoPass.enabled) ssaoPass.enabled = false;
+    nextRatio = Math.max(Math.min(maxRenderRatio, softwareRenderer ? .5 : .65), adaptivePixelRatio - .10);
+    if (ssaoPass) ssaoPass.enabled = false;
+    // A slow GPU must not be trapped in an expensive bloom/composer path.
+    if (measuredFPS < 24) postProcessingEnabled = false;
   } else if (measuredFPS > 57 && adaptivePixelRatio < maxRenderRatio) {
     nextRatio = Math.min(maxRenderRatio, adaptivePixelRatio + .04);
-    const lowPower = innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 4;
-    if (!lowPower && qualityLevel !== 'high' && measuredFPS > 59) ssaoPass.enabled = true;
   }
   if (Math.abs(nextRatio - adaptivePixelRatio) > .005) {
     adaptivePixelRatio = nextRatio;
-    renderer.setPixelRatio(adaptivePixelRatio);
-    renderer.setSize(innerWidth, innerHeight, false);
-    composer.setPixelRatio(adaptivePixelRatio);
-    composer.setSize(innerWidth, innerHeight);
+    resizeRenderTargets();
     adaptiveCooldown = 2.2;
   }
 }
@@ -687,28 +647,23 @@ function setDayNight(dt) {
   const daylight = getDaylight(state.worldMinutes);
   skyMaterial.uniforms.uDaylight.value = daylight;
   skyMaterial.uniforms.uTime.value = elapsed;
-  fireflyMaterial.uniforms.uNight.value = 1 - clamp(daylight * 2.2, 0, 1);
-  // Bright natural daylight; cool moonlit ambience after sunset.
-  hemi.intensity = .22 + daylight * 1.12;
-  hemi.color.setRGB(.30 + daylight * .43, .38 + daylight * .48, .72 + daylight * .28);
-  hemi.groundColor.setRGB(.018 + daylight * .13, .028 + daylight * .17, .075 + daylight * .06);
-  sun.intensity = .035 + daylight * 2.05;
-  sun.color.setRGB(1.0, .68 + daylight * .25, .48 + daylight * .46);
-  fill.intensity = .14 + daylight * .24;
-  fill.color.setRGB(.34 + daylight * .32, .22 + daylight * .32, .58 + daylight * .22);
-  neonBlue.intensity = 5.2 * (.18 + (1 - daylight) * .82);
-  neonPink.intensity = 3.8 * (.12 + (1 - daylight) * .88);
+  // Desaturated skylight, warm daylight and cool grey moonlight, not coloured stage lamps.
+  hemi.intensity = .16 + daylight * .92;
+  hemi.color.setRGB(.44 + daylight * .40, .50 + daylight * .38, .58 + daylight * .34);
+  hemi.groundColor.setRGB(.024 + daylight * .13, .028 + daylight * .16, .022 + daylight * .10);
+  sun.intensity = .08 + daylight * 1.85;
+  sun.color.setRGB(.62 + daylight * .38, .70 + daylight * .24, .79 + daylight * .07);
+  fill.intensity = .055 + daylight * .10;
+  fill.color.setRGB(.48 + daylight * .18, .55 + daylight * .17, .61 + daylight * .14);
   sun.position.set(playerPosition.x - 38, playerPosition.y + 55, playerPosition.z + 24);
   sun.target.position.copy(playerPosition);
-  neonBlue.position.set(playerPosition.x + 18, playerPosition.y + 9, playerPosition.z - 20);
-  neonPink.position.set(playerPosition.x - 20, playerPosition.y + 5, playerPosition.z + 17);
   // Atmospheric distance fades: warm, airy daytime haze and deeper blue night mist.
-  scene.fog.color.setRGB(.028 + daylight * .34 + mistLevel * .14, .036 + daylight * .39 + mistLevel * .16, .105 + daylight * .43 + mistLevel * .19);
+  scene.fog.color.setRGB(.024 + daylight * .34 + mistLevel * .10, .031 + daylight * .39 + mistLevel * .11, .037 + daylight * .43 + mistLevel * .12);
   const mobileFog = innerWidth < 760;
   const fogFar = (mobileFog ? 106 : 154) + daylight * (mobileFog ? 34 : 52) - rainLevel * 13 - mistLevel * (mobileFog ? 18 : 28);
   scene.fog.near = fogFar * .38;
   scene.fog.far = fogFar;
-  renderer.toneMappingExposure = 1.0 + daylight * .38;
+  renderer.toneMappingExposure = .95 + daylight * .18;
   const clockTime = getClock(state.worldMinutes);
   $('dayLabel').textContent = 'DAY ' + String(clockTime.day).padStart(2, '0');
   $('clockLabel').textContent = clockTime.label;
@@ -773,20 +728,6 @@ function updatePlayer(dt) {
   state.yaw = playerFacing;
   updateCamera(dt);
 }
-function updateFireflies(dt) {
-  fireflyField.position.x = playerPosition.x;
-  fireflyField.position.z = playerPosition.z;
-  fireflyMaterial.uniforms.uTime.value = elapsed;
-  fireflyRebuildTimer += dt;
-  if (fireflyRebuildTimer >= .45) {
-    fireflyRebuildTimer = 0;
-    for (let i = 0; i < fireflyCount; i++) {
-      const offset = fireflyOffsets[i];
-      fireflyPositions[i * 3 + 1] = terrainHeight(playerPosition.x + offset.x, playerPosition.z + offset.z) + offset.lift;
-    }
-    fireflyGeometry.attributes.position.needsUpdate = true;
-  }
-}
 function updateWorldStreaming(dt) {
   streamTimer += dt;
   if (streamTimer < .16) return;
@@ -830,7 +771,6 @@ function updateWorldStreaming(dt) {
 function updateWorld(dt) {
   elapsed += dt;
   updateWorldStreaming(dt);
-  updateFireflies(dt);
   wildlife.update(dt, playerPosition, elapsed);
   const weatherClock = elapsed % 240;
   let rainTarget = 0, mistTarget = .12;
@@ -902,7 +842,6 @@ function beginExpedition(continueSave) {
   playerRig.root.visible = false;
   mountFirstPersonArms();
   gameStarted = true; paused = false;
-  fireflyField.visible = true;
   for (const chunk of fieldSecrets.chunks) for (const mesh of chunk.meshes) mesh.visible = true;
   $('titleScreen').classList.add('hidden'); $('pauseScreen').classList.add('hidden'); $('hud').classList.remove('hidden');
   startAudio(); canvas.requestPointerLock?.(); updateHUD(); saveGame();
@@ -919,9 +858,10 @@ function closeOverlay() {
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(.04, Math.max(.001, (now - (frame.last || now)) / 1000)); frame.last = now;
+  const realDelta = Math.max(.001, (now - (frame.last || now)) / 1000);
+  const dt = Math.min(.04, realDelta); frame.last = now;
   if (!playerRig) return;
-  updateAdaptivePerformance(dt);
+  updateAdaptivePerformance(realDelta);
   if (gameStarted && !paused && !inventoryOpen && !journalOpen && !mapOpen && !settingsOpen && !fieldBookOpen) {
     updatePlayer(dt); updateWorld(dt); updateSurvival(dt);
     updateInteraction(); updateFlashlight(dt); playerRig.update(dt);
@@ -936,7 +876,19 @@ function frame(now) {
     updateCamera(dt);
     if (gameStarted) updateFlashlight(dt);
   }
-  try { composer.render(dt); } catch (error) { renderer.render(scene, camera); }
+  if (gameStarted) {
+    if (postProcessingEnabled && composer) {
+      try { composer.render(dt); }
+      catch (error) {
+        console.warn('Postprocessing disabled after render failure.', error);
+        postProcessingEnabled = false;
+        renderer.render(scene, camera);
+      }
+    } else {
+      renderer.render(scene, camera);
+    }
+    renderedFrames++;
+  }
   if (previewRenderer && !gameStarted) {
     previewCharacterRoot.rotation.y = Math.sin(now * .00018) * .13;
     previewRenderer.render(previewScene, previewCamera);
@@ -944,7 +896,8 @@ function frame(now) {
 }
 function resize() {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight, false); composer.setSize(innerWidth, innerHeight);
+  // Recompute the software pixel budget when the viewport changes.
+  applyQuality(qualityLevel);
   if (previewRenderer) {
     const element = $('characterPreview');
     previewCamera.aspect = Math.max(1, element.clientWidth) / Math.max(1, element.clientHeight);
@@ -960,7 +913,7 @@ function bindUI() {
   $('journalButton').addEventListener('click', () => setPanel('journal', true));
   $('fieldBookButton').addEventListener('click', () => setPanel('fieldBook', true));
   $('closeFieldBook').addEventListener('click', () => setPanel('fieldBook', false));
-  $('returnMenuButton').addEventListener('click', () => { gameStarted = false; paused = false; fireflyField.visible = false; for (const chunk of fieldSecrets.chunks) for (const mesh of chunk.meshes) mesh.visible = false; saveGame(); unmountFirstPersonArms(); playerRig.root.visible = true; scene.remove(playerRig.root); previewScene.add(playerRig.root); playerRig.root.position.set(0,0,0); $('pauseScreen').classList.add('hidden'); $('titleScreen').classList.remove('hidden'); $('hud').classList.add('hidden'); });
+  $('returnMenuButton').addEventListener('click', () => { gameStarted = false; paused = false; for (const chunk of fieldSecrets.chunks) for (const mesh of chunk.meshes) mesh.visible = false; saveGame(); unmountFirstPersonArms(); playerRig.root.visible = true; scene.remove(playerRig.root); previewScene.add(playerRig.root); playerRig.root.position.set(0,0,0); $('pauseScreen').classList.add('hidden'); $('titleScreen').classList.remove('hidden'); $('hud').classList.add('hidden'); });
   $('closeInventory').addEventListener('click', () => setPanel('inventory', false));
   $('closeJournal').addEventListener('click', () => setPanel('journal', false));
   $('closeMap').addEventListener('click', () => setPanel('map', false));
@@ -1031,9 +984,9 @@ async function init() {
     preview.style.display = 'none';
   }
   previewScene = new THREE.Scene();
-  previewScene.add(new THREE.HemisphereLight(0x8feaff, 0x16152f, 2.0));
-  const key = new THREE.DirectionalLight(0x51dfff, 3.5); key.position.set(3, 6, 4); key.castShadow = true; previewScene.add(key);
-  const rim = new THREE.DirectionalLight(0xff4fc8, 2.55); rim.position.set(-4, 2, -3); previewScene.add(rim);
+  previewScene.add(new THREE.HemisphereLight(0xc6d2d7, 0x3e4038, 1.25));
+  const key = new THREE.DirectionalLight(0xffeed6, 2.4); key.position.set(3, 6, 4); previewScene.add(key);
+  const rim = new THREE.DirectionalLight(0xb6c5cb, 1.1); rim.position.set(-4, 2, -3); previewScene.add(rim);
   previewCamera = new THREE.PerspectiveCamera(31, 1, .1, 30); previewCamera.position.set(2.1, 2.25, -5.1); previewCamera.lookAt(0, 1.02, 0);
   $('bootLabel').textContent = 'ЗАГРУЗКА ПЕРСОНАЖА';
   playerRig = await loadPlayerCharacter();
@@ -1044,13 +997,32 @@ async function init() {
   playerRig.root.position.set(0, 0, 0);
   const saved = (() => { try { return !!localStorage.getItem('lost-world-clean-v1'); } catch { return false; } })();
   if (saved) $('continueButton').classList.remove('hidden');
-  try { $('qualitySelect').value = localStorage.getItem('lost-world-quality') || 'ultra'; } catch { $('qualitySelect').value = 'ultra'; }
+  try { $('qualitySelect').value = localStorage.getItem('lost-world-quality') || 'high'; } catch { $('qualitySelect').value = 'high'; }
   $('sensitivity').value = String(mouseSensitivity);
   applyQuality($('qualitySelect').value);
   bindUI(); resize(); updateHUD(); updateMission();
   $('bootLabel').textContent = 'ГОТОВО';
   setTimeout(() => $('boot').classList.add('ready'), 240);
   requestAnimationFrame(frame);
+}
+// Read-only diagnostics exist only when explicitly requested; never move the player or start play.
+if (new URLSearchParams(location.search).get('inspect') === '1') {
+  Object.defineProperty(window, 'lostWorldInspect', {
+    configurable: false,
+    get() {
+      return Object.freeze({
+        gameStarted, paused, renderedFrames, quality: qualityLevel,
+        rendererPath: postProcessingEnabled ? 'composer' : 'direct',
+        softwareRenderer, gpu: gpuLabel, fps: Math.round(measuredFPS),
+        pixelRatio: adaptivePixelRatio,
+        drawingBuffer: Object.freeze({ width: canvas.width, height: canvas.height }),
+        render: Object.freeze({ ...renderer.info.render }),
+        memory: Object.freeze({ ...renderer.info.memory }),
+        player: Object.freeze({ x: playerPosition.x, y: playerPosition.y, z: playerPosition.z }),
+        flashlightOn: state.flashlightOn && state.battery > 0,
+      });
+    },
+  });
 }
 init().catch(error => {
   console.error('Clean foundation boot failed:', error);

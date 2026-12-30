@@ -1,4 +1,11 @@
 import * as THREE from 'three';
+import { createTrailDetails } from './trail-details.js';
+import { createBroadleafGeometry, createConiferGeometry, createShrubGeometry, createTrunkGeometry, createGrassGeometry } from './vegetation-geometry.js';
+
+// One shared uniform keeps every compiled foliage variant and ferns in sync.
+const forestTime = { value: 0 };
+import { applyForestSurface, createFirMaterial, createFirBoughGeometry } from './forest-assets.js';
+
 
 const randSeed = seed => { let t = seed >>> 0; return () => { t += 0x6D2B79F5; let x = t; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; };
 const color = hex => new THREE.Color(hex);
@@ -91,43 +98,76 @@ function createGround(scene) {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geo.setIndex(indices); geo.computeVertexNormals();
   const groundTexture = canvasTexture('ground');
-  groundTexture.repeat.set(36, 36);
+  groundTexture.repeat.set(1, 1);
   const material = new THREE.MeshStandardMaterial({ map: groundTexture, vertexColors: true, roughness: .96, metalness: .015, emissive: 0x10200b, emissiveIntensity: .055 });
+  applyForestSurface(material, 'ground', 4, 4);
   const ground = new THREE.Mesh(geo, material); ground.receiveShadow = true; ground.frustumCulled = false; scene.add(ground);
   const pathMat = new THREE.MeshStandardMaterial({ color: 0x776345, map: groundTexture, roughness: 1 });
-  for (let i = 0; i < 58; i++) {
-    const z = 12 - i * 1.15, x = Math.sin(i * .14) * 2.5;
-    const patch = new THREE.Mesh(new THREE.CircleGeometry(1.1 + (i % 4) * .18, 12), pathMat);
-    patch.rotation.x = -Math.PI / 2; patch.rotation.z = i * .31;
-    patch.scale.set(1.3, 1.7, 1); patch.position.set(x, terrainHeight(x, z) + .025, z);
-    scene.add(patch);
+  // A continuous uneven trail follows the terrain, not a chain of round decals.
+  const pathPositions=[], pathUV=[], pathIndices=[];
+  for(let i=0;i<=160;i++) {
+    const z=12-i*.5, center=Math.sin((12-z)/1.15*.14)*2.5;
+    const width=.82+Math.sin(i*.29)*.13+Math.cos(i*.71)*.08;
+    for(const side of [-1,1]) {
+      const x=center+side*width;
+      pathPositions.push(x,terrainHeight(x,z)+.018,z);pathUV.push(side<0?0:1,i*.14);
+    }
+    if(i<160){const n=i*2;pathIndices.push(n,n+1,n+2,n+1,n+3,n+2);}
   }
+  const pathGeometry=new THREE.BufferGeometry();
+  pathGeometry.setAttribute('position',new THREE.Float32BufferAttribute(pathPositions,3));
+  pathGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(pathUV,2));
+  pathGeometry.setIndex(pathIndices);pathGeometry.computeVertexNormals();
+  const trail=new THREE.Mesh(pathGeometry,pathMat);trail.name='continuous-forest-trail';trail.receiveShadow=true;scene.add(trail);
   return { ground, groundMaterial: material, groundTexture };
 }
 
 function createFoliageGeometry() {
-  const geo = new THREE.IcosahedronGeometry(1, 2), pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    const wave = Math.sin(x * 9.2 + y * 4.4) * Math.cos(z * 8.5 - y * 5.8);
-    const factor = 1 + wave * .055;
-    pos.setXYZ(i, x * factor, y * factor, z * factor);
-  }
-  geo.computeVertexNormals(); return geo;
+  const geometry = createBroadleafGeometry();
+  geometry.userData.lodGeometry = createBroadleafGeometry(.3);
+  return geometry;
 }
 function setWind(material) {
   material.onBeforeCompile = shader => {
-    shader.uniforms.uForestTime = { value: 0 };
+    shader.uniforms.uForestTime = forestTime;
     shader.vertexShader = 'uniform float uForestTime;\n' + shader.vertexShader;
     shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-vec3 worldFoliage = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+vec3 forestPosition = transformed;
+#ifdef USE_INSTANCING
+forestPosition = (instanceMatrix * vec4(transformed, 1.0)).xyz;
+#endif
+vec3 worldFoliage = (modelMatrix * vec4(forestPosition, 1.0)).xyz;
 float windA = sin(uForestTime * 1.4 + worldFoliage.x * .17 + worldFoliage.z * .13);
 float windB = sin(uForestTime * 2.2 + worldFoliage.x * .31 - worldFoliage.z * .22);
-transformed.x += windA * .055 * max(position.y + .4, 0.0);
-transformed.z += windB * .025 * max(position.y + .4, 0.0);
+float attachment = max(position.y + .4, 0.0);
+transformed.x += windA * .055 * attachment;
+transformed.z += windB * .025 * attachment;
 `);
     material.userData.shader = shader;
   };
+}
+
+// Sector-level geometry LOD, selected before render traversal. Hysteresis
+// prevents rapid swaps around the threshold. Both levels use real leaf geometry.
+function installVegetationLOD(scene, chunks) {
+  const sectors = chunks.filter(({mesh}) => mesh.geometry.userData.lodGeometry);
+  for (const {mesh} of sectors) {
+    mesh.userData.nearGeometry = mesh.geometry;
+    mesh.userData.farGeometry = mesh.geometry.userData.lodGeometry;
+  }
+  const previous = scene.onBeforeRender;
+  scene.onBeforeRender = function(renderer, renderedScene, camera, ...rest) {
+    previous?.call(this, renderer, renderedScene, camera, ...rest);
+    const eye = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld);
+    for (const {mesh, x, z} of sectors) {
+      const distance = Math.hypot(eye.x - x, eye.z - z);
+      const far = mesh.geometry === mesh.userData.farGeometry;
+      mesh.castShadow = distance < 60;
+      if (!far && distance > 86) mesh.geometry = mesh.userData.farGeometry;
+      else if (far && distance < 68) mesh.geometry = mesh.userData.nearGeometry;
+    }
+  };
+  return sectors;
 }
 
 function buildSpatialBuckets(items, cellSize = 32) {
@@ -175,6 +215,7 @@ function splitInstancedIntoChunks(scene, source, chunkSize = 72) {
     chunk.name = (source.name || 'forest') + '-sector-' + bucket.cx + '-' + bucket.cz;
     chunk.castShadow = source.castShadow;
     chunk.receiveShadow = source.receiveShadow;
+    chunk.customDepthMaterial = source.customDepthMaterial;
     chunk.frustumCulled = true;
     for (let i = 0; i < bucket.matrices.length; i++) {
       chunk.setMatrixAt(i, bucket.matrices[i]);
@@ -183,6 +224,8 @@ function splitInstancedIntoChunks(scene, source, chunkSize = 72) {
     chunk.instanceMatrix.needsUpdate = true;
     if (chunk.instanceColor) chunk.instanceColor.needsUpdate = true;
     chunk.computeBoundingSphere();
+    // Conservative bounds include GPU wind displacement and both LOD shapes.
+    chunk.boundingSphere.radius += 2;
     scene.add(chunk);
     chunks.push({
       mesh: chunk,
@@ -197,20 +240,26 @@ function splitInstancedIntoChunks(scene, source, chunkSize = 72) {
 
 function createTrees(scene) {
   const random = randSeed(98312), trees = [];
-  const trunkGeo = new THREE.CylinderGeometry(.17, .38, 6.1, 12, 5);
+  const trunkGeo = createTrunkGeometry();
   const bark = canvasTexture('bark'); bark.repeat.set(1.4, 2.8);
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x82705a, map: bark, roughness: .91, bumpMap: bark, bumpScale: .04 });
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x82705a, map: bark, vertexColors: true, roughness: .91, bumpMap: bark, bumpScale: .04 });
+  applyForestSurface(trunkMat, 'bark', 1, 2.8);
   const leafGeo = createFoliageGeometry();
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .86, vertexColors: true, emissive: 0x10220b, emissiveIntensity: .07 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .86, side: THREE.DoubleSide, vertexColors: true, emissive: 0x10220b, emissiveIntensity: .07 });
   setWind(leafMat);
   const capacity = 1240;
   const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, capacity);
+  trunks.name = 'organic-tree-trunks';
   const crownsA = new THREE.InstancedMesh(leafGeo, leafMat, capacity);
   const crownsB = new THREE.InstancedMesh(leafGeo, leafMat, capacity);
   const crownsC = new THREE.InstancedMesh(leafGeo, leafMat, capacity);
-  const pineGeo = new THREE.ConeGeometry(1, 2, 12, 2);
-  const pineLayers = new THREE.InstancedMesh(pineGeo, leafMat, capacity * 4);
+  for (const [i, crown] of [crownsA, crownsB, crownsC].entries()) crown.name = 'organic-broadleaf-' + i;
+  const pineGeo = createFirBoughGeometry();
+  pineGeo.userData.lodGeometry = createFirBoughGeometry(.4);
+  const pineMat = createFirMaterial(); setWind(pineMat); setWind(pineMat.userData.depthMaterial);
+  const pineLayers = new THREE.InstancedMesh(pineGeo, pineMat, capacity * 4);
   pineLayers.name = 'layered-conifer-crowns';
+  pineLayers.customDepthMaterial = pineMat.userData.depthMaterial;
   const branchGeo = new THREE.CylinderGeometry(.035, .105, 1.75, 7);
   const branches = new THREE.InstancedMesh(branchGeo, trunkMat, capacity * 3);
   const rootGeo = new THREE.CylinderGeometry(.035, .18, 1.05, 7);
@@ -229,12 +278,14 @@ function createTrees(scene) {
     const scale = .86 + random() * .78, height = terrainHeight(x, z);
     dummy.position.set(x, height + 2.95 * scale, z);
     dummy.scale.set(scale, scale * (1.1 + random() * .42), scale);
+    dummy.scale.y = scale;
+    dummy.position.y = height + 3.05 * scale;
     dummy.rotation.set((random() - .5) * .06, random() * Math.PI * 2, (random() - .5) * .06);
     dummy.updateMatrix(); trunks.setMatrixAt(count, dummy.matrix);
     const broadleaf = random() > .84;
     tint.setHSL(broadleaf ? .105 + random() * .045 : .235 + random() * .105, .38 + random() * .19, .19 + random() * .13);
     if (broadleaf) {
-      const crownScale = 1.12;
+      const crownScale = 1.75;
       dummy.position.set(x, height + 4.45 * scale, z);
       dummy.scale.set(scale * crownScale, scale * 1.12, scale * crownScale);
       dummy.rotation.set(random() * .1, random() * Math.PI * 2, random() * .1);
@@ -256,11 +307,11 @@ function createTrees(scene) {
       const radii = [1.22, .98, .73, .49];
       for (let tier = 0; tier < 4; tier++) {
         dummy.position.set(x, height + (3.25 + tier * .92) * scale, z);
-        dummy.scale.set(scale * radii[tier], scale * (1.08 + tier * .045), scale * radii[tier]);
+        dummy.scale.set(scale * radii[tier] * 1.7, scale * (1.08 + tier * .045), scale * radii[tier] * 1.7);
         dummy.rotation.set(0, random() * Math.PI * 2, 0);
         dummy.updateMatrix();
         pineLayers.setMatrixAt(pineCount, dummy.matrix);
-        pineLayers.setColorAt(pineCount, tint.clone().multiplyScalar(1 - tier * .055 + (random() - .5) * .05));
+        pineLayers.setColorAt(pineCount, tint.clone().multiplyScalar(2.7 * (1 - tier * .055 + (random() - .5) * .05)));
         pineCount++;
       }
     }
@@ -299,13 +350,8 @@ function createTrees(scene) {
 }
 function createGroundCover(scene) {
   const random = randSeed(4019);
-  const grassGeo = new THREE.BufferGeometry();
-  grassGeo.setAttribute('position', new THREE.Float32BufferAttribute([
-    -.035, 0, 0, .035, 0, 0, -.012, .42, 0,
-    -.035, 0, 0, .035, 0, 0, .012, .36, .012,
-  ], 3));
-  grassGeo.computeVertexNormals();
-  const grassMat = new THREE.MeshStandardMaterial({ color: 0x8caa62, roughness: .91, side: THREE.DoubleSide, emissive: 0x14250a, emissiveIntensity: .045 });
+  const grassGeo = createGrassGeometry();
+  const grassMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: .91, side: THREE.DoubleSide, emissive: 0x14250a, emissiveIntensity: .045 });
   setWind(grassMat);
   const grass = new THREE.InstancedMesh(grassGeo, grassMat, 15500);
   const dummy = new THREE.Object3D(), tint = new THREE.Color();
@@ -320,8 +366,12 @@ function createGroundCover(scene) {
     tint.setHSL(.22 + random() * .12, .36 + random() * .20, .17 + random() * .15); grass.setColorAt(i, tint);
   }
   grass.instanceMatrix.needsUpdate = true; grass.castShadow = false; grass.receiveShadow = true; scene.add(grass);
-  const bushGeo = new THREE.IcosahedronGeometry(1, 1), bushMat = new THREE.MeshStandardMaterial({ color: 0x597b3e, roughness: .88, emissive: 0x14240b, emissiveIntensity: .06 });
+  const bushGeo = createShrubGeometry();
+  bushGeo.userData.lodGeometry = createShrubGeometry(.45);
+  const bushMat = new THREE.MeshStandardMaterial({ color: 0x597b3e, vertexColors: true, side: THREE.DoubleSide, roughness: .88, emissive: 0x14240b, emissiveIntensity: .06 });
+  setWind(bushMat);
   const bushes = new THREE.InstancedMesh(bushGeo, bushMat, 650); let bushCount = 0;
+  bushes.name = 'organic-shrubs';
   for (let i = 0; i < 1050 && bushCount < 650; i++) {
     const x = (random() - .5) * 210, z = (random() - .5) * 210;
     if (Math.hypot(x, z) < 12 || Math.hypot(x, z + 31) < 14 || Math.abs(z - riverCenterZ(x)) < 11) continue;
@@ -483,13 +533,13 @@ function createForestFloorDetails(scene) {
   logs.receiveShadow = true;
   scene.add(logs);
 
-  // Small mushroom groups, with occasional cyan and violet bioluminescent caps.
+  // Small brown mushroom groups, no artificial bioluminescent wash.
   const stemGeometry = new THREE.CylinderGeometry(.035, .052, .22, 8);
   const capGeometry = new THREE.SphereGeometry(.155, 16, 12);
   const stemMaterial = new THREE.MeshStandardMaterial({ color: 0xbbb39b, roughness: .92 });
   const capMaterial = new THREE.MeshStandardMaterial({
     color: 0xffffff, vertexColors: true, roughness: .42,
-    emissive: 0x0b2634, emissiveIntensity: .38,
+    emissive: 0x000000, emissiveIntensity: 0,
   });
   const stems = new THREE.InstancedMesh(stemGeometry, stemMaterial, 340);
   const caps = new THREE.InstancedMesh(capGeometry, capMaterial, 340);
@@ -514,7 +564,7 @@ function createForestFloorDetails(scene) {
     caps.setMatrixAt(mushroomCount, dummy.matrix);
     const luminous = random() < .19;
     if (luminous) {
-      tint.setHSL(random() < .7 ? .51 : .82, .78, .52);
+      tint.setHSL(random() < .7 ? .09 : .06, .28, .42);
     } else {
       tint.setHSL(.015 + random() * .055, .38 + random() * .22, .25 + random() * .15);
     }
@@ -557,7 +607,7 @@ function createAncientTree(scene, x, z, size, id) {
   });
   const deepBark = new THREE.MeshStandardMaterial({ color: 0x453729, map: bark, roughness: 1 });
   const crownMaterial = new THREE.MeshStandardMaterial({
-    color: 0xffffff, roughness: .9,
+    color: 0xffffff, vertexColors: true, side: THREE.DoubleSide, roughness: .9,
     emissive: 0x0d210b, emissiveIntensity: .08,
   });
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.72, 1.12, 12, 18, 6), trunkMaterial);
@@ -587,11 +637,11 @@ function createAncientTree(scene, x, z, size, id) {
     branch.quaternion.setFromUnitVectors(up, direction.normalize());
     branch.castShadow = true; group.add(branch);
   }
-  const pineGeometry = new THREE.ConeGeometry(1, 2.2, 12, 2);
+  const pineGeometry = createFirBoughGeometry();
   const pineTints = [0x315b3e, 0x3d7047, 0x274b39, 0x496e43];
   for (let tier = 0; tier < 5; tier++) {
-    const crown = new THREE.Mesh(pineGeometry, crownMaterial.clone());
-    crown.material.color.setHex(pineTints[tier % pineTints.length]);
+    const crown = new THREE.Mesh(pineGeometry, createFirMaterial());
+    // Photographed twig colour is retained when local maps finish loading.
     crown.position.y = 9.1 + tier * .82;
     crown.scale.set(2.65 - tier * .34, 1.22, 2.65 - tier * .34);
     crown.rotation.y = tier * .57;
@@ -857,7 +907,7 @@ function createCollectible(scene, type, x, z, index) {
       leaf.rotation.y = i * 1.26; group.add(leaf);
     }
   }
-  const glow = new THREE.PointLight(type === 'berries' ? 0xff45b9 : 0x35dfff, .82, 3.6); glow.position.y = .45; group.add(glow);
+  // Resources are natural plants, not dozens of dynamic neon lights.
   group.position.set(x, y + .03, z); scene.add(group);
   return { id: type + '-' + index, type: 'resource', resource: type, position: new THREE.Vector3(x, y, z), mesh: group, used: false, label: type === 'berries' ? 'СОБРАТЬ ЯГОДЫ' : 'СОБРАТЬ ЛЕСНЫЕ ТРАВЫ' };
 }
@@ -946,7 +996,10 @@ export function createForestWorld(scene) {
     if (Math.hypot(x, z) < 13 || Math.abs(z - riverCenterZ(x)) < 12) continue;
     interactables.push(createCollectible(scene, random() > .44 ? 'herbs' : 'berries', x, z, resourceIndex++));
   }
+  const trailDetails = createTrailDetails(scene, terrainHeight, splitInstancedIntoChunks, createFernGeometry());
+  const streamChunks = [...trees.streamChunks, ...cover.streamChunks, ...rockWorld.streamChunks, ...floorDetails.streamChunks, ...trailDetails.streamChunks];
+  const vegetationLOD = installVegetationLOD(scene, streamChunks);
   const rain = createRain(scene);
   const mist = createGroundMist(scene, terrainHeight);
-  return { ...ground, ...trees, ...cover, ...rockWorld, streamChunks: [...trees.streamChunks, ...cover.streamChunks, ...rockWorld.streamChunks, ...floorDetails.streamChunks], floorDetails: floorDetails.floorDetails, ancientTrees, river, cabin, interactables, rain, mist, signalPoints };
+  return { ...ground, ...trees, ...cover, ...rockWorld, streamChunks, vegetationLOD, floorDetails: floorDetails.floorDetails, ancientTrees, river, cabin, interactables, rain, mist, signalPoints };
 }
