@@ -248,9 +248,10 @@ if(isTouch){
  renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;yaw-=dx*.005;pitch=Math.max(-1.25,Math.min(1.25,pitch-dy*.004));});
  const endLook=e=>{if(e.pointerId===lookPointer)lookPointer=null};renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
  document.getElementById('runBtn').addEventListener('pointerdown',()=>keys.ShiftLeft=true);['pointerup','pointercancel','pointerleave'].forEach(ev=>document.getElementById('runBtn').addEventListener(ev,()=>keys.ShiftLeft=false));
- document.getElementById('lightBtn').addEventListener('click',()=>{if(charge<=0){say('ФОНАРЬ РАЗРЯЖЕН — ПОДОЖДИ, ПОКА ОН ЗАРЯДИТСЯ');return}lightOn=!lightOn;flashlight.visible=lightOn});
- document.getElementById('useBtn').addEventListener('click',interact);
- document.getElementById('pauseBtn').addEventListener('click',pauseGame);
+ const bindTouchButton=(id,action)=>{const button=document.getElementById(id);button.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(e.button!==undefined&&e.button!==0)return;action()});};
+ bindTouchButton('lightBtn',()=>{if(charge<=0){say('ФОНАРЬ РАЗРЯЖЕН — ПОДОЖДИ, ПОКА ОН ЗАРЯДИТСЯ');return}lightOn=!lightOn;flashlight.visible=lightOn});
+ bindTouchButton('useBtn',interact);
+ bindTouchButton('pauseBtn',pauseGame);
 }
 let mouseLookPointer=null;
 renderer.domElement.addEventListener('pointerdown',e=>{
