@@ -26,6 +26,8 @@ The project is configured for relative asset paths and GitHub Pages deployment t
 - **WASD** — move
 - **Mouse** — look around
 - **Shift** — run
+- **Space** — jump
+- **Tab** — inventory
 - **F** — toggle flashlight
 - **E** — interact with signal posts
 - **Esc** — pause / resume the session
@@ -40,7 +42,9 @@ Progress is saved locally in the browser. Mobile UI and touch-specific rendering
 - Procedural fern-like bushes that sway and react when the player approaches.
 - Fog, moonlight with player-following shadow frustum, a volumetric flashlight beam with drifting dust, image-based night-sky lighting, MSAA HDR post-processing (SSAO + bloom + film grain) and a changing rain cycle that makes the ground wet and reflective.
 - First-person body: your torso, arms, hands, legs and boots are always there — look down to see yourself. It breathes at idle, swings arms/legs with your stride (with head-bob, sprint FOV kick and strafe lean), crouches with Ctrl, holds the flashlight in your right hand, and casts a real shadow.
-- Local save data for player position, flashlight charge and activated signal posts; Escape pauses and resumes the session.
+- Local save data for player position, flashlight charge, health, hunger, quest progress and activated signal posts; Escape pauses and resumes the session.
+- Survival loop with health and hunger meters, a backpack-style inventory panel, resource counts, and berries that restore hunger/health.
+- First multi-step side quest, **Potato Dossier**: inspect a stolen-potato sack, find three fox tracks, encounter an animated fox, and recover a strange glowing token.
 - Ranger cabin, three signal posts and a simple exploration objective.
 - Fully reworked deer and wolf built as continuous sculpted loft meshes swept along spine curves (no stacked primitives): one-piece torso/neck/head surfaces with muscle bulges in the cross-sections, vertex-colour coats (dark saddle, pale belly, white tail underside), layered fur-shells for a fluffy silhouette, iris/pupil eyes with eyelids, lofted ears that twitch, movable jaws (the wolf shows lofted teeth and tongue when it growls or bolts), cloven hooves, clawed paws, a flagging white deer tail, and diagonal-trot / gallop gaits with body bob. The deer lowers its whole neck to graze.
 - Seven streamed house styles — log cabin, stone cottage, metal field hut, timber lodge, abandoned ruin (boarded windows, fallen beam, moss), hunting lodge (antler mount, porch roof, firewood, lantern) and farmhouse (lean-to, barrels, fenced yard) — each with its own size, roof pitch, wall/roof materials, transparent glass panes and furnished interior. Vegetation, rocks and loot are kept out of every footprint, porch and foundation by explicit margin checks during generation (including the starting ranger cabin).
