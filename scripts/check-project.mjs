@@ -61,7 +61,7 @@ const requiredMarkers = [
   'cabinDoorOpen,health:survival.health,hunger:survival.hunger,stamina:survival.stamina,warmth:survival.warmth,missionStage,missionTracksFound,savedAt:Date.now()',
   "from './src/survival.js'",
   'stepJump(',
-  'tickSurvival(survival,dt,bodySprint)',
+  'tickSurvival(survival,dt,bodySprint,weatherNow,insideWarmCabin||nearWarmFire||nearWarmShelter)',
   'function updateMissionHud()',
   'function createMissionFox()',
   'function updateDossier(dt,t)',
