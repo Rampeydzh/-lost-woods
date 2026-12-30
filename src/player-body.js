@@ -27,10 +27,10 @@ function canvasTexture(draw, size = 256, repeat = [3, 3]) {
 
 function fabricTexture() {
   return canvasTexture((ctx, s) => {
-    ctx.fillStyle = '#9c9c96'; ctx.fillRect(0, 0, s, s);
+    ctx.fillStyle = '#b1a987'; ctx.fillRect(0, 0, s, s);
     for (let y = 0; y < s; y += 3) { ctx.fillStyle = `rgba(0,0,0,${.04 + ((y / 3) % 2) * .05})`; ctx.fillRect(0, y, s, 1); }
     for (let x = 0; x < s; x += 3) { ctx.fillStyle = `rgba(255,255,255,${.03 + ((x / 3) % 2) * .04})`; ctx.fillRect(x, 0, 1, s); }
-    for (let i = 0; i < 5000; i++) { ctx.fillStyle = Math.random() > .5 ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.09)'; ctx.fillRect(Math.random() * s, Math.random() * s, 1.5, 1.5); }
+    for (let i = 0; i < 5000; i++) { ctx.fillStyle = Math.random() > .5 ? 'rgba(235,222,179,.10)' : 'rgba(43,57,31,.13)'; ctx.fillRect(Math.random() * s, Math.random() * s, 1.5, 1.5); }
   });
 }
 
@@ -59,11 +59,11 @@ export function createPlayerBody() {
   const weave = fabricTexture();
   const leather = leatherTexture();
 
-  const jacketMat = new THREE.MeshStandardMaterial({ color: 0x59614c, map: weave, bumpMap: weave, bumpScale: .006, roughness: .95 });
-  const jacketDarkMat = new THREE.MeshStandardMaterial({ color: 0x454c3b, map: weave, roughness: 1 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: 0x40463f, map: weave, bumpMap: weave, bumpScale: .006, roughness: .97 });
-  const pantsDarkMat = new THREE.MeshStandardMaterial({ color: 0x31362f, map: weave, roughness: 1 });
-  const bootMat = new THREE.MeshStandardMaterial({ color: 0x5a4230, map: leather, bumpMap: leather, bumpScale: .01, roughness: .68 });
+  const jacketMat = new THREE.MeshStandardMaterial({ color: 0x707953, map: weave, bumpMap: weave, bumpScale: .009, roughness: .95 });
+  const jacketDarkMat = new THREE.MeshStandardMaterial({ color: 0x50583d, map: weave, roughness: 1 });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: 0x6c7650, map: weave, bumpMap: weave, bumpScale: .009, roughness: .97 });
+  const pantsDarkMat = new THREE.MeshStandardMaterial({ color: 0x454c35, map: weave, roughness: 1 });
+  const bootMat = new THREE.MeshStandardMaterial({ color: 0x705039, map: leather, bumpMap: leather, bumpScale: .012, roughness: .68 });
   const soleMat = new THREE.MeshStandardMaterial({ color: 0x1e1b17, roughness: .92 });
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xc79b78, roughness: .58 });
   const webbingMat = new THREE.MeshStandardMaterial({ color: 0x2c2f28, roughness: 1 });
@@ -108,19 +108,20 @@ export function createPlayerBody() {
     ball(hip, pantsMat, [0, -.13, .015], [.092, .15, .098]);
     ball(hip, pantsMat, [0, -.06, 0], [.095, .13, .095]);
     box(hip, pantsDarkMat, [.11, .14, .03], [side * .02, -.18, -.082], [-.08, 0, side * .06]);
-    ball(hip, pantsMat, [0, -.44, 0], [.072, .072, .072]);
+    ball(hip, pantsMat, [0, -.44, 0], [.082, .086, .082]);
 
     const knee = new THREE.Group();
     knee.name = 'knee';
     knee.position.set(0, -.44, 0);
     hip.add(knee);
-    cyl(knee, pantsMat, .066, .046, .38, [0, -.19, 0]);
-    ball(knee, pantsMat, [0, -.10, .038], [.058, .095, .062]);
+    const kneeJoint = ball(knee, pantsMat, [0, -.025, 0], [.079, .105, .079]);
+    cyl(knee, pantsMat, .075, .055, .40, [0, -.19, 0]);
+    ball(knee, pantsMat, [0, -.10, .038], [.069, .10, .072]);
     cyl(knee, pantsDarkMat, .068, .072, .07, [0, -.36, 0]);
 
     const boot = new THREE.Group();
     boot.name = 'boot';
-    boot.position.set(0, -.42, 0);
+    boot.position.set(0, -.28, 0);
     boot.rotation.y = -side * .12;
     knee.add(boot);
     cyl(boot, bootMat, .075, .084, .24, [0, -.06, 0]);
@@ -128,7 +129,7 @@ export function createPlayerBody() {
     ball(boot, bootMat, [0, -.19, -.185], [.058, .047, .075]);
     box(boot, bootMat, [.11, .07, .07], [0, -.20, .055]);
     box(boot, soleMat, [.125, .035, .30], [0, -.245, -.055]);
-    return { hip, knee, boot, side };
+    return { hip, knee, boot, side, kneeJoint };
   }
   const legL = makeLeg(-1), legR = makeLeg(1);
 
