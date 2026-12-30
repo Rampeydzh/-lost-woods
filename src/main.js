@@ -130,6 +130,7 @@ let firstPersonArms = null, firstPersonLeftArm = null, firstPersonRightArm = nul
 let cameraYaw = 0, cameraPitch = .13, playerFacing = 0;
 let playerY = 0, verticalVelocity = 0, grounded = true, sprintLocked = false, isSprinting = false;
 let rainLevel = 0, elapsed = 0, saveTimer = 0, uiTimer = 0, mapTimer = 0, landmarkTimer = 0, streamTimer = 0;
+let qualityLevel = 'ultra', maxRenderRatio = 1.4, adaptivePixelRatio = 1.0, fpsFrames = 0, fpsSampleTimer = 0, measuredFPS = 60, adaptiveCooldown = 0;
 let currentInteraction = null, inventoryOpen = false, journalOpen = false, mapOpen = false, settingsOpen = false;
 let audioContext = null, audioGain = null, windSource = null;
 const keys = Object.create(null);
@@ -577,19 +578,50 @@ function startAudio() {
   } catch (error) { console.warn('Ambient audio unavailable', error); }
 }
 function applyQuality(level) {
-  const presets = { high: { ratio: 1, bloom: .34, ao: 7 }, epic: { ratio: 1.35, bloom: .46, ao: 11 }, ultra: { ratio: 1.65, bloom: .56, ao: 14 } };
+  const presets = { high: { ratio: 1, bloom: .32, ao: 7 }, epic: { ratio: 1.25, bloom: .43, ao: 10 }, ultra: { ratio: 1.5, bloom: .52, ao: 12 } };
   const choice = presets[level] || presets.ultra;
   const lowPower = innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 4;
-  const pixelRatio = Math.min(devicePixelRatio || 1, choice.ratio, lowPower ? 1.12 : 1.6);
-  renderer.setPixelRatio(pixelRatio);
+  qualityLevel = level;
+  maxRenderRatio = Math.min(devicePixelRatio || 1, choice.ratio, lowPower ? 1.05 : 1.5);
+  adaptivePixelRatio = maxRenderRatio;
+  renderer.setPixelRatio(adaptivePixelRatio);
   renderer.setSize(innerWidth, innerHeight, false);
-  composer.setPixelRatio(pixelRatio); composer.setSize(innerWidth, innerHeight);
+  composer.setPixelRatio(adaptivePixelRatio); composer.setSize(innerWidth, innerHeight);
   bloom.strength = choice.bloom; ssaoPass.kernelRadius = choice.ao;
   ssaoPass.enabled = !lowPower && level !== 'high';
   renderer.shadowMap.enabled = !lowPower && level !== 'high';
   sun.castShadow = renderer.shadowMap.enabled;
-  flashlight.castShadow = renderer.shadowMap.enabled;
+  flashlight.castShadow = false;
   try { localStorage.setItem('lost-world-quality', level); } catch {}
+}
+function updateAdaptivePerformance(dt) {
+  if (document.hidden) return;
+  fpsFrames++;
+  fpsSampleTimer += dt;
+  adaptiveCooldown = Math.max(0, adaptiveCooldown - dt);
+  if (fpsSampleTimer < 1.25) return;
+  measuredFPS = fpsFrames / fpsSampleTimer;
+  fpsFrames = 0;
+  fpsSampleTimer = 0;
+  $('fpsLabel').textContent = 'FPS ' + Math.round(measuredFPS);
+  if (adaptiveCooldown > 0) return;
+  let nextRatio = adaptivePixelRatio;
+  if (measuredFPS < 43) {
+    nextRatio = Math.max(.78, adaptivePixelRatio - .10);
+    if (ssaoPass.enabled) ssaoPass.enabled = false;
+  } else if (measuredFPS > 57 && adaptivePixelRatio < maxRenderRatio) {
+    nextRatio = Math.min(maxRenderRatio, adaptivePixelRatio + .04);
+    const lowPower = innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 4;
+    if (!lowPower && qualityLevel !== 'high' && measuredFPS > 59) ssaoPass.enabled = true;
+  }
+  if (Math.abs(nextRatio - adaptivePixelRatio) > .005) {
+    adaptivePixelRatio = nextRatio;
+    renderer.setPixelRatio(adaptivePixelRatio);
+    renderer.setSize(innerWidth, innerHeight, false);
+    composer.setPixelRatio(adaptivePixelRatio);
+    composer.setSize(innerWidth, innerHeight);
+    adaptiveCooldown = 2.2;
+  }
 }
 function setDayNight(dt) {
   // One complete in-game day/night cycle takes two real-time minutes.
@@ -780,6 +812,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.04, Math.max(.001, (now - (frame.last || now)) / 1000)); frame.last = now;
   if (!playerRig) return;
+  updateAdaptivePerformance(dt);
   if (gameStarted && !paused && !inventoryOpen && !journalOpen && !mapOpen && !settingsOpen) {
     updatePlayer(dt); updateWorld(dt); updateSurvival(dt);
     updateInteraction(); updateFlashlight(dt); playerRig.update(dt);
