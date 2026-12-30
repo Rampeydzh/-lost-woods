@@ -269,6 +269,32 @@ const posts=[];for(const [x,z] of [[-9,-12],[10,-30],[-5,-52]]){const p=new THRE
 const animal=new THREE.Group();const deerMat=new THREE.MeshStandardMaterial({color:0x544b38,roughness:1});const torso=new THREE.Mesh(new THREE.SphereGeometry(.55,9,7),deerMat);torso.scale.set(1.35,.72,.7);torso.position.y=1.05;animal.add(torso);const neck=new THREE.Mesh(new THREE.CylinderGeometry(.16,.24,.8,7),deerMat);neck.position.set(0,1.55,-.35);neck.rotation.x=-.4;animal.add(neck);const head=new THREE.Mesh(new THREE.SphereGeometry(.23,8,6),deerMat);head.position.set(0,1.95,-.58);animal.add(head);for(const x of [-.19,.19]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,.8,5),deerMat);leg.position.set(x,.42,.15);animal.add(leg)}animal.position.set(-13,0,-23);scene.add(animal);let deerTimer=0,deerVisible=false;
 function setPointer(){renderer.domElement.requestPointerLock?.()}
 let menuIsPause=false;
+let forestAudio=null;
+function startForestAudio(){
+ try{
+  const AudioEngine=window.AudioContext||window.webkitAudioContext;
+  if(!AudioEngine)return;
+  if(!forestAudio){
+   const ctx=new AudioEngine();
+   const buffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);
+   const channel=buffer.getChannelData(0);
+   let last=0;
+   for(let i=0;i<channel.length;i++){last=last*.985+(Math.random()*2-1)*.12;channel[i]=last}
+   const source=ctx.createBufferSource();source.buffer=buffer;source.loop=true;
+   const low=ctx.createBiquadFilter();low.type='lowpass';low.frequency.value=520;low.Q.value=.55;
+   const high=ctx.createBiquadFilter();high.type='highpass';high.frequency.value=55;
+   const wind=ctx.createGain();wind.gain.value=.032;
+   const lfo=ctx.createOscillator();lfo.type='sine';lfo.frequency.value=.075;
+   const lfoDepth=ctx.createGain();lfoDepth.gain.value=.012;
+   lfo.connect(lfoDepth);lfoDepth.connect(wind.gain);
+   source.connect(low);low.connect(high);high.connect(wind);wind.connect(ctx.destination);
+   source.start();lfo.start();
+   forestAudio={ctx,source,lfo,wind,low};
+  }
+  if(forestAudio.ctx.state==='suspended')forestAudio.ctx.resume();
+ }catch(error){console.warn('Forest ambience unavailable:',error)}
+}
+function pauseForestAudio(){if(forestAudio?.ctx?.state==='running')forestAudio.ctx.suspend().catch(()=>{})}
 function showMenu(paused=false){
  menuIsPause=paused;
  gameStarted=false;
@@ -282,7 +308,7 @@ function showMenu(paused=false){
  document.getElementById('settingsPanel').style.display='none';
  document.getElementById('settingsBtn').style.display='inline-block';
 }
-function pauseGame(){if(!gameStarted)return;saveGame();showMenu(true)}
+function pauseGame(){if(!gameStarted)return;saveGame();pauseForestAudio();showMenu(true)}
 function applyQuality(level){
  const settings={ultra:{scale:2,bloom:.24},epic:{scale:1.65,bloom:.18},high:{scale:1.35,bloom:.1}};
  const chosen=settings[level]||settings.ultra;
@@ -300,8 +326,8 @@ qualitySelect.addEventListener('change',()=>applyQuality(qualitySelect.value));
 applyQuality(qualitySelect.value);
 document.getElementById('settingsBtn').addEventListener('click',()=>{document.getElementById('settingsPanel').style.display='block';document.getElementById('settingsBtn').style.display='none';document.getElementById('mainMenuBtn').style.display='none';document.getElementById('newGameBtn').style.display='none'});
 document.getElementById('settingsBack').addEventListener('click',()=>{document.getElementById('settingsPanel').style.display='none';document.getElementById('settingsBtn').style.display='inline-block';document.getElementById('mainMenuBtn').style.display=menuIsPause?'inline-block':'none';document.getElementById('newGameBtn').style.display=menuIsPause?'none':'inline-block'});
-document.getElementById('mainMenuBtn').addEventListener('click',()=>{saveGame();showMenu(false)});
-document.getElementById('start').onclick=()=>{try{document.getElementById('intro').style.display='none';gameStarted=true;flashlight.visible=lightOn&&charge>0;try{setPointer()}catch(error){console.warn('Pointer lock unavailable:',error)}saveGame()}catch(error){gameStarted=false;showMenu(menuIsPause);const box=document.getElementById('bootError');box.style.display='block';box.textContent='Не удалось начать игру: '+error.message}};
+document.getElementById('mainMenuBtn').addEventListener('click',()=>{saveGame();pauseForestAudio();showMenu(false)});
+document.getElementById('start').onclick=()=>{try{document.getElementById('intro').style.display='none';gameStarted=true;startForestAudio();flashlight.visible=lightOn&&charge>0;try{setPointer()}catch(error){console.warn('Pointer lock unavailable:',error)}saveGame()}catch(error){gameStarted=false;showMenu(menuIsPause);const box=document.getElementById('bootError');box.style.display='block';box.textContent='Не удалось начать игру: '+error.message}};
 let mouseSensitivity=1;try{mouseSensitivity=Math.max(.5,Math.min(2,Number(localStorage.getItem('lost-woods-sensitivity'))||1))}catch{}
 document.getElementById('mouseSensitivity').value=String(mouseSensitivity);
 document.getElementById('mouseSensitivity').addEventListener('input',e=>{mouseSensitivity=Number(e.target.value);try{localStorage.setItem('lost-woods-sensitivity',String(mouseSensitivity))}catch{}});
