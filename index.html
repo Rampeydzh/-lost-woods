@@ -69,11 +69,12 @@ const riverMaterial=new THREE.MeshPhysicalMaterial({color:0x779b9b,map:waterText
 const riverBankMaterial=new THREE.MeshStandardMaterial({color:0x625d4c,roughness:1}),houseFloors=new THREE.MeshStandardMaterial({color:0x594431,map:barkTexture,bumpMap:barkTexture,bumpScale:.035,roughness:.92});
 const houseRecords=[];
 function housePlanForTile(tx,tz){
- if(Math.hypot(tx*TILE_SIZE,tz*TILE_SIZE)<72||tileRandom(tx,tz,301)<.79)return null;
+ const key=tx+','+tz;if(housePlanCache.has(key))return housePlanCache.get(key);
+ if(Math.hypot(tx*TILE_SIZE,tz*TILE_SIZE)<72||tileRandom(tx,tz,301)<.79){housePlanCache.set(key,null);return null}
  const x=tx*TILE_SIZE+(tileRandom(tx,tz,302)*42-21),z=tz*TILE_SIZE+(tileRandom(tx,tz,303)*42-21);
- if(Math.hypot(x-2,z+46)<76)return null;
+ if(Math.hypot(x-2,z+46)<76){housePlanCache.set(key,null);return null}
  const river=riverCenterZ(x),adjust=Math.abs(z-river)<17?(z<river?-19:19):0;
- return {x,z:z+adjust,style:Math.floor(tileRandom(tx,tz,304)*3),width:8,depth:10,tx,tz};
+ const plan={x,z:z+adjust,style:Math.floor(tileRandom(tx,tz,304)*3),width:8,depth:10,tx,tz};housePlanCache.set(key,plan);return plan;
 }
 function houseFootprintContains(x,z,plan,margin=0){if(!plan)return false;return Math.abs(x-plan.x)<plan.width*.5+margin&&Math.abs(z-plan.z)<plan.depth*.5+margin}
 function createRiverTile(group,tx,tz){
@@ -159,7 +160,12 @@ function terrainBaseHeight(x,z){
 }
 function riverCenterZ(x){return Math.sin(x*.008+1.1)*52+Math.sin(x*.021-.8)*13+Math.sin(x*.003)*19}
 function riverCarve(x,z){const d=Math.abs(z-riverCenterZ(x)),q=Math.max(0,Math.min(1,(12-d)/8));return 2.25*q*q*(3-2*q)}
-function terrainHeight(x,z){return terrainBaseHeight(x,z)-riverCarve(x,z)}
+const housePlanCache=new Map();
+function terrainHeight(x,z){
+ const tx=Math.floor(x/TILE_SIZE),tz=Math.floor(z/TILE_SIZE),plan=housePlanForTile(tx,tz);
+ if(plan&&houseFootprintContains(x,z,plan,0))return terrainBaseHeight(plan.x,plan.z)-riverCarve(plan.x,plan.z);
+ return terrainBaseHeight(x,z)-riverCarve(x,z);
+}
 
 function createTileResource(group,tx,tz,n){
  const wx=tx*TILE_SIZE+(tileRandom(tx,tz,n)*70-35),wz=tz*TILE_SIZE+(tileRandom(tx,tz,n+91)*70-35);
@@ -208,7 +214,7 @@ function buildWorldTile(tx,tz){
 function updateWorldStreaming(){
  const cx=Math.floor(player.x/TILE_SIZE),cz=Math.floor(player.z/TILE_SIZE),center=cx+','+cz;if(center===lastTileCenter)return;lastTileCenter=center;
  for(let x=cx-TILE_RADIUS;x<=cx+TILE_RADIUS;x++)for(let z=cz-TILE_RADIUS;z<=cz+TILE_RADIUS;z++)buildWorldTile(x,z);
- for(const [key,group] of worldTiles){const [x,z]=key.split(',').map(Number);if(Math.abs(x-cx)>TILE_RADIUS+1||Math.abs(z-cz)>TILE_RADIUS+1){scene.remove(group);for(const collider of group.userData.colliders){const i=worldColliders.indexOf(collider);if(i>=0)worldColliders.splice(i,1)}for(let i=worldLoot.length-1;i>=0;i--)if(worldLoot[i].owner===group)worldLoot.splice(i,1);group.traverse(o=>{if(o.geometry&&o.geometry!==leafGeo&&o.geometry!==grassGeo&&o.geometry!==tallGrassGeo&&o.geometry!==tileFernGeometry&&o.geometry!==resourceGeometry.wood&&o.geometry!==resourceGeometry.herb&&o.geometry!==resourceGeometry.mushroom&&o.geometry!==resourceGeometry.stone)o.geometry.dispose?.()});for(let i=worldTrees.length-1;i>=0;i--)if(worldTrees[i].owner===group)worldTrees.splice(i,1);for(let i=worldHouses.length-1;i>=0;i--)if(worldHouses[i].owner===group)worldHouses.splice(i,1);for(let i=worldRivers.length-1;i>=0;i--)if(worldRivers[i].owner===group)worldRivers.splice(i,1);worldTiles.delete(key)}}
+ for(const [key,group] of worldTiles){const [x,z]=key.split(',').map(Number);if(Math.abs(x-cx)>TILE_RADIUS+1||Math.abs(z-cz)>TILE_RADIUS+1){scene.remove(group);for(const collider of group.userData.colliders){const i=worldColliders.indexOf(collider);if(i>=0)worldColliders.splice(i,1)}for(let i=worldLoot.length-1;i>=0;i--)if(worldLoot[i].owner===group)worldLoot.splice(i,1);group.traverse(o=>{if(o.geometry&&o.geometry!==leafGeo&&o.geometry!==grassGeo&&o.geometry!==tallGrassGeo&&o.geometry!==tileFernGeometry&&o.geometry!==resourceGeometry.wood&&o.geometry!==resourceGeometry.herb&&o.geometry!==resourceGeometry.mushroom&&o.geometry!==resourceGeometry.stone)o.geometry.dispose?.()});for(let i=worldTrees.length-1;i>=0;i--)if(worldTrees[i].owner===group)worldTrees.splice(i,1);for(let i=worldHouses.length-1;i>=0;i--)if(worldHouses[i].owner===group)worldHouses.splice(i,1);for(let i=worldRivers.length-1;i>=0;i--)if(worldRivers[i].owner===group)worldRivers.splice(i,1);housePlanCache.delete(key);worldTiles.delete(key)}}
 }
 let collectedWood=0,collectedHerbs=0,collectedMushrooms=0,collectedStone=0,collectedBerries=0,hasAxe=false,axeSwingTimer=0;const shelters=[];
 function updateResourceHud(){const el=document.getElementById('resources');if(el)el.textContent='ДЕРЕВО: '+collectedWood+' · КАМЕНЬ: '+collectedStone+' · ТРАВЫ: '+collectedHerbs+' · ГРИБЫ: '+collectedMushrooms+' · ЯГОДЫ: '+collectedBerries+' · '+(hasAxe?'ТОПОР ЕСТЬ':'БЕЗ ТОПОРА')}
