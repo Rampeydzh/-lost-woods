@@ -46,6 +46,22 @@ if (check.status !== 0) {
 }
 
 
+const collisionModule = readFileSync(new URL('../src/world-collision.js', import.meta.url), 'utf8');
+for (const marker of ['export function circleOverlapsAabb', 'export function resolveCircleOverlaps', 'export function moveCircleAgainstAabbs']) {
+  if (!collisionModule.includes(marker)) {
+    console.error(`Collision module is missing required API: ${marker}`);
+    process.exit(1);
+  }
+}
+const collisionSyntax = spawnSync(process.execPath, ['--check', '--input-type=module'], {
+  input: collisionModule,
+  encoding: 'utf8',
+});
+if (collisionSyntax.status !== 0) {
+  process.stderr.write(collisionSyntax.stderr || 'Collision module syntax check failed.\\n');
+  process.exit(collisionSyntax.status ?? 1);
+}
+
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map((match) => match[1]);
 const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
 if (duplicates.length) {
