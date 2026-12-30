@@ -18,7 +18,7 @@ const requiredMarkers = [
   'function loadGame()',
   'activeOperationId=\'night-shift\';operationComplete=false;',
   'const doorTexture=new THREE.CanvasTexture(doorCanvas);',
-  'map:plan.style===1?stoneWallTexture:(plan.style===2?metalWallTexture:plankTexture)',
+  'wallTexture=plan.style===1?stoneWallTexture:(plan.style===2?metalWallTexture:plankTexture)',
   'const doorLeaf=new THREE.Mesh(new THREE.BoxGeometry(1.82,2.88,.12),doorMaterial);',
   "function updateDossier(dt,t){if(activeOperationId!=='potato-dossier'||missionStage!==2||!dossierFox.visible)return;",
   'potatoBag.visible=active;missionTracks.forEach(q=>{q.found=false;q.mesh.visible=active&&missionStage===1});',
