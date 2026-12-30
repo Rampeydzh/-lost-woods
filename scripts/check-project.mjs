@@ -28,6 +28,8 @@ const requiredMarkers = [
   'const inCabin=Math.abs(player.x-2)<2.15',
   'const nearCabinDoor=Math.abs(player.x-2)<2.2',
   'function applyQuality(level)',
+  'let mouseSensitivity=1;',
+  'requestFullscreen?.()',
   'const qualitySelect=document.getElementById(\'qualitySelect\')',
   'const insideCabin=Math.abs(player.x-2)<2.15',
   'const interiorLamp=new THREE.PointLight',
@@ -93,7 +95,7 @@ for (const id of requiredControls) {
 }
 
 
-const requiredMenuIds = ['menuTitle', 'menuDescription', 'settingsBtn', 'settingsPanel', 'qualitySelect', 'settingsBack', 'mainMenuBtn'];
+const requiredMenuIds = ['menuTitle', 'menuDescription', 'settingsBtn', 'settingsPanel', 'qualitySelect', 'mouseSensitivity', 'fullscreenBtn', 'settingsBack', 'mainMenuBtn'];
 for (const id of requiredMenuIds) {
   if (!ids.includes(id)) {
     console.error(`Missing menu element: #${id}`);
