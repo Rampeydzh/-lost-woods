@@ -194,9 +194,12 @@ for(let i=0;i<95;i++){
 }
 for(let i=0;i<64;i++){
   const x=(Math.random()-.5)*88,z=(Math.random()-.5)*96;
+  if(Math.abs(x-2)<5&&z>-51&&z<-41)continue;
+  const stumpScale=.7+Math.random()*.7;
+  worldColliders.push({minX:x-.42*stumpScale,maxX:x+.42*stumpScale,minZ:z-.42*stumpScale,maxZ:z+.42*stumpScale});
   detailDummy.position.set(x,.28,z);
   detailDummy.rotation.set(0,Math.random()*Math.PI,0);
-  detailDummy.scale.set(.7+Math.random()*.7,.6+Math.random()*.6,.7+Math.random()*.7);
+  detailDummy.scale.set(stumpScale,.6+Math.random()*.6,stumpScale);
   detailDummy.updateMatrix();
   stumpInstances.push({x,z,matrix:detailDummy.matrix.clone()});
 }
