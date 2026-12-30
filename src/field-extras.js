@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export const FIELD_SECRETS = [
+const BASE_FIELD_SECRETS = [
   ['Резиновая утка','Она прошла через больше испытаний, чем твой GPS.','УТКА'],
   ['Кружка смотрителя','На донышке написано: «Не трогать. Это моя кружка».','КРУЖКА'],
   ['Кассета тишины','На записи слышно ровно ничего. Очень редкий альбом.','КАССЕТА'],
@@ -70,6 +70,29 @@ export const FIELD_SECRETS = [
   ['Последний секрет','67 из 67. Даже лесу не верится.','67']
 ].map((entry, index) => ({ id: 'field-secret-' + String(index + 1).padStart(2, '0'), index, title: entry[0], description: entry[1], mark: entry[2] }));
 
+const ADJECTIVES = ['Скомканный','Латунный','Пластиковый','Потерянный','Секретный','Миниатюрный','Забытый','Сломанный','Старинный','Карманный','Полевой','Странный','Ночной'];
+const OBJECT_NOUNS = ['свисток','бинокль','термометр','жетон','ключ','фонарик','компас','контейнер','брелок','радиоприёмник','телескоп'];
+const EXTRA_JOKES = [
+  'Кто-то очень старался не потерять эту вещь. Получилось не очень.',
+  'На корпусе есть царапина в форме вопросительного знака.',
+  'Внутри ничего подозрительного. Пока что.',
+  'Вещь выглядит важной. Инструкция к ней, разумеется, отсутствует.',
+  'Смотритель записал её в журнал, но забыл зачем.',
+  'Белка осмотрела находку и отказалась давать комментарии.',
+  'Найдено в месте, где логичнее всего было бы потерять что-то другое.',
+  'Похоже на часть большого механизма. Остальные детали гуляют отдельно.',
+  'Надпись стёрлась, но чувство собственного достоинства осталось.',
+  'Очень редкий экземпляр. Таких в лесу всего несколько. Наверное.'
+];
+const EXTRA_FIELD_SECRETS = [];
+for (let i = 0; i < 133; i++) {
+  const title = ADJECTIVES[Math.floor(i / OBJECT_NOUNS.length)] + ' ' + OBJECT_NOUNS[i % OBJECT_NOUNS.length];
+  const joke = EXTRA_JOKES[i % EXTRA_JOKES.length];
+  EXTRA_FIELD_SECRETS.push([title, joke + ' Каталожный номер: ' + String(i + 68).padStart(3, '0') + '.', title.slice(0, 16).toUpperCase()]);
+}
+export const FIELD_SECRETS = [...BASE_FIELD_SECRETS, ...EXTRA_FIELD_SECRETS]
+  .map((entry, index) => ({ id: 'field-secret-' + String(index + 1).padStart(3, '0'), index, title: entry[0], description: entry[1], mark: entry[2] }));
+
 const rewardDeck = [
   { kind: 'wood', amount: 1, label: '+1 ДЕРЕВО' },
   { kind: 'herbs', amount: 1, label: '+1 ТРАВА' },
@@ -91,123 +114,174 @@ const seededRandom = seed => {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 };
-
 function regionHint(x, z) {
   const vertical = z < -65 ? 'СЕВЕР' : z > 65 ? 'ЮГ' : 'ЦЕНТР';
   const horizontal = x < -65 ? 'ЗАПАД' : x > 65 ? 'ВОСТОК' : '';
   return [vertical, horizontal].filter(Boolean).join(' · ');
 }
-
-export function createFieldSecrets(scene, terrainHeight, riverCenterZ) {
-  const random = seededRandom(670067);
-  const used = [];
-  const points = [];
-  for (let i = 0; i < FIELD_SECRETS.length; i++) {
-    let x = 0, z = 0, attempts = 0;
-    do {
-      x = (random() - .5) * 360;
-      z = (random() - .5) * 360;
-      attempts++;
-    } while (attempts < 600 && (
-      Math.hypot(x, z) < 17 ||
-      Math.hypot(x, z + 31) < 13 ||
-      Math.abs(z - riverCenterZ(x)) < 15 ||
-      used.some(p => Math.hypot(p.x - x, p.z - z) < 10)
-    ));
-    used.push({ x, z });
-    const y = terrainHeight(x, z);
-    const reward = rewardDeck[i % rewardDeck.length];
-    points.push({
-      ...FIELD_SECRETS[i],
-      x, y: y + .85, z,
-      found: false,
-      hint: regionHint(x, z),
-      reward: { ...reward },
-      mesh: null,
-      instanceId: -1,
-    });
+function mergeModelParts(parts) {
+  const positions = [], normals = [], indices = [];
+  let vertexOffset = 0;
+  for (const part of parts) {
+    const geometry = part.geometry.clone();
+    const transform = new THREE.Object3D();
+    transform.position.set(...(part.position || [0, 0, 0]));
+    transform.rotation.set(...(part.rotation || [0, 0, 0]));
+    transform.scale.set(...(part.scale || [1, 1, 1]));
+    transform.updateMatrix();
+    geometry.applyMatrix4(transform.matrix);
+    if (!geometry.attributes.normal) geometry.computeVertexNormals();
+    const p = geometry.attributes.position.array, n = geometry.attributes.normal.array;
+    for (let i = 0; i < p.length; i++) positions.push(p[i]);
+    for (let i = 0; i < n.length; i++) normals.push(n[i]);
+    const idx = geometry.index ? geometry.index.array : null;
+    if (idx) for (let i = 0; i < idx.length; i++) indices.push(idx[i] + vertexOffset);
+    else for (let i = 0; i < geometry.attributes.position.count; i++) indices.push(vertexOffset + i);
+    vertexOffset += geometry.attributes.position.count;
+    geometry.dispose();
   }
-
-  const buckets = new Map();
-  for (const point of points) {
-    const cx = Math.floor(point.x / 72), cz = Math.floor(point.z / 72);
-    const key = cx + ':' + cz;
-    if (!buckets.has(key)) buckets.set(key, []);
-    buckets.get(key).push(point);
+  const result = new THREE.BufferGeometry();
+  result.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  result.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  result.setIndex(indices);
+  result.computeBoundingSphere();
+  return result;
+}
+function makeLathe(profileFn) {
+  const profile = [];
+  for (let i = 0; i <= 50; i++) {
+    const p = profileFn(i / 50);
+    profile.push(new THREE.Vector2(p[0], p[1]));
   }
-
-  const crystalGeometry = new THREE.OctahedronGeometry(.34, 0);
-  const crystalMaterial = new THREE.MeshStandardMaterial({
-    color: 0xffffff, roughness: .22, metalness: .42,
-    emissive: 0x123b70, emissiveIntensity: 1.25,
-    vertexColors: false,
-  });
-  const ringGeometry = new THREE.TorusGeometry(.34, .024, 5, 14);
-  const ringMaterial = new THREE.MeshBasicMaterial({ color: 0x78eaff, transparent: true, opacity: .85 });
-  const chunks = [];
-  for (const [key, items] of buckets) {
-    const crystals = new THREE.InstancedMesh(crystalGeometry, crystalMaterial, items.length);
-    const rings = new THREE.InstancedMesh(ringGeometry, ringMaterial, items.length);
-    crystals.name = 'field-secret-crystals-' + key;
-    rings.name = 'field-secret-rings-' + key;
-    crystals.castShadow = false; crystals.receiveShadow = false;
-    rings.castShadow = false; rings.receiveShadow = false;
-    const matrix = new THREE.Matrix4(), position = new THREE.Vector3(), scale = new THREE.Vector3(1, 1, 1);
-    const quaternion = new THREE.Quaternion();
-    for (let i = 0; i < items.length; i++) {
-      const point = items[i];
-      position.set(point.x, point.y + .08, point.z);
-      quaternion.setFromEuler(new THREE.Euler(.1, random() * Math.PI * 2, .12));
-      matrix.compose(position, quaternion, scale);
-      crystals.setMatrixAt(i, matrix);
-      point.crystalMatrix = matrix.clone();
-      position.y = point.y - .64;
-      quaternion.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
-      matrix.compose(position, quaternion, scale);
-      rings.setMatrixAt(i, matrix);
-      point.ringMatrix = matrix.clone();
-      const hue = (i * .137 + point.index * .071) % 1;
-      const color = new THREE.Color().setHSL(hue, .88, .64);
-      crystals.setColorAt(i, color);
-      point.mesh = crystals;
-      point.ringMesh = rings;
-      point.instanceId = i;
+  return new THREE.LatheGeometry(profile, 100);
+}
+function createDetailedModelGeometry(type) {
+  const parts = [];
+  const add = (geometry, position = [0,0,0], rotation = [0,0,0], scale = [1,1,1]) => parts.push({ geometry, position, rotation, scale });
+  const sphere = (r, w=24, h=16) => new THREE.SphereGeometry(r,w,h);
+  const cylinder = (a,b,h,r=24,s=1) => new THREE.CylinderGeometry(a,b,h,r,s);
+  const torus = (r,t,rad=24,tub=64) => new THREE.TorusGeometry(r,t,rad,tub);
+  const box = (x,y,z,s=1) => new THREE.BoxGeometry(x,y,z,s,s,s);
+  switch(type) {
+    case 0: {
+      const body=sphere(.42,101,51); body.scale(.95,.72,1.18); add(body);
+      add(sphere(.22,40,28),[0,.24,-.31]);
+      add(new THREE.ConeGeometry(.105,.19,32),[0,.19,-.53],[Math.PI/2,0,0]);
+      for(const side of [-1,1]) add(sphere(.027,16,12),[side*.115,.29,-.48]);
+      add(sphere(.16,24,16),[0,-.03,.37],[0,0,0],[1.25,.38,.5]); break;
     }
-    crystals.instanceMatrix.needsUpdate = true;
-    rings.instanceMatrix.needsUpdate = true;
-    crystals.computeBoundingSphere(); rings.computeBoundingSphere();
-    scene.add(crystals, rings);
-    chunks.push({ crystals, rings, x: items.reduce((n,p)=>n+p.x,0)/items.length, z:items.reduce((n,p)=>n+p.z,0)/items.length });
-  }
-
-  function hide(point) {
-    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
-    point.mesh.setMatrixAt(point.instanceId, zero);
-    point.ringMesh.setMatrixAt(point.instanceId, zero);
-    point.mesh.instanceMatrix.needsUpdate = true;
-    point.ringMesh.instanceMatrix.needsUpdate = true;
-    point.found = true;
-  }
-  function show(point) {
-    point.mesh.setMatrixAt(point.instanceId, point.crystalMatrix);
-    point.ringMesh.setMatrixAt(point.instanceId, point.ringMatrix);
-    point.mesh.instanceMatrix.needsUpdate = true;
-    point.ringMesh.instanceMatrix.needsUpdate = true;
-    point.found = false;
-  }
-  return {
-    points, chunks,
-    restore(foundIds = []) {
-      const ids = new Set(Array.isArray(foundIds) ? foundIds : []);
-      for (const point of points) {
-        show(point);
-        if (ids.has(point.id)) hide(point);
+    case 1: {
+      add(makeLathe(t=>[t<.08?.23:t>.92?.29:.20+.095*Math.sin(Math.PI*t),-.34+t*.68]));
+      add(torus(.235,.035,32,72),[.22,.02,0],[0,Math.PI/2,0]);
+      add(torus(.255,.018,16,72),[0,.32,0]); add(torus(.22,.017,16,72),[0,-.30,0]); break;
+    }
+    case 2: {
+      add(box(.64,.43,.16,29));
+      for(const side of [-1,1]) {
+        add(cylinder(.092,.092,.035,48,10),[side*.17,.02,.105],[Math.PI/2,0,0]);
+        add(torus(.068,.012,12,48),[side*.17,.02,.129]);
+        for(let b=0;b<4;b++){const a=b*Math.PI/2;add(sphere(.014,10,8),[side*.29+Math.cos(a)*.025,-.17+Math.sin(a)*.025,.09]);}
       }
-    },
-    collect(point) {
-      if (!point || point.found) return false;
-      hide(point);
-      return true;
-    },
+      add(box(.30,.09,.018,8),[0,-.11,.10]); break;
+    }
+    case 3: {
+      add(box(.52,.39,.15,29),[0,0,0],[.12,0,0]);
+      add(box(.34,.235,.012,12),[0,.045,.083]);
+      for(let i=-1;i<=1;i++) add(sphere(.025,16,12),[i*.095,-.145,.09]);
+      add(cylinder(.025,.025,.18,18,4),[.17,.29,0]);
+      add(torus(.055,.012,10,32),[.17,.37,0],[Math.PI/2,0,0]); break;
+    }
+    case 4: {
+      add(torus(.29,.09,50,100),[0,-.05,0]);
+      for(let i=0;i<9;i++){const a=i/9*Math.PI*2;add(new THREE.ConeGeometry(.075,.26,20,8),[Math.cos(a)*.28,.17,Math.sin(a)*.28]);add(sphere(.032,16,10),[Math.cos(a)*.28,.29,Math.sin(a)*.28]);}
+      break;
+    }
+    case 5: {
+      const body=sphere(.40,101,51),p=body.attributes.position;
+      for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),w=1+.085*Math.sin(y*39+Math.atan2(z,x)*11);p.setXYZ(i,x*w*.76,y*1.26,z*w*.76);}
+      body.computeVertexNormals();add(body);
+      const scaleGeo=new THREE.DodecahedronGeometry(.055,1);
+      for(let i=0;i<48;i++){const y=-.31+(i%8)*.087,a=i*2.399,r=.25*Math.sqrt(Math.max(.05,1-y*y*1.8));add(scaleGeo,[Math.cos(a)*r,y,Math.sin(a)*r],[0,a,.22],[1,1.15,.58]);}
+      break;
+    }
+    case 6: {
+      add(makeLathe(t=>[.045+.20*Math.pow(Math.sin(Math.PI*t),.55),-.34+t*.68+(t>.55?(t-.55)*.20:0)]),[0,0,0],[0,0,-.18]);
+      add(torus(.17,.035,24,64),[0,.29,0],[0,0,-.18]);add(sphere(.045,16,12),[.12,-.19,.04]);break;
+    }
+    case 7: {
+      add(cylinder(.32,.32,.075,100,50));
+      add(torus(.29,.027,24,100),[0,0,.055]);
+      add(new THREE.OctahedronGeometry(.13,3),[0,0,.075],[0,.2,0]);
+      for(let i=0;i<12;i++){const a=i/12*Math.PI*2;add(sphere(.018,12,8),[Math.cos(a)*.235,Math.sin(a)*.235,.08]);}
+      break;
+    }
+    case 8: {
+      add(cylinder(.205,.25,.72,100,50),[0,0,0],[Math.PI/2,0,0]);
+      add(torus(.24,.035,22,80),[0,0,-.33],[Math.PI/2,0,0]);
+      add(torus(.21,.025,18,80),[0,0,.12],[Math.PI/2,0,0]);
+      add(sphere(.19,48,32),[0,0,-.39],[0,0,0],[1,1,.28]);
+      add(box(.10,.06,.15,8),[0,.20,.06]);break;
+    }
+    default: {
+      add(sphere(.40,101,51),[0,.16,0],[0,0,0],[1.15,.72,1]);
+      add(makeLathe(t=>[.045+.11*Math.sin(Math.PI*t),-.35+t*.48]),[0,-.10,0]);
+      add(torus(.12,.018,16,64),[0,-.08,0]);
+      for(let i=0;i<7;i++){const a=i/7*Math.PI*2;add(sphere(.027,12,10),[Math.cos(a)*.25,.26,Math.sin(a)*.25]);}
+      break;
+    }
+  }
+  return mergeModelParts(parts);
+}
+const MODEL_COUNT=10;
+const modelGeometries=Array.from({length:MODEL_COUNT},(_,i)=>createDetailedModelGeometry(i));
+const modelMaterials=Array.from({length:MODEL_COUNT},()=>new THREE.MeshStandardMaterial({color:0xffffff,roughness:.34,metalness:.42,emissive:0x163449,emissiveIntensity:.34}));
+export function getModelTriangleCounts(){return modelGeometries.map(g=>g.index?g.index.count/3:g.attributes.position.count/3);}
+
+export function createFieldSecrets(scene,terrainHeight,riverCenterZ) {
+  const random=seededRandom(200670),used=[],points=[];
+  for(let i=0;i<FIELD_SECRETS.length;i++){
+    let x=0,z=0,attempts=0;
+    do{x=(random()-.5)*360;z=(random()-.5)*360;attempts++;}
+    while(attempts<900&&(Math.hypot(x,z)<17||Math.hypot(x,z+31)<13||Math.abs(z-riverCenterZ(x))<15||used.some(p=>Math.hypot(p.x-x,p.z-z)<8.5)));
+    used.push({x,z});
+    points.push({...FIELD_SECRETS[i],x,y:terrainHeight(x,z)+.72,z,found:false,hint:regionHint(x,z),reward:{...rewardDeck[i%rewardDeck.length]},visualType:i%MODEL_COUNT,mesh:null,instanceId:-1,matrix:null});
+  }
+  const sectors=new Map();
+  for(const point of points){
+    const cx=Math.floor(point.x/72),cz=Math.floor(point.z/72),key=cx+':'+cz;
+    if(!sectors.has(key))sectors.set(key,{cx,cz,byType:new Map()});
+    const sector=sectors.get(key);
+    if(!sector.byType.has(point.visualType))sector.byType.set(point.visualType,[]);
+    sector.byType.get(point.visualType).push(point);
+  }
+  const chunks=[];
+  for(const sector of sectors.values()){
+    const meshes=[];
+    for(const [type,items] of sector.byType){
+      const mesh=new THREE.InstancedMesh(modelGeometries[type],modelMaterials[type],items.length);
+      mesh.name='field-detail-sector-'+sector.cx+'-'+sector.cz+'-model-'+type;
+      mesh.castShadow=false;mesh.receiveShadow=false;mesh.frustumCulled=true;
+      const position=new THREE.Vector3(),quaternion=new THREE.Quaternion(),scale=new THREE.Vector3(),matrix=new THREE.Matrix4(),tint=new THREE.Color();
+      for(let i=0;i<items.length;i++){
+        const point=items[i];
+        position.set(point.x,point.y,point.z);
+        quaternion.setFromEuler(new THREE.Euler((random()-.5)*.22,random()*Math.PI*2,(random()-.5)*.22));
+        const size=.72+random()*.38;scale.set(size,size,size);matrix.compose(position,quaternion,scale);
+        mesh.setMatrixAt(i,matrix);point.matrix=matrix.clone();
+        tint.setHSL((point.index*.173+.06)%1,.62+random()*.24,.48+random()*.12);
+        mesh.setColorAt(i,tint);point.mesh=mesh;point.instanceId=i;
+      }
+      mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+      mesh.computeBoundingSphere();scene.add(mesh);meshes.push(mesh);
+    }
+    chunks.push({meshes,x:(sector.cx+.5)*72,z:(sector.cz+.5)*72,radius:58});
+  }
+  const zero=new THREE.Matrix4().makeScale(0,0,0);
+  function hide(point){point.mesh.setMatrixAt(point.instanceId,zero);point.mesh.instanceMatrix.needsUpdate=true;point.found=true;}
+  function show(point){point.mesh.setMatrixAt(point.instanceId,point.matrix);point.mesh.instanceMatrix.needsUpdate=true;point.found=false;}
+  return {
+    points,chunks,
+    restore(foundIds=[]){const ids=new Set(Array.isArray(foundIds)?foundIds:[]);for(const point of points){show(point);if(ids.has(point.id))hide(point);}},
+    collect(point){if(!point||point.found)return false;hide(point);return true;},
   };
 }
