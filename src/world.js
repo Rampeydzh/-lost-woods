@@ -252,12 +252,17 @@ function createCabin(scene, interactables) {
   const glass = new THREE.MeshPhysicalMaterial({ color: 0x78958e, roughness: .18, metalness: .1, transparent: true, opacity: .65, emissive: 0x344a35, emissiveIntensity: .35 });
   const add = (geo, mat, pos, rot = [0, 0, 0]) => mesh(group, geo, mat, pos, [1, 1, 1], rot);
   add(new THREE.BoxGeometry(8, .55, 6.2), stone, [0, .25, 0]);
-  add(new THREE.BoxGeometry(7.7, 3.1, 5.9), wood, [0, 2.05, 0]);
+  // Four separate wall panels leave a real open doorway into the cabin.
+  add(new THREE.BoxGeometry(2.85, 3.1, .3), wood, [-2.45, 2.05, 2.92]);
+  add(new THREE.BoxGeometry(2.85, 3.1, .3), wood, [2.45, 2.05, 2.92]);
+  add(new THREE.BoxGeometry(1.65, .55, .3), wood, [0, 3.32, 2.92]);
+  add(new THREE.BoxGeometry(7.7, 3.1, .3), wood, [0, 2.05, -2.92]);
+  add(new THREE.BoxGeometry(.3, 3.1, 5.9), wood, [-3.85, 2.05, 0]);
+  add(new THREE.BoxGeometry(.3, 3.1, 5.9), wood, [3.85, 2.05, 0]);
   add(new THREE.BoxGeometry(8.4, .28, 6.5), darkWood, [0, .72, 0]);
   add(new THREE.BoxGeometry(8.3, .22, 6.6), roofMat, [0, 3.75, 0]);
   const slopeA = add(new THREE.BoxGeometry(4.7, .28, 6.8), roofMat, [-2.0, 4.02, 0], [0, 0, -.45]);
   const slopeB = add(new THREE.BoxGeometry(4.7, .28, 6.8), roofMat, [2.0, 4.02, 0], [0, 0, .45]);
-  add(new THREE.BoxGeometry(1.65, 2.35, .12), darkWood, [0, 1.8, 2.99]);
   add(new THREE.BoxGeometry(1.28, 2.05, .08), wood, [0, 1.75, 3.07]);
   for (const side of [-1, 1]) {
     add(new THREE.BoxGeometry(.12, 1.1, .1), darkWood, [side * 2.4, 2.4, 3.03]);
@@ -359,7 +364,7 @@ function createCrate(scene, id, x, z) {
   return { id: 'crate-' + id, type: 'crate', position: new THREE.Vector3(x, y, z), mesh: group, searched: false, label: 'ОБЫСКАТЬ ЯЩИК' };
 }
 
-export function createCampfire(scene, x, z) {
+export function createCampfire(scene, x, z, fuel = 260) {
   const group = new THREE.Group(), y = terrainHeight(x, z);
   const logMat = new THREE.MeshStandardMaterial({ color: 0x483124, roughness: 1 });
   const stoneMat = new THREE.MeshStandardMaterial({ color: 0x66685d, roughness: 1 });
@@ -376,7 +381,8 @@ export function createCampfire(scene, x, z) {
   const flame = new THREE.Mesh(new THREE.ConeGeometry(.24, .92, 8), flameMat); flame.position.y = .62; group.add(flame);
   const light = new THREE.PointLight(0xffa45a, 4.2, 14); light.position.y = 1.45; group.add(light);
   group.position.set(x, y, z); scene.add(group);
-  return { group, position: new THREE.Vector3(x, y, z), flame, light, fuel: 260, id: 'campfire-' + Math.round(x) + '-' + Math.round(z), type: 'campfire' };
+  if (fuel <= 0) { flame.visible = false; light.intensity = 0; }
+  return { group, position: new THREE.Vector3(x, y, z), flame, light, fuel: Math.max(0, Math.min(360, fuel)), id: 'campfire-' + Math.round(x) + '-' + Math.round(z), type: 'campfire' };
 }
 
 export function createTent(scene, x, z) {
