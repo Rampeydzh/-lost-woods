@@ -86,7 +86,7 @@ const EXTRA_JOKES = [
 ];
 const EXTRA_FIELD_SECRETS = [];
 for (let i = 0; i < 133; i++) {
-  const title = ADJECTIVES[Math.floor(i / OBJECT_NOUNS.length)] + ' ' + OBJECT_NOUNS[i % OBJECT_NOUNS.length];
+  const title = ADJECTIVES[Math.floor(i / OBJECT_NOUNS.length)] + ' ' + OBJECT_NOUNS[i % OBJECT_NOUNS.length] + ' №' + String(i + 68).padStart(3, '0');
   const joke = EXTRA_JOKES[i % EXTRA_JOKES.length];
   EXTRA_FIELD_SECRETS.push([title, joke + ' Каталожный номер: ' + String(i + 68).padStart(3, '0') + '.', title.slice(0, 16).toUpperCase()]);
 }
