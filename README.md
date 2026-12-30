@@ -27,9 +27,9 @@ The project is configured for relative asset paths and GitHub Pages deployment t
 - **Shift** — run
 - **F** — toggle flashlight
 - **E** — interact with signal posts
-- **Esc** — release pointer / return to the menu
+- **Esc** — pause / resume the session
 
-Touch devices include a virtual movement stick and action buttons.
+Touch devices include a virtual movement stick, swipe look and action buttons. Progress is saved locally in the browser.
 
 ## Current playable slice
 
@@ -37,7 +37,8 @@ Touch devices include a virtual movement stick and action buttons.
 - Procedural forest with tree geometry, layered bushes, ground cover and a winding trail.
 - Instanced grass with a custom vertex shader for wind sway and proximity bending around the player.
 - Procedural fern-like bushes that sway and react when the player approaches.
-- Fog, moonlight, flashlight spotlight and shadow mapping.
+- Fog, moonlight, flashlight spotlight, shadow mapping and a changing rain cycle.
+- Local save data for player position, flashlight charge and activated signal posts; Escape pauses and resumes the session.
 - Ranger cabin, three signal posts and a simple exploration objective.
 - Deer encounter with randomized appearances and flee behaviour.
 - Basic desktop and touch controls.
