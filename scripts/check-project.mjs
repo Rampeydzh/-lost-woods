@@ -53,7 +53,7 @@ for (const marker of [
   'playerRig.modelParts.arms[1].shoulder.clone(true)',
   'firstPersonArms.add(firstPersonLeftArm, firstPersonRightArm)',
   'camera.add(firstPersonArms)',
-  'playerRig.root.visible = false;',
+  'playerRig.root.visible=false;',
   'function unmountFirstPersonArms()',
   'firstPersonLeftArm.position.y = -.055 + armSway',
   'firstPersonRightArm.position.y = -.045 - armSway * .75',
@@ -93,7 +93,7 @@ for (const path of ['../src/main.js', '../src/world.js', '../src/cyberpunk-world
     process.exit(check.status ?? 1);
   }
 }
-console.log('Clean foundation checks passed: animated full-body character, physical flashlight, instanced forest, survival, save, map and journal.');
+console.log('NOVA-9 checks passed: first-person character, neon city, cyberpunk campaign, puzzles, save, map and journal.');
 
 const campaign = readFileSync(new URL('../src/cyberpunk-campaign.js', import.meta.url), 'utf8');
 if (!campaign.includes('export const CAMPAIGN_STEPS') || !campaign.includes("kind: 'choice'")) throw new Error('NOVA-9 long-form story campaign is missing');
