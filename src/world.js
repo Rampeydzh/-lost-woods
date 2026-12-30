@@ -126,7 +126,19 @@ transformed.z += windB * .025 * max(position.y + .4, 0.0);
   };
 }
 
-function splitInstancedIntoChunks(scene, source, chunkSize = 48) {
+function buildSpatialBuckets(items, cellSize = 32) {
+  const buckets = new Map();
+  for (const item of items) {
+    const x = Math.floor(item.x / cellSize), z = Math.floor(item.z / cellSize);
+    const key = x + ':' + z;
+    let bucket = buckets.get(key);
+    if (!bucket) buckets.set(key, bucket = []);
+    bucket.push(item);
+  }
+  return { cellSize, buckets };
+}
+
+function splitInstancedIntoChunks(scene, source, chunkSize = 72) {
   if (!source || !source.count) return [];
   const buckets = new Map();
   const matrix = new THREE.Matrix4();
@@ -244,13 +256,13 @@ function createTrees(scene) {
     instanced.castShadow = instanced === trunks; instanced.receiveShadow = true;
     instanced.computeBoundingSphere(); scene.add(instanced);
   }
-  branches.count = branchCount; branches.instanceMatrix.needsUpdate = true; branches.castShadow = true; branches.receiveShadow = true; branches.computeBoundingSphere(); scene.add(branches);
-  roots.count = rootCount; roots.instanceMatrix.needsUpdate = true; roots.castShadow = true; roots.receiveShadow = true; roots.computeBoundingSphere(); scene.add(roots);
+  branches.count = branchCount; branches.instanceMatrix.needsUpdate = true; branches.castShadow = false; branches.receiveShadow = true; branches.computeBoundingSphere(); scene.add(branches);
+  roots.count = rootCount; roots.instanceMatrix.needsUpdate = true; roots.castShadow = false; roots.receiveShadow = true; roots.computeBoundingSphere(); scene.add(roots);
   const streamChunks = [];
   for (const instanced of [trunks, crownsA, crownsB, crownsC, branches, roots]) {
     streamChunks.push(...splitInstancedIntoChunks(scene, instanced));
   }
-  return { trees, leafMat, count, branches, roots, streamChunks };
+  return { trees, treeBuckets: buildSpatialBuckets(trees), leafMat, count, branches, roots, streamChunks };
 }
 
 function createGroundCover(scene) {
@@ -286,7 +298,7 @@ function createGroundCover(scene) {
     dummy.rotation.set(random() * .3, random() * Math.PI * 2, random() * .2);
     dummy.updateMatrix(); bushes.setMatrixAt(bushCount++, dummy.matrix);
   }
-  bushes.count = bushCount; bushes.instanceMatrix.needsUpdate = true; bushes.castShadow = true; bushes.receiveShadow = true; scene.add(bushes);
+  bushes.count = bushCount; bushes.instanceMatrix.needsUpdate = true; bushes.castShadow = false; bushes.receiveShadow = true; scene.add(bushes);
   const streamChunks = [
     ...splitInstancedIntoChunks(scene, grass),
     ...splitInstancedIntoChunks(scene, bushes),
@@ -309,9 +321,9 @@ function createRocks(scene) {
     tint.setHSL(.64 + random() * .08, .12 + random() * .14, .22 + random() * .13); rocks.setColorAt(count, tint);
     obstacles.push({ x, z, radius: Math.max(dummy.scale.x, dummy.scale.z) * .72 }); count++;
   }
-  rocks.count = count; rocks.instanceMatrix.needsUpdate = true; rocks.castShadow = true; rocks.receiveShadow = true; rocks.computeBoundingSphere(); scene.add(rocks);
+  rocks.count = count; rocks.instanceMatrix.needsUpdate = true; rocks.castShadow = false; rocks.receiveShadow = true; rocks.computeBoundingSphere(); scene.add(rocks);
   const streamChunks = splitInstancedIntoChunks(scene, rocks);
-  return { rocks, rockPositions: obstacles, streamChunks };
+  return { rocks, rockPositions: obstacles, rockBuckets: buildSpatialBuckets(obstacles), streamChunks };
 }
 
 function createRiver(scene) {
