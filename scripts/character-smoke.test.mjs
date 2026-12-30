@@ -25,10 +25,11 @@ test('operative uses full-height anatomical geometry with smooth custom meshes',
   assert.equal(model.parts.arms.length, 2, 'both articulated arms exist');
   assert.equal(model.parts.legs.length, 2, 'both articulated legs exist');
 
-  const neckBounds = new THREE.Box3().setFromObject(model.parts.neck);
-  const neckSize = new THREE.Vector3();
-  neckBounds.getSize(neckSize);
-  assert.ok(neckSize.y < .18, `neck remains short and integrated (${neckSize.y.toFixed(3)} m)`);
+  assert.equal('neck' in model.parts, false, 'separate neck geometry is removed');
+  const headBounds = new THREE.Box3().setFromObject(model.parts.head);
+  const torsoBounds = new THREE.Box3().setFromObject(model.parts.torso);
+  assert.ok(headBounds.min.y < torsoBounds.max.y, 'head is seated into the jacket collar without a neck gap');
+  assert.ok(model.parts.head.position.y >= 1.68 && model.parts.head.position.y <= 1.75, 'head stays aligned above the shoulders');
   assert.ok(model.parts.head.children.length >= 15, 'head contains facial features and hair, not a blank sphere');
   assert.ok(model.parts.backpack.children.length >= 5, 'backpack has separate shaped details');
 
