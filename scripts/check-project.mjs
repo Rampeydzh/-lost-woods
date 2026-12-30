@@ -25,7 +25,11 @@ const requiredMarkers = [
   "from './src/world-collision.js'",
   'const worldColliders=[{minX:-1,maxX:1.05,minZ:-43.9,maxZ:-43.5},{minX:2.95,maxX:5,minZ:-43.9,maxZ:-43.5}',
   'function showMenu(paused=false)',
+  'id="doorPrompt"',
+  'const inCabin=Math.abs(player.x-2)<2.15',
+  'const nearCabinDoor=Math.abs(player.x-2)<2.2',
   'function applyQuality(level)',
+  'const cabinWalls = [',
   'const qualitySelect=document.getElementById(\'qualitySelect\')',
   'const insideCabin=Math.abs(player.x-2)<2.15',
   'const interiorLamp=new THREE.PointLight',
@@ -121,5 +125,5 @@ if (source.includes('grass.frustumCulled=false') || source.includes('const grass
   process.exit(1);
 }
 
-console.log('Project checks passed: module syntax, DOM ids, menu/settings, cabin interior, controls, save restoration, collision integration, chunked rendering and animation loop.');
+console.log('Project checks passed: module syntax, DOM ids, menu/settings, cabin interior, controls, save restoration, cabin doorway tests, collision integration, chunked rendering and animation loop.');
 
