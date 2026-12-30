@@ -69,7 +69,7 @@ if (duplicates.length) {
   process.exit(1);
 }
 
-const requiredControls = ['intro', 'panel', 'start', 'mobileControls', 'stickBase', 'stick', 'runBtn', 'lightBtn', 'useBtn', 'pauseBtn', 'charge', 'objective', 'message'];
+const requiredControls = ['intro', 'panel', 'start', 'charge', 'objective', 'message'];
 for (const id of requiredControls) {
   if (!ids.includes(id)) {
     console.error(`Required game control or HUD element is missing: #${id}`);
@@ -79,17 +79,20 @@ for (const id of requiredControls) {
 
 const controlBindings = [
   ["document.getElementById('start').onclick", 'start button click handler'],
-  ["bindTouchButton('pauseBtn',pauseGame)", 'mobile pause button handler'],
-  ["bindTouchButton('useBtn',interact)", 'mobile interaction button handler'],
-  ["bindTouchButton('lightBtn'", 'mobile flashlight button handler'],
   ["document.addEventListener('keydown'", 'keyboard controls'],
   ["document.addEventListener('keyup'", 'keyboard release handler'],
+  ["document.addEventListener('pointerlockchange'", 'PC pointer-lock camera handler'],
 ];
 for (const [marker, label] of controlBindings) {
   if (!source.includes(marker)) {
     console.error(`Missing ${label}.`);
     process.exit(1);
   }
+}
+
+if (/mobileControls|stickBase|runBtn|lightBtn|useBtn|pauseBtn|isTouch|ontouchstart|navigator\\.maxTouchPoints/.test(html)) {
+  console.error('Legacy mobile UI or touch-specific rendering remains in the PC-only build.');
+  process.exit(1);
 }
 
 const loadCalls = [...source.matchAll(/\bloadGame\(\);/g)].length;
