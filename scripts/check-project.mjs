@@ -254,5 +254,19 @@ for (const [relative, markers] of [
   }
 }
 
+// Regression guard: forest model binding must be hoisted and initialized before any mission can use it.
+const forestModelDeclaration = source.indexOf('var forestCreatures = null;');
+const forestModelFactory = source.indexOf('function createMissionFox()');
+const forestModelInitialization = source.indexOf('forestCreatures=createForestAnimals(');
+if (forestModelDeclaration < 0 || forestModelFactory < 0 || forestModelInitialization < 0 ||
+    forestModelDeclaration > forestModelFactory || forestModelFactory > forestModelInitialization) {
+  console.error('Forest model binding must be var-hoisted before mission helpers and assigned before mission use.');
+  process.exit(1);
+}
+if (/\\b(?:let|const)\\s+creatures\\b/.test(source) || /\\bcreatures\\b/.test(source)) {
+  console.error('Legacy creature binding can reintroduce the startup temporal-dead-zone error.');
+  process.exit(1);
+}
+
 console.log('Project checks passed: module syntax, DOM ids, menu/settings, cabin interior, controls, save restoration, cabin doorway tests, collision integration, chunked rendering, first-person body, volumetric flashlight, PBR upgrades and animation loop.');
 
