@@ -7,6 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createForestWorld, terrainHeight, riverCenterZ, createCampfire, createTent } from './world.js';
 import { createWildlife } from './wildlife.js';
 import { loadPlayerCharacter } from './character.js';
+import { FIELD_SECRETS, createFieldSecrets } from './field-extras.js';
 import { createPlayerState, tickSurvival, movementVector, getDaylight, getClock, nextDawn, craftMedkit, useMedkit, addJournal, saveSnapshot, applyQuestBit, questProgress, distance2D, clamp } from './core.js';
 
 const $ = id => document.getElementById(id);
@@ -92,6 +93,9 @@ sky.frustumCulled = false; scene.add(sky);
 
 const world = createForestWorld(scene);
 for (const sector of world.streamChunks) sector.mesh.visible = false;
+const fieldSecrets = createFieldSecrets(scene, terrainHeight, riverCenterZ);
+for (const chunk of fieldSecrets.chunks) { chunk.crystals.visible = false; chunk.rings.visible = false; }
+const foundFieldSecrets = new Set();
 const wildlife = createWildlife(scene, terrainHeight);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -133,7 +137,7 @@ let playerY = 0, verticalVelocity = 0, grounded = true, sprintLocked = false, is
 let rainLevel = 0, elapsed = 0, saveTimer = 0, uiTimer = 0, mapTimer = 0, landmarkTimer = 0, streamTimer = 0;
 let qualityLevel = 'ultra', maxRenderRatio = 1.4, adaptivePixelRatio = 1.0, fpsFrames = 0, fpsSampleTimer = 0, measuredFPS = 60, adaptiveCooldown = 0;
 const streamFrustum = new THREE.Frustum(), streamProjection = new THREE.Matrix4(), streamSphere = new THREE.Sphere();
-let currentInteraction = null, inventoryOpen = false, journalOpen = false, mapOpen = false, settingsOpen = false;
+let currentInteraction = null, inventoryOpen = false, journalOpen = false, mapOpen = false, settingsOpen = false, fieldBookOpen = false;
 let audioContext = null, audioGain = null, windSource = null;
 const keys = Object.create(null);
 const campfires = [], tents = [], collectedIds = new Set(), searchedIds = new Set(), discoveredSet = new Set(state.discovered);
@@ -235,6 +239,7 @@ function saveGame() {
     snapshot.collected = [...collectedIds].slice(0, 200);
     snapshot.campfires = campfires.map(f => ({ x: f.position.x, z: f.position.z, fuel: f.fuel })).slice(0, 24);
     snapshot.tents = tents.map(t => ({ x: t.position.x, z: t.position.z })).slice(0, 24);
+    snapshot.fieldSecrets = [...foundFieldSecrets];
     localStorage.setItem('lost-world-clean-v1', JSON.stringify(snapshot));
     updateSaveLabel('СОХРАНЕНО');
   } catch (error) { console.warn('Unable to save expedition', error); updateSaveLabel('ОШИБКА СОХРАНЕНИЯ'); }
@@ -246,6 +251,9 @@ function loadGame() {
     const saved = JSON.parse(raw);
     if (!saved || saved.version !== 2) return false;
     state = createPlayerState(saved);
+    foundFieldSecrets.clear();
+    for (const id of saved.fieldSecrets || []) if (typeof id === 'string') foundFieldSecrets.add(id);
+    fieldSecrets.restore([...foundFieldSecrets]);
     for (const id of saved.searched || []) if (typeof id === 'string') searchedIds.add(id);
     for (const id of saved.collected || []) if (typeof id === 'string') collectedIds.add(id);
     for (const id of state.discovered) discoveredSet.add(id);
@@ -431,6 +439,11 @@ function nearestInteractable() {
     }
     if (closest) best = { type: 'wildlife', animal: closest, position: new THREE.Vector3(closest.x, terrainHeight(closest.x, closest.z), closest.z), label: 'НАБЛЮДАТЬ · ' + closest.label };
   }
+  for (const secret of fieldSecrets.points) {
+    if (secret.found) continue;
+    const d = Math.hypot(playerPosition.x - secret.x, playerPosition.z - secret.z);
+    if (d < bestD) { best = { type: 'field-secret', secret, position: new THREE.Vector3(secret.x, secret.y, secret.z), label: 'НАЙТИ · ' + secret.title }; bestD = d; }
+  }
   return best;
 }
 function restAtPlace(name) {
@@ -459,6 +472,22 @@ function interact() {
     journal(item.resource === 'herbs' ? 'Собраны лесные травы.' : 'Собраны лесные ягоды.', 'СБОР');
     say(item.resource === 'herbs' ? 'СОБРАНЫ ЛЕСНЫЕ ТРАВЫ' : 'СОБРАНЫ ЯГОДЫ');
     updateHUD(); saveGame();
+  } else if (item.type === 'field-secret') {
+    const secret = item.secret;
+    if (secret && fieldSecrets.collect(secret)) {
+      foundFieldSecrets.add(secret.id);
+      const reward = secret.reward;
+      if (reward.kind === 'wood') state.wood += reward.amount;
+      else if (reward.kind === 'herbs') state.herbs += reward.amount;
+      else if (reward.kind === 'berries') state.berries += reward.amount;
+      else if (reward.kind === 'battery') state.battery = clamp(state.battery + reward.amount, 0, 100);
+      else if (reward.kind === 'stamina') state.stamina = clamp(state.stamina + reward.amount, 0, 100);
+      else if (reward.kind === 'warmth') state.warmth = clamp(state.warmth + reward.amount, 0, 100);
+      else if (reward.kind === 'health') state.health = clamp(state.health + reward.amount, 0, 100);
+      journal('Секрет найден: ' + secret.title + '. ' + secret.description, '67 СЕКРЕТОВ');
+      say('НАХОДКА: ' + secret.mark + ' · ' + reward.label);
+      renderFieldBook(); updateHUD(); saveGame();
+    }
   } else if (item.type === 'cabin') {
     if (questProgress(state) >= 3) { journal('Экспедиция завершена. Связь со спасательной группой восстановлена.', 'ИТОГ'); say('ЭКСПЕДИЦИЯ ЗАВЕРШЕНА'); }
     else restAtPlace('СТОРОЖКА');
@@ -496,6 +525,16 @@ function renderInventory() {
 }
 function renderJournal() {
   $('journalEntries').innerHTML = state.journal.slice().reverse().map(entry => '<article class="journal-entry"><time>' + (entry.time || '') + ' · ' + entry.category + '</time><p>' + entry.text + '</p></article>').join('');
+}
+function renderFieldBook() {
+  const count = foundFieldSecrets.size;
+  $('fieldBookProgress').textContent = count + ' / ' + FIELD_SECRETS.length + ' НАЙДЕНО';
+  $('fieldBookBar').style.width = (count / FIELD_SECRETS.length * 100) + '%';
+  $('fieldBookList').innerHTML = FIELD_SECRETS.map((entry, index) => {
+    const found = foundFieldSecrets.has(entry.id);
+    const secret = fieldSecrets.points[index];
+    return '<article class="field-entry ' + (found ? 'found' : 'locked') + '"><div class="field-entry-number">' + String(index + 1).padStart(2, '0') + '</div><div class="field-entry-copy"><b>' + (found ? entry.title : 'НЕИЗВЕСТНАЯ НАХОДКА') + '</b><p>' + (found ? entry.description : 'Подсказка: ' + secret.hint + '. Ищи мерцающий кристалл.') + '</p></div><span>' + (found ? '✓ ' + secret.reward.label : 'ЗАКРЫТО') + '</span></article>';
+  }).join('');
 }
 function renderMap(canvasElement) {
   if (!canvasElement) return;
@@ -545,20 +584,23 @@ function updateHUD() {
   $('batteryText').textContent = (state.flashlightOn && state.battery > 0 ? 'АКТИВЕН' : 'ВЫКЛЮЧЕН') + ' · ' + Math.round(state.battery) + '%';
   $('woodValue').textContent = state.wood; $('herbValue').textContent = state.herbs;
   $('berryValue').textContent = state.berries; $('medkitValue').textContent = state.medkits;
+  $('secretCount').textContent = foundFieldSecrets.size + '/' + FIELD_SECRETS.length;
   updateMission();
 }
 function setPanel(which, show) {
-  const ids = { inventory: 'inventoryScreen', journal: 'journalScreen', map: 'mapScreen', settings: 'settingsScreen' };
+  const ids = { inventory: 'inventoryScreen', journal: 'journalScreen', map: 'mapScreen', settings: 'settingsScreen', fieldBook: 'fieldBookScreen' };
   const id = ids[which]; if (!id) return;
   $(id).classList.toggle('hidden', !show);
   if (which === 'inventory' && show) renderInventory();
   if (which === 'journal' && show) renderJournal();
   if (which === 'map' && show) renderMap($('largeMap'));
   if (which === 'settings' && show) $('qualitySelect').focus();
+  if (which === 'fieldBook' && show) renderFieldBook();
   if (which === 'inventory') inventoryOpen = show;
   if (which === 'journal') journalOpen = show;
   if (which === 'map') mapOpen = show;
   if (which === 'settings') settingsOpen = show;
+  if (which === 'fieldBook') fieldBookOpen = show;
 }
 function pauseGame() {
   if (!gameStarted) return;
@@ -786,10 +828,11 @@ function updateMinimap() {
 function beginExpedition(continueSave) {
   if (continueSave) {
     const loaded = loadGame();
-    if (!loaded) { state = createPlayerState(); say('СОХРАНЕНИЕ НЕ НАЙДЕНО · НАЧАТА НОВАЯ ЭКСПЕДИЦИЯ'); }
+    if (!loaded) { state = createPlayerState(); foundFieldSecrets.clear(); fieldSecrets.restore([]); say('СОХРАНЕНИЕ НЕ НАЙДЕНО · НАЧАТА НОВАЯ ЭКСПЕДИЦИЯ'); }
   } else {
     state = createPlayerState();
     collectedIds.clear(); searchedIds.clear(); discoveredSet.clear();
+    foundFieldSecrets.clear(); fieldSecrets.restore([]);
     for (const fire of campfires) scene.remove(fire.group);
     for (const tent of tents) scene.remove(tent.group);
     campfires.length = 0; tents.length = 0;
@@ -811,6 +854,7 @@ function beginExpedition(continueSave) {
   mountFirstPersonArms();
   gameStarted = true; paused = false;
   fireflyField.visible = true;
+  for (const chunk of fieldSecrets.chunks) { chunk.crystals.visible = true; chunk.rings.visible = true; }
   $('titleScreen').classList.add('hidden'); $('pauseScreen').classList.add('hidden'); $('hud').classList.remove('hidden');
   startAudio(); canvas.requestPointerLock?.(); updateHUD(); saveGame();
   if (!continueSave) say('ЭКСПЕДИЦИЯ НАЧАЛАСЬ · НАЙДИ ПЕРВЫЙ МАЯК');
@@ -820,6 +864,7 @@ function closeOverlay() {
   else if (journalOpen) setPanel('journal', false);
   else if (mapOpen) setPanel('map', false);
   else if (settingsOpen) setPanel('settings', false);
+  else if (fieldBookOpen) setPanel('fieldBook', false);
   else if (gameStarted && !paused) pauseGame();
   else if (paused) resumeGame();
 }
@@ -828,7 +873,7 @@ function frame(now) {
   const dt = Math.min(.04, Math.max(.001, (now - (frame.last || now)) / 1000)); frame.last = now;
   if (!playerRig) return;
   updateAdaptivePerformance(dt);
-  if (gameStarted && !paused && !inventoryOpen && !journalOpen && !mapOpen && !settingsOpen) {
+  if (gameStarted && !paused && !inventoryOpen && !journalOpen && !mapOpen && !settingsOpen && !fieldBookOpen) {
     updatePlayer(dt); updateWorld(dt); updateSurvival(dt);
     updateInteraction(); updateFlashlight(dt); playerRig.update(dt);
     saveTimer += dt; uiTimer += dt; mapTimer += dt; landmarkTimer += dt;
@@ -864,7 +909,9 @@ function bindUI() {
   $('resumeButton').addEventListener('click', resumeGame);
   $('inventoryButton').addEventListener('click', () => setPanel('inventory', true));
   $('journalButton').addEventListener('click', () => setPanel('journal', true));
-  $('returnMenuButton').addEventListener('click', () => { gameStarted = false; paused = false; fireflyField.visible = false; saveGame(); unmountFirstPersonArms(); playerRig.root.visible = true; scene.remove(playerRig.root); previewScene.add(playerRig.root); playerRig.root.position.set(0,0,0); $('pauseScreen').classList.add('hidden'); $('titleScreen').classList.remove('hidden'); $('hud').classList.add('hidden'); });
+  $('fieldBookButton').addEventListener('click', () => setPanel('fieldBook', true));
+  $('closeFieldBook').addEventListener('click', () => setPanel('fieldBook', false));
+  $('returnMenuButton').addEventListener('click', () => { gameStarted = false; paused = false; fireflyField.visible = false; for (const chunk of fieldSecrets.chunks) { chunk.crystals.visible = false; chunk.rings.visible = false; } saveGame(); unmountFirstPersonArms(); playerRig.root.visible = true; scene.remove(playerRig.root); previewScene.add(playerRig.root); playerRig.root.position.set(0,0,0); $('pauseScreen').classList.add('hidden'); $('titleScreen').classList.remove('hidden'); $('hud').classList.add('hidden'); });
   $('closeInventory').addEventListener('click', () => setPanel('inventory', false));
   $('closeJournal').addEventListener('click', () => setPanel('journal', false));
   $('closeMap').addEventListener('click', () => setPanel('map', false));
@@ -890,7 +937,7 @@ function bindUI() {
   canvas.addEventListener('mousedown', e => { if (!pointerLocked) { dragging = true; } });
   addEventListener('mouseup', () => { dragging = false; });
   document.addEventListener('mousemove', e => {
-    if (!gameStarted || paused || inventoryOpen || journalOpen || mapOpen || settingsOpen) return;
+    if (!gameStarted || paused || inventoryOpen || journalOpen || mapOpen || settingsOpen || fieldBookOpen) return;
     if (!pointerLocked && !dragging) return;
     const dx = pointerLocked ? e.movementX : e.movementX || 0, dy = pointerLocked ? e.movementY : e.movementY || 0;
     cameraYaw -= dx * .0021 * mouseSensitivity;
@@ -907,6 +954,7 @@ function bindUI() {
     if (e.code === 'Tab') { e.preventDefault(); setPanel('inventory', !inventoryOpen); }
     if (e.code === 'KeyJ') setPanel('journal', !journalOpen);
     if (e.code === 'KeyM') setPanel('map', !mapOpen);
+    if (e.code === 'KeyK') setPanel('fieldBook', !fieldBookOpen);
   });
   document.addEventListener('keyup', e => { keys[e.code] = false; });
   addEventListener('blur', () => { for (const code of Object.keys(keys)) keys[code] = false; dragging = false; });
