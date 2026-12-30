@@ -62,6 +62,9 @@ export function createOperativeModel() {
   const iris = new THREE.MeshStandardMaterial({ color: 0x534537, roughness: .24 });
   const pupil = new THREE.MeshStandardMaterial({ color: 0x171715, roughness: .18 });
   const lip = new THREE.MeshStandardMaterial({ color: 0x855848, roughness: .75 });
+  const techCyan = new THREE.MeshStandardMaterial({ color: 0x72efff, emissive: 0x15dfff, emissiveIntensity: 2.1, metalness: .35, roughness: .28 });
+  const techPink = new THREE.MeshStandardMaterial({ color: 0xff83d2, emissive: 0xd51b94, emissiveIntensity: 1.55, metalness: .3, roughness: .34 });
+
 
   function addMesh(parent, geometry, material, position = [0,0,0], rotation = [0,0,0], scale = [1,1,1]) {
     const mesh = new THREE.Mesh(geometry, material);
@@ -262,7 +265,13 @@ export function createOperativeModel() {
   const collar = addMesh(torso, new THREE.TorusGeometry(.083, .019, 12, 40), jacketShade, [0,.69,.002], [Math.PI/2,0,0], [1,.84,1]);
   curve(torso, [[-.075,.68,-.04],[-.05,.65,-.082],[0,.64,-.09],[.05,.65,-.082],[.075,.68,-.04]], jacket, .008, 24);
 
-  // Belt pouches and utility loops are soft, rounded forms, not square boxes.
+  // Small illuminated techwear trims keep the silhouette readable in the neon rain.
+  curve(torso,[[-.18,.69,-.075],[-.19,.55,-.12],[-.175,.42,-.126]],techCyan,.0055,22);
+  curve(torso,[[.18,.69,-.075],[.19,.55,-.12],[.175,.42,-.126]],techPink,.0055,22);
+  curve(torso,[[-.115,.72,-.085],[-.07,.745,-.095],[0,.75,-.098],[.07,.745,-.095],[.115,.72,-.085]],techCyan,.004,28);
+  roundedPanel(torso,techCyan,-.164,.72,-.116,.024,.062,.008,.008);
+  roundedPanel(torso,techPink,.164,.72,-.116,.024,.062,.008,.008);
+    // Belt pouches and utility loops are soft, rounded forms, not square boxes.
   for (const side of [-1, 1]) {
     const pouch = new THREE.Group();
     pouch.position.set(side*.17,.105,-.004);
