@@ -67,8 +67,19 @@ for (const marker of ['resolveWorldCollision', 'resolveCabinCollision', 'nearest
 }
 if (character.includes('tevy.dev/models/casual-walker')) throw new Error('Startup must not depend on a remote character download');
 const operative = readFileSync(new URL('../src/character-model.js', import.meta.url), 'utf8');
-for (const marker of ['createOperativeModel', 'operative-head', 'field-pack', 'parts: { torso, head, arms, legs, backpack']) {
-  if (!operative.includes(marker)) throw new Error('Local operative model missing: ' + marker);
+for (const marker of [
+  'function loft(parent, sections, material',
+  'function roundedPanel(',
+  'function makeFabricTexture()',
+  'Head has a jaw, cheekbones and skull profile',
+  'Short, integrated neck',
+  'parts: { torso, head, arms, legs, backpack, neck }',
+]) {
+  if (!operative.includes(marker)) throw new Error('Detailed anatomical character geometry missing: ' + marker);
+}
+const characterSmoke = readFileSync(new URL('./character-smoke.test.mjs', import.meta.url), 'utf8');
+if (!characterSmoke.includes('anatomical loft meshes exist') || !characterSmoke.includes('neck remains short and integrated')) {
+  throw new Error('Character anatomy regression test is missing');
 }
 for (const path of ['../src/main.js', '../src/world.js', '../src/character.js', '../src/character-model.js', '../src/core.js', '../src/wildlife.js']) {
   const source = readFileSync(new URL(path, import.meta.url), 'utf8');
