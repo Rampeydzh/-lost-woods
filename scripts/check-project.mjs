@@ -33,7 +33,9 @@ for (const marker of ['createOperativeModel', 'loadPlayerCharacter', 'makeFlashl
   if (!character.includes(marker)) throw new Error('Character pipeline missing: ' + marker);
 }
 const world = readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
-for (const marker of ['InstancedMesh', 'function createGround(scene)', 'function createRiver(scene)', 'function createCabin(scene', 'function createSignal', 'export function createRain', 'export function createCampfire', 'export function createTent']) {
+const worldSmoke = readFileSync(new URL('./world-smoke.test.mjs', import.meta.url), 'utf8');
+if (!worldSmoke.includes('createForestWorld(scene)')) throw new Error('World startup smoke test is missing');
+for (const marker of ['InstancedMesh', 'function createGround(scene)', 'function createRiver(scene)', 'function createCabin(scene', 'function mesh(parent, geometry, material', 'function createSignal', 'export function createRain', 'export function createCampfire', 'export function createTent']) {
   if (!world.includes(marker)) throw new Error('World pipeline missing: ' + marker);
 }
 if (!main.includes('const ssaoPass')) throw new Error('Ambient occlusion render pass is missing');
