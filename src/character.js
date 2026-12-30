@@ -92,7 +92,7 @@ export function createFallbackCharacter() {
     mesh(hand, new THREE.SphereGeometry(.055, 12, 10), glove, [0, -.035, 0], [1, 1.15, .8]);
     arms.push({ shoulder, elbow, hand, side });
   }
-  const pack = addBackpack(root, [0, 1.3, .20]);
+  const pack = addBackpack(root, [0, 1.3, -.20]);
   const lampAnchor = arms[1].hand;
   const flashlightModel = makeFlashlight(lampAnchor);
   let moving = false, running = false, crouched = false, time = 0;
@@ -112,7 +112,7 @@ export function createFallbackCharacter() {
     return flashlightModel;
   }
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  return { root, mixer: null, update, setMotion, lampAnchor, preview: true, pack };
+  return { root, mixer: null, update, setMotion, lampAnchor, preview: true, pack, flashlightModel };
 }
 
 export async function loadPlayerCharacter() {
