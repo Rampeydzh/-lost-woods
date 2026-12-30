@@ -91,7 +91,7 @@ for (let i = 0; i < 133; i++) {
   EXTRA_FIELD_SECRETS.push([title, joke + ' Каталожный номер: ' + String(i + 68).padStart(3, '0') + '.', title.slice(0, 16).toUpperCase()]);
 }
 export const FIELD_SECRETS = [...BASE_FIELD_SECRETS, ...EXTRA_FIELD_SECRETS]
-  .map((entry, index) => ({ id: 'field-secret-' + String(index + 1).padStart(3, '0'), index, title: entry[0], description: entry[1], mark: entry[2] }));
+  .map((entry, index) => ({ id: 'field-secret-' + String(index + 1).padStart(3, '0'), index, title: Array.isArray(entry) ? entry[0] : entry.title, description: Array.isArray(entry) ? entry[1] : entry.description, mark: Array.isArray(entry) ? entry[2] : entry.mark }));
 
 const rewardDeck = [
   { kind: 'wood', amount: 1, label: '+1 ДЕРЕВО' },
