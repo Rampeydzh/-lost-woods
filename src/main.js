@@ -160,6 +160,9 @@ function updateMission() {
   $('missionCount').textContent = count + ' / 3';
   $('missionProgress').style.width = (count / 3 * 100) + '%';
   $('missionDistance').textContent = done ? 'ВОЗВРАЩАЙСЯ НА БАЗУ' : 'МАЯКИ · ПОИСК';
+  const heading = ((cameraYaw * 180 / Math.PI) % 360 + 360) % 360;
+  $('compassHeading').textContent = String(Math.round(heading)).padStart(3, '0') + '°';
+  $('compassNeedle').style.transform = 'translateX(-50%) rotate(' + (-cameraYaw * 180 / Math.PI) + 'deg)';
 }
 function updateFlashlight(dt) {
   const active = state.flashlightOn && state.battery > 0;
@@ -639,12 +642,12 @@ async function init() {
   try { $('qualitySelect').value = localStorage.getItem('lost-world-quality') || 'ultra'; } catch { $('qualitySelect').value = 'ultra'; }
   $('sensitivity').value = String(mouseSensitivity);
   applyQuality($('qualitySelect').value);
-  bindUI(); resize(); updateHUD(); updateMission();
+  resize(); updateHUD(); updateMission();
   $('bootLabel').textContent = 'ГОТОВО';
   setTimeout(() => $('boot').classList.add('ready'), 240);
   requestAnimationFrame(frame);
 }
-bindUI(); init().catch(error => {
+init().catch(error => {
   console.error('Clean foundation boot failed:', error);
   $('bootLabel').textContent = 'ОШИБКА ЗАПУСКА · ОБНОВИ СТРАНИЦУ';
   $('boot').classList.add('error');
