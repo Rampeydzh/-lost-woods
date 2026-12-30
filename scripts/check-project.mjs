@@ -22,8 +22,6 @@ const requiredMarkers = [
   'const doorLeaf=new THREE.Mesh(new THREE.BoxGeometry(1.82,2.88,.12),doorMaterial);',
   "function updateDossier(dt,t){if(activeOperationId!=='potato-dossier'||missionStage!==2||!dossierFox.visible)return;",
   'potatoBag.visible=active;missionTracks.forEach(q=>{q.found=false;q.mesh.visible=active&&missionStage===1});',
-  'boot.position.set(0, -.28, 0);',
-  'const kneeJoint = ball(knee, pantsMat, [0, -.025, 0], [.079, .105, .079]);',
   'new THREE.LineSegments(rainGeo,rainMat)',
   'function addChunkedInstances(geometry,material,instances,cellSize,maxDrawDistance)',
   'addChunkedInstances(grassGeo,grassMat,grassInstances,30,78)',
@@ -239,7 +237,7 @@ for (const marker of ['const shellCount = 1;', 'object.castShadow = false;', 'ob
 }
 for (const [relative, markers] of [
   ['../src/creatures.js', ['export function createForestAnimals', 'function loftAlongCurve', 'function addFurShells', 'function buildLegs', 'eyeAssembly', 'function createDeer', 'function createWolf']],
-  ['../src/player-body.js', ['export function createPlayerBody', 'first-person-body', 'hand-flashlight', 'function update(s = {})']],
+  ['../src/player-body.js', ['export function createPlayerBody', 'first-person-body', 'hand-flashlight', 'function update(s = {})', 'boot.position.set(0, -.28, 0);', 'const kneeJoint = ball(knee, pantsMat, [0, -.025, 0], [.079, .105, .079]);']],
   ['../src/survival.js', ['export function createSurvivalState', 'export function tickSurvival', 'export function feedSurvival', 'export function stepJump', 'export function clampMissionProgress']],
 ]) {
   const src = readFileSync(new URL(relative, import.meta.url), 'utf8');
