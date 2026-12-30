@@ -5,7 +5,10 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 for (const marker of ['id="gameCanvas"', 'id="titleScreen"', 'id="startButton"', 'id="pauseScreen"', 'id="inventoryScreen"', 'id="journalScreen"', 'id="mapScreen"']) {
   if (!html.includes(marker)) throw new Error('Missing UI element: ' + marker);
 }
+if (!html.includes('href="./src/style.css"')) throw new Error('Source-compatible stylesheet link is missing');
+if (!html.includes('LOST_WORLD_THREE_IMPORT_MAP')) throw new Error('Three.js import map is missing for direct Pages mode');
 const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+if (main.includes("import './style.css'")) throw new Error('Direct Pages mode must not import CSS as JavaScript');
 for (const marker of [
   "import { createForestWorld, terrainHeight",
   "import { loadPlayerCharacter } from './character.js'",
