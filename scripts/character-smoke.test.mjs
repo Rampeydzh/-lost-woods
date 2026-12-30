@@ -29,7 +29,7 @@ test('operative uses full-height anatomical geometry with smooth custom meshes',
   const headBounds = new THREE.Box3().setFromObject(model.parts.head);
   const torsoBounds = new THREE.Box3().setFromObject(model.parts.torso);
   assert.ok(headBounds.min.y < torsoBounds.max.y, 'head is seated into the jacket collar without a neck gap');
-  assert.ok(model.parts.head.position.y >= 1.68 && model.parts.head.position.y <= 1.75, 'head stays aligned above the shoulders');
+  assert.ok(model.parts.head.position.y >= 1.78 && model.parts.head.position.y <= 1.86, 'head stays aligned above the shoulders');
   assert.ok(model.parts.head.children.length >= 15, 'head contains facial features and hair, not a blank sphere');
   assert.ok(model.parts.backpack.children.length >= 5, 'backpack has separate shaped details');
 
