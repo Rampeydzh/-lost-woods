@@ -59,9 +59,9 @@ for (const id of requiredControls) {
 
 const controlBindings = [
   ["document.getElementById('start').onclick", 'start button click handler'],
-  ["document.getElementById('pauseBtn').addEventListener('click',pauseGame)", 'mobile pause button handler'],
-  ["document.getElementById('useBtn').addEventListener('click',interact)", 'mobile interaction button handler'],
-  ["document.getElementById('lightBtn').addEventListener('click'", 'mobile flashlight button handler'],
+  ["bindTouchButton('pauseBtn',pauseGame)", 'mobile pause button handler'],
+  ["bindTouchButton('useBtn',interact)", 'mobile interaction button handler'],
+  ["bindTouchButton('lightBtn'", 'mobile flashlight button handler'],
   ["document.addEventListener('keydown'", 'keyboard controls'],
   ["document.addEventListener('keyup'", 'keyboard release handler'],
 ];
