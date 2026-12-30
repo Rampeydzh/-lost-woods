@@ -77,6 +77,13 @@ const requiredMarkers = [
   'texture.userData={normalMap,roughnessMap}',
   'normalMap:groundTexture.userData.normalMap',
   'new EffectComposer(renderer)',
+  'const treeBranchGeo=new THREE.CylinderGeometry(.035,.095,1,6),branchDummy=new THREE.Object3D()',
+  'branches.instanceMatrix.needsUpdate=true;branches.castShadow=false;branches.receiveShadow=false',
+  'wildlifeFaulted=false',
+  'catch(wildlifeError)',
+  'moon.shadow.autoUpdate=false',
+  'shadowRefreshCounter%6===0',
+  'const settings={ultra:{scale:1.2,bloom:.3},epic:{scale:1.05,bloom:.22},high:{scale:1,bloom:.16}}',
   "from './src/runtime-helpers.js'",
   'function resizeViewport()',
   "document.addEventListener('fullscreenchange',scheduleViewportResize)",
@@ -208,6 +215,13 @@ if (source.includes('grass.frustumCulled=false') || source.includes('const grass
   process.exit(1);
 }
 
+const creatureSource = readFileSync(new URL('../src/creatures.js', import.meta.url), 'utf8');
+for (const marker of ['const shellCount = 1;', 'object.castShadow = false;', 'object.receiveShadow = false;', 'new THREE.MeshStandardMaterial({']) {
+  if (!creatureSource.includes(marker)) {
+    console.error(`Wildlife performance regression marker missing: ${marker}`);
+    process.exit(1);
+  }
+}
 for (const [relative, markers] of [
   ['../src/creatures.js', ['export function createForestAnimals', 'function loftAlongCurve', 'function addFurShells', 'function buildLegs', 'eyeAssembly', 'function createDeer', 'function createWolf']],
   ['../src/player-body.js', ['export function createPlayerBody', 'first-person-body', 'hand-flashlight', 'function update(s = {})']],
