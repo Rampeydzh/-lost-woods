@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const CHARACTER_URL = 'https://threejs.org/examples/models/gltf/Soldier.glb';
+const CHARACTER_URL = 'https://raw.githubusercontent.com/mrdoob/three.js/r172/examples/models/gltf/Soldier.glb';
 const UP = new THREE.Vector3(0, 1, 0);
 
 function mesh(parent, geometry, material, position, scale = [1, 1, 1], rotation = [0, 0, 0]) {
