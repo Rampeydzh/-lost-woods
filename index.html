@@ -45,7 +45,7 @@
 .journalEntryHead{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;color:#9fb38e;font-size:9px;letter-spacing:1.5px}
 .journalEntryText{font-size:12px;line-height:1.55;color:#e0e8dc}
 .journalEntryCoords{margin-top:6px;color:#7f8e7d;font-size:9px;letter-spacing:1px}
-#journalEmpty{padding:30px 12px;text-align:center;color:#91a08f;font-size:11px;line-height:1.7}
+.journalEmpty{padding:30px 12px;text-align:center;color:#91a08f;font-size:11px;line-height:1.7}
 #closeJournalBtn{min-width:0;margin-top:8px}
 @media(max-width:700px){#compassHud{top:42px;min-width:190px;padding:6px 10px}#compassTarget{font-size:8px}#journalCard{padding:17px}#journalHeader h2{font-size:18px}#journalOverlay{padding:10px}}
 @media(max-width:700px){#survivalPanel{left:12px;top:48px;width:170px;padding:7px 9px}#missionPanel{left:12px;top:135px;width:190px;padding:8px 10px}#status{right:12px;top:12px;font-size:10px}#help{left:12px;bottom:12px;font-size:10px}}
@@ -142,7 +142,7 @@
 <div id="missionPanel"><strong id="missionTitle">ОПЕРАЦИЯ · НОЧНОЕ ДЕЖУРСТВО</strong><div id="missionObjective">Активируй три сигнальных столба и вернись в сторожку.</div></div>
 </div>
 <div id="inventoryOverlay"><div id="inventoryCard"><h2>ИНВЕНТАРЬ</h2><p>Собранные предметы и припасы экспедиции.</p><div id="inventoryItems"></div><div id="inventoryButtons"><button id="eatBerriesBtn">СЪЕСТЬ ЯГОДЫ</button><button id="closeInventoryBtn" class="secondary">ЗАКРЫТЬ · TAB</button></div></div></div>
-<div id="journalOverlay"><section id="journalCard"><header id="journalHeader"><div><h2>ПОЛЕВОЙ ЖУРНАЛ</h2><p>ЗАПИСИ ЭКСПЕДИЦИИ · СОХРАНЯЮТСЯ АВТОМАТИЧЕСКИ</p></div><span id="journalCount">0 ЗАПИСЕЙ</span></header><div id="journalList"><div id="journalEmpty">Пока нет записей. Исследуй лес и отмечай найденные объекты.</div></div><button id="closeJournalBtn" class="secondary">ЗАКРЫТЬ · J</button></section></div>
+<div id="journalOverlay"><section id="journalCard"><header id="journalHeader"><div><h2>ПОЛЕВОЙ ЖУРНАЛ</h2><p>ЗАПИСИ ЭКСПЕДИЦИИ · СОХРАНЯЮТСЯ АВТОМАТИЧЕСКИ</p></div><span id="journalCount">0 ЗАПИСЕЙ</span></header><div id="journalList"><div class="journalEmpty">Пока нет записей. Исследуй лес и отмечай найденные объекты.</div></div><button id="closeJournalBtn" class="secondary">ЗАКРЫТЬ · J</button></section></div>
 <script>
 window.__lostWoodsReady=false;
 window.addEventListener('error',e=>{const box=document.getElementById('bootError');if(box){box.style.display='block';const where=e.filename?(e.filename.split('/').pop()+':'+e.lineno+':'+e.colno):'';box.textContent='Ошибка запуска: '+(e.message||'не удалось загрузить игру')+(where?' ['+where+']':'')+'. Обнови страницу; если повторится, сообщи разработчику.'}});
@@ -644,7 +644,7 @@ const journalEntries=[];let journalOpen=false,compassTimer=0;
 function refreshJournal(){
  const list=document.getElementById('journalList'),count=document.getElementById('journalCount');if(!list||!count)return;
  list.replaceChildren();count.textContent=journalEntries.length+' ЗАПИСЕЙ';
- if(!journalEntries.length){const empty=document.createElement('div');empty.id='journalEmpty';empty.textContent='Пока нет записей. Исследуй лес и отмечай найденные объекты.';list.append(empty);return}
+ if(!journalEntries.length){const empty=document.createElement('div');empty.className='journalEmpty';empty.textContent='Пока нет записей. Исследуй лес и отмечай найденные объекты.';list.append(empty);return}
  for(const entry of [...journalEntries].reverse()){
   const card=document.createElement('article');card.className='journalEntry';
   const head=document.createElement('div');head.className='journalEntryHead';
