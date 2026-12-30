@@ -910,7 +910,7 @@ function renderMinimap(){
  for(const tent of shelters){const p=point(tent.x,tent.z);ctx.fillStyle='#d2c58b';ctx.fillRect(p.x-3,p.y-2,6,4)}
  if(deerVisible){const p=point(animal.position.x,animal.position.z);ctx.fillStyle='#d6c18d';ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill()}
  if(wolf.visible){const p=point(wolf.position.x,wolf.position.z);ctx.fillStyle='#9ba9b0';ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill()}
- const target=getNavigationTarget();if(target){const p=point(target.x,target.z);ctx.strokeStyle='#d5e6a8';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,6,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#d5e6a8';ctx.beginPath();ctx.arc(p.x,p.y,2,0,Math.PI*2);ctx.fill()}
+ const target=getNavigationTarget();if(target){const p=point(target.x,target.z);ctx.strokeStyle='#d5e6a8';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,6,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#d5e6a8';ctx.beginPath();ctx.arc(p.x,p.y,2,0,Math.PI*2);ctx.fill()}for(let i=0;i<customWaypoints.length;i++){const mark=customWaypoints[i],p=point(mark.x,mark.z);ctx.strokeStyle='#e5bd76';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x-4,p.y);ctx.lineTo(p.x+4,p.y);ctx.moveTo(p.x,p.y-4);ctx.lineTo(p.x,p.y+4);ctx.stroke();ctx.fillStyle='#f1d59c';ctx.font='9px system-ui';ctx.fillText(String(i+1),p.x+5,p.y-5)}
  ctx.restore();
  ctx.save();ctx.translate(center,center);ctx.rotate(-yaw);ctx.fillStyle='#edf5dc';ctx.strokeStyle='#172318';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(8,9);ctx.lineTo(0,5);ctx.lineTo(-8,9);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
 }
@@ -1326,7 +1326,7 @@ renderer.domElement.addEventListener('click',()=>{if(gameStarted&&!locked)setPoi
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;if(locked)dragging=false});
 document.addEventListener('pointerlockerror',()=>{locked=false;console.warn('Pointer lock was rejected; click and drag to look around')});
 let dragging=false,lastMX=0,lastMY=0;addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('button,input,select'))return;dragging=true;lastMX=e.clientX;lastMY=e.clientY;if(gameStarted&&!locked)setPointer()});addEventListener('mouseup',()=>{dragging=false});addEventListener('touchstart',e=>{if(e.touches.length===1){dragging=true;lastMX=e.touches[0].clientX;lastMY=e.touches[0].clientY}},{passive:true});addEventListener('touchmove',e=>{if(dragging&&e.touches.length===1){const tt=e.touches[0];yaw-=(tt.clientX-lastMX)*.005*mouseSensitivity;pitch-=(tt.clientY-lastMY)*.004*mouseSensitivity;lastMX=tt.clientX;lastMY=tt.clientY;pitch=Math.max(-1.45,Math.min(1.45,pitch))}},{passive:true});addEventListener('touchend',()=>{dragging=false});document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.0022*mouseSensitivity;pitch-=e.movementY*.0018*mouseSensitivity}else if(dragging){const dx=e.movementX||(e.clientX-lastMX),dy=e.movementY||(e.clientY-lastMY);yaw-=dx*.004*mouseSensitivity;pitch-=dy*.0032*mouseSensitivity;lastMX=e.clientX;lastMY=e.clientY}else return;pitch=Math.max(-1.45,Math.min(1.45,pitch))});
-document.addEventListener('keydown',e=>{if(gameStarted&&isGameControlKey(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==='Space'&&gameStarted&&onGround)jumpQueued=true;if(e.code==='Tab'&&gameStarted&&!journalOpen){toggleInventory();return}if(e.code==='KeyJ'&&gameStarted){toggleJournal();return}if(e.code==='KeyM'&&gameStarted){toggleMap();return}if(e.code==='KeyF'&&gameStarted){if(charge>0){lightOn=!lightOn;flashlight.visible=lightOn;syncFlashlightQuality()}else say('ФОНАРЬ РАЗРЯЖЕН — ПОДОЖДИ, ПОКА ОН ЗАРЯДИТСЯ')}if(e.code==='Escape'){if(mapExpanded)toggleMap(false);else if(journalOpen)toggleJournal(false);else if(inventoryOpen)toggleInventory(false);else if(gameStarted)pauseGame();else if(menuIsPause)document.getElementById('start').click()}if(e.code==='KeyE'&&gameStarted)interact();if(e.code==='KeyC'&&gameStarted)craftCampfire();if(e.code==='KeyX'&&gameStarted)craftAxe();if(e.code==='KeyB'&&gameStarted)craftShelter();if(e.code==='KeyG'&&gameStarted)emitRadioSignal()},true);
+document.addEventListener('keydown',e=>{if(gameStarted&&isGameControlKey(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==='Space'&&gameStarted&&onGround)jumpQueued=true;if(e.code==='Tab'&&gameStarted&&!journalOpen){toggleInventory();return}if(e.code==='KeyJ'&&gameStarted){toggleJournal();return}if(e.code==='KeyP'&&gameStarted){if(e.shiftKey){customWaypoints.length=0;recordJournal('Все пользовательские метки карты удалены.','КАРТА');say('МЕТКИ УДАЛЕНЫ')}else{const next=addWaypoint(customWaypoints,{x:player.x,z:player.z,label:'МЕТКА '+(customWaypoints.length+1)},4);customWaypoints.splice(0,customWaypoints.length,...next);recordJournal('Установлена метка карты: '+Math.round(player.x)+', '+Math.round(player.z)+'.','КАРТА');say('МЕТКА ДОБАВЛЕНА · '+customWaypoints.length+'/4');saveGame()}renderMinimap();return}if(e.code==='KeyM'&&gameStarted){toggleMap();return}if(e.code==='KeyR'&&gameStarted){refuelNearestCampfire();return}if(e.code==='KeyF'&&gameStarted){if(charge>0){lightOn=!lightOn;flashlight.visible=lightOn;syncFlashlightQuality()}else say('ФОНАРЬ РАЗРЯЖЕН — ПОДОЖДИ, ПОКА ОН ЗАРЯДИТСЯ')}if(e.code==='Escape'){if(mapExpanded)toggleMap(false);else if(journalOpen)toggleJournal(false);else if(inventoryOpen)toggleInventory(false);else if(gameStarted)pauseGame();else if(menuIsPause)document.getElementById('start').click()}if(e.code==='KeyE'&&gameStarted)interact();if(e.code==='KeyC'&&gameStarted)craftCampfire();if(e.code==='KeyX'&&gameStarted)craftAxe();if(e.code==='KeyB'&&gameStarted)craftShelter();if(e.code==='KeyG'&&gameStarted)emitRadioSignal()},true);
 document.addEventListener('keyup',e=>{keys[e.code]=false},true);
 const helpPanel=document.getElementById('helpPanel'),helpToggle=document.getElementById('helpToggle');
 let helpIsOpen=true;try{const savedHelp=localStorage.getItem('lost-woods-help-open');if(savedHelp!==null)helpIsOpen=savedHelp==='1'}catch{}
@@ -1366,7 +1366,7 @@ function interact(){
  }
  const insideCabin=Math.abs(player.x-2)<2.15&&player.z>-47.8&&player.z<-44.15;
  const nearDoor=Math.abs(player.x-2)<1.8&&player.z>=-44.8&&player.z<-42.5;
- if(insideCabin){charge=100;lightOn=true;flashlight.visible=true;syncFlashlightQuality();say('ТЫ В СТОРОЖКЕ. ФОНАРЬ ПОЛНОСТЬЮ ЗАРЯЖЕН.');saveGame();return}
+ if(insideCabin){sleepAtSafePlace('СТОРОЖКА');return}
  if(nearDoor){if(cabinDoorOpen){const insideDoorway=Math.abs(player.x-2)<1.45&&player.z>-44.35&&player.z<-43.0;if(insideDoorway){say('ОТОЙДИ ОТ ПРОЁМА, ЧТОБЫ ЗАКРЫТЬ ДВЕРЬ');return}setCabinDoor(false);say('ДВЕРЬ СТОРОЖКИ ЗАКРЫВАЕТСЯ')}else{setCabinDoor(true);say('ДВЕРЬ СТОРОЖКИ ОТКРЫТА')}saveGame();return}
  for(const fire of campfires){if(Math.hypot(fire.g.position.x-player.x,fire.g.position.z-player.z)<3.2){charge=Math.min(100,charge+35);lightOn=true;flashlight.visible=true;syncFlashlightQuality();say('ТЫ СОГРЕЛСЯ У КОСТРА · ФОНАРЬ ПОДЗАРЯЖЕН');return}}
  for(const h of worldHouses){
@@ -1375,7 +1375,7 @@ function interact(){
   if(h.doorOpen){let nearest=null,nearDistance=2.8;for(const box of h.searches){if(box.used)continue;const distance=Math.hypot(player.x-box.x,player.z-box.z);if(distance<nearDistance){nearest=box;nearDistance=distance}}if(nearest){lootHouseContainer(nearest);return}}
  }
 
- for(const tent of shelters){if(Math.hypot(tent.x-player.x,tent.z-player.z)<3.2){charge=Math.min(100,charge+18);say('ТЫ ОТДОХНУЛ В УКРЫТИИ · ПРОГРЕСС СОХРАНЁН');saveGame();return}}
+ for(const tent of shelters){if(Math.hypot(tent.x-player.x,tent.z-player.z)<3.2){sleepAtSafePlace('ПОЛЕВОЕ УКРЫТИЕ');return}}
  let nearestTree=null,treeDistance=3.1;
  for(const q of worldTrees){if(q.felled)continue;const d=Math.hypot(q.wx-player.x,q.wz-player.z);if(d<treeDistance){nearestTree=q;treeDistance=d}}
  if(nearestTree){
@@ -1411,15 +1411,15 @@ function updateInteractionHint(){
   if(ready&&!operationComplete&&Math.hypot(player.x-2,player.z+46)<6){operationComplete=true;updateMissionHud();say('ОПЕРАЦИЯ ВЫПОЛНЕНА · ВОЗВРАЩАЙСЯ К ВЫБОРУ ЗАДАНИЙ');saveGame()}
  }
  const insideCabin=Math.abs(player.x-2)<2.15&&player.z>-47.8&&player.z<-44.15,nearDoor=Math.abs(player.x-2)<1.8&&player.z>=-44.8&&player.z<-42.5;
- if(insideCabin)hint='E — ОТДОХНУТЬ И ЗАРЯДИТЬ ФОНАРЬ';
+ if(insideCabin)hint='E — СПАТЬ ДО 06:30 · ВОССТАНОВИТЬ СИЛЫ';
  else if(nearDoor)hint=cabinDoorOpen?'E — ЗАКРЫТЬ ДВЕРЬ':'E — ОТКРЫТЬ ДВЕРЬ';
  else if(posts.some(q=>!q.active&&q.p.position.distanceTo(player)<3.2))hint='E — ВКЛЮЧИТЬ СИГНАЛЬНЫЙ МАЯК';
- else if(campfires.some(q=>Math.hypot(q.g.position.x-player.x,q.g.position.z-player.z)<3.2))hint='E — СОГРЕТЬСЯ У КОСТРА';
+ else if(campfires.some(q=>Math.hypot(q.g.position.x-player.x,q.g.position.z-player.z)<4.5)){const fire=campfires.find(q=>Math.hypot(q.g.position.x-player.x,q.g.position.z-player.z)<4.5);hint='E — СОГРЕТЬСЯ · R — ДРОВА ('+Math.ceil(fire.fuel/60)+' МИН)'}
  else if(worldHouses.some(h=>Math.hypot(player.x-h.x,player.z-(h.z+5))<3.4)){const h=worldHouses.find(h=>Math.hypot(player.x-h.x,player.z-(h.z+5))<3.4);hint=(h.doorOpen?'E — ЗАКРЫТЬ ДВЕРЬ · ':'E — ОТКРЫТЬ ДВЕРЬ · ')+h.houseType}
  else if(worldHouses.some(h=>h.doorOpen&&h.searches.some(box=>!box.used&&Math.hypot(player.x-box.x,player.z-box.z)<2.8)))hint='E — ОБЫСКАТЬ ЯЩИК · ВНУТРИ СЛУЧАЙНЫЙ ЛУТ';
  else if(worldHouses.some(h=>Math.hypot(player.x-h.x,player.z-h.z)<Math.max(h.plan.width,h.plan.depth)*.78+3.5)){const h=worldHouses.find(h=>Math.hypot(player.x-h.x,player.z-h.z)<Math.max(h.plan.width,h.plan.depth)*.78+3.5);hint=h.houseType+' · '+h.houseHint}
 
- else if(shelters.some(q=>Math.hypot(q.x-player.x,q.z-player.z)<3.2))hint='E — ОТДОХНУТЬ В УКРЫТИИ';
+ else if(shelters.some(q=>Math.hypot(q.x-player.x,q.z-player.z)<3.2))hint='E — СПАТЬ ДО 06:30 В УКРЫТИИ';
  else if(worldTrees.some(q=>!q.felled&&Math.hypot(q.wx-player.x,q.wz-player.z)<3.1))hint=hasAxe?'E — РУБИТЬ ДЕРЕВО':'X — СОЗДАТЬ ТОПОР · НУЖНЫ ДЕРЕВО И КАМЕНЬ';
  else if(bushes.some(q=>q.berries.some(v=>v.visible)&&Math.hypot(q.x-player.x,q.z-player.z)<2.5))hint='E — СОБРАТЬ ЯГОДЫ';
  else if(worldLoot.some(q=>q.active&&Math.hypot(q.wx-player.x,q.wz-player.z)<3.2))hint='E — СОБРАТЬ РЕСУРСЫ';
