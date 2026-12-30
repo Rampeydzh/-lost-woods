@@ -786,7 +786,10 @@ function updateCompass(){
 }
 function toggleMap(force){
  mapExpanded=typeof force==='boolean'?force:!mapExpanded;
- document.getElementById('minimap')?.classList.toggle('expanded',mapExpanded);
+ const root=document.getElementById('minimap');if(!root)return;
+ root.classList.toggle('expanded',mapExpanded);
+ if(!gameStarted)root.style.display='none';
+ else renderMinimap();
 }
 function renderMinimap(){
  const root=document.getElementById('minimap'),canvas=document.getElementById('minimapCanvas');if(!root||!canvas)return;
