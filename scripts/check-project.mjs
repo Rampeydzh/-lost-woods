@@ -282,6 +282,9 @@ const visualRegressionMarkers = [
   'function attachCanvasPbrMaps(',
   'attachCanvasPbrMaps(roofTexture,roofCanvas',
   'normalMap:wallTexture.userData.normalMap',
+  'side:THREE.DoubleSide',
+  'rightRoof=add(new THREE.BoxGeometry(slopeLen+.9,.22,d+1.05),roofMatHouse,w/4,wallH+.5+roofRise*.5,0);rightRoof.rotation.z=-slope;',
+
   'roughnessMap:wallTexture.userData.roughnessMap',
   'const addWallWithOpenings=(axis,plane,openings)=>',
   "addWallWithOpenings('x',d/2,[{center:0,width:doorW,bottom:.5,top:3.0}]);",
@@ -292,6 +295,10 @@ for (const marker of visualRegressionMarkers) {
     console.error(`Water/house graphics regression marker missing: ${marker}`);
     process.exit(1);
   }
+}
+if (source.includes('const fallenRoof=add(new THREE.BoxGeometry(slopeLen*.86,.18,d*.62)')) {
+  console.error('Abandoned house roof must not omit its second slope.');
+  process.exit(1);
 }
 if (source.includes("add(new THREE.BoxGeometry(w,wallH,.34),walls,0,.5+wallH/2,-d/2)")) {
   console.error('House back wall reverted to a solid panel without window openings.');
