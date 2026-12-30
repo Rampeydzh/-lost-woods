@@ -418,7 +418,7 @@ export function createOperativeModel() {
 
   // Short layered hair cap with a natural hairline and swept crown.
   const scalp = new THREE.SphereGeometry(1,40,24,0,Math.PI*2,0,Math.PI*.58);
-  addMesh(head,scalp,hair,[0,.055,.014],[.105,.112,.103]);
+  addMesh(head,scalp,hair,[0,.055,.014],[0,0,0],[.105,.112,.103]);
   curve(head,[[-.09,.045,-.035],[-.064,.075,-.065],[0,.088,-.083],[.064,.075,-.065],[.09,.045,-.035]],hairLight,.007,28);
   for(let i=0;i<5;i++){
     const x=-.05+i*.025;
