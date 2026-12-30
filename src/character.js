@@ -15,10 +15,10 @@ function mesh(parent, geometry, material, position, scale = [1, 1, 1], rotation 
 function makeFlashlight(parent) {
   const group = new THREE.Group();
   group.name = 'hand-flashlight';
-  const black = new THREE.MeshStandardMaterial({ color: 0x202923, metalness: .58, roughness: .34 });
-  const rubber = new THREE.MeshStandardMaterial({ color: 0x101613, roughness: .9 });
-  const metal = new THREE.MeshStandardMaterial({ color: 0x84918a, metalness: .78, roughness: .3 });
-  const lens = new THREE.MeshStandardMaterial({ color: 0xffefc6, emissive: 0xffd88a, emissiveIntensity: 1.6, roughness: .18 });
+  const black = new THREE.MeshStandardMaterial({ color: 0x111b2b, metalness: .68, roughness: .3 });
+  const rubber = new THREE.MeshStandardMaterial({ color: 0x090f1c, roughness: .9 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0x65cbdc, metalness: .82, roughness: .25 });
+  const lens = new THREE.MeshStandardMaterial({ color: 0xb9f6ff, emissive: 0x38ddff, emissiveIntensity: 2.4, roughness: .14 });
   mesh(group, new THREE.CylinderGeometry(.028, .035, .25, 16), black, [0, 0, 0]);
   mesh(group, new THREE.CylinderGeometry(.06, .055, .075, 20), rubber, [0, -.14, 0]);
   mesh(group, new THREE.CylinderGeometry(.064, .064, .026, 24), metal, [0, -.185, 0]);
