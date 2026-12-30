@@ -78,7 +78,7 @@ const flashlightFill = new THREE.PointLight(0xffdfae, 9, 7, 2); scene.add(flashl
 let state = createPlayerState();
 let playerRig = null, gameStarted = false, paused = false, dragging = false, pointerLocked = false;
 let cameraYaw = 0, cameraPitch = .13, playerFacing = 0, cameraDistance = 5.1;
-let playerY = 0, verticalVelocity = 0, grounded = true, sprintLocked = false;
+let playerY = 0, verticalVelocity = 0, grounded = true, sprintLocked = false, isSprinting = false;
 let rainLevel = 0, elapsed = 0, saveTimer = 0, uiTimer = 0, mapTimer = 0, landmarkTimer = 0;
 let currentInteraction = null, inventoryOpen = false, journalOpen = false, mapOpen = false, settingsOpen = false;
 let audioContext = null, audioGain = null, windSource = null;
@@ -161,7 +161,8 @@ function updateMission() {
   $('missionText').textContent = done ? 'Вернись к сторожке и передай координаты спасательной группе.' : 'Найди три сигнальных маяка и восстанови связь со сторожкой.';
   $('missionCount').textContent = count + ' / 3';
   $('missionProgress').style.width = (count / 3 * 100) + '%';
-  $('missionDistance').textContent = done ? 'ВОЗВРАЩАЙСЯ НА БАЗУ' : 'МАЯКИ · ПОИСК';
+  if (done) $('missionDistance').textContent = 'ВОЗВРАЩАЙСЯ НА БАЗУ';
+  else { let nearest = Infinity; for (const item of world.interactables) if (item.type === 'beacon' && !item.activated) nearest = Math.min(nearest, distance2D(playerPosition, item.position)); $('missionDistance').textContent = Number.isFinite(nearest) ? 'БЛИЖАЙШИЙ МАЯК · ' + Math.round(nearest) + ' М' : 'МАЯКИ · ПОИСК'; }
   const heading = ((cameraYaw * 180 / Math.PI) % 360 + 360) % 360;
   $('compassHeading').textContent = String(Math.round(heading)).padStart(3, '0') + '°';
   $('compassNeedle').style.transform = 'translateX(-50%) rotate(' + (-cameraYaw * 180 / Math.PI) + 'deg)';
@@ -227,15 +228,18 @@ function resolveWorldCollision(position) {
   }
 }
 function resolveCabinCollision(position) {
-  const dx = position.x, dz = position.z + 31;
-  if (Math.abs(dx) < 4.2 && Math.abs(dz) < 3.45) {
-    const isDoor = dz > 2.75 && Math.abs(dx) < 1.15;
-    const isInside = Math.abs(dx) < 3.55 && Math.abs(dz) < 2.8;
-    if (!isDoor && !isInside) {
-      if (Math.abs(dx) > Math.abs(dz)) position.x = Math.sign(dx || 1) * 4.28;
-      else position.z = -31 + Math.sign(dz || 1) * 3.52;
-    }
-  }
+  const x = position.x, z = position.z + 31;
+  const insideRoom = Math.abs(x) < 3.42 && Math.abs(z) < 2.52;
+  if (insideRoom) return;
+  if (Math.abs(x) > 4.32 || Math.abs(z) > 3.52) return;
+  // The front doorway is the only walkable opening in the cabin walls.
+  if (z > 2.52 && Math.abs(x) < .78) return;
+  const frontPenetration = z > 2.52 ? Math.abs(z - 3.55) : Infinity;
+  const backPenetration = z < -2.52 ? Math.abs(z + 3.55) : Infinity;
+  const sidePenetration = Math.abs(x) > 3.42 ? Math.abs(Math.abs(x) - 4.34) : Infinity;
+  if (frontPenetration <= backPenetration && frontPenetration <= sidePenetration) position.z = -31 + 3.58;
+  else if (backPenetration <= sidePenetration) position.z = -31 - 3.58;
+  else position.x = Math.sign(x || 1) * 4.34;
 }
 function addWorldDiscovery() {
   const locations = [
@@ -458,7 +462,7 @@ function updateSurvival(dt) {
   const nearFire = campfires.some(f => distance2D(playerPosition, f.position) < 5);
   tickSurvival(state, dt, {
     moving: movement.lengthSq() > .001,
-    sprinting: (keys.ShiftLeft || keys.ShiftRight) && movement.lengthSq() > .001 && !sprintLocked,
+    sprinting: isSprinting && movement.lengthSq() > .001,
     flashlightOn: state.flashlightOn,
   }, { rain: rainLevel, sheltered: insideCabin || tents.some(t => distance2D(playerPosition, t.position) < 3.3), nearFire });
   if (state.stamina <= 0.5) sprintLocked = true;
@@ -479,6 +483,7 @@ function updatePlayer(dt) {
   movement.set(vec.x, 0, vec.z);
   const crouching = keys.ControlLeft || keys.ControlRight;
   const sprinting = (keys.ShiftLeft || keys.ShiftRight) && !crouching && !sprintLocked && state.stamina > 1;
+  isSprinting = sprinting;
   const speed = crouching ? 1.65 : sprinting ? 7.0 : 4.0;
   const oldX = playerPosition.x, oldZ = playerPosition.z;
   if (movement.lengthSq() > 0) {
