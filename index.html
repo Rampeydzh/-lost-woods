@@ -36,7 +36,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x101a15);scene.fog=new THREE.FogExp2(0x1b2a20,.006);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.06,320);camera.position.set(0,1.7,8);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.domElement.style.touchAction='none';renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.5;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.domElement.style.touchAction='none';renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.5;document.body.appendChild(renderer.domElement);renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();const box=document.getElementById('bootError');if(box){box.style.display='block';box.textContent='Графический контекст потерян (видеокарта перегружена). Обнови страницу (Ctrl+F5).'}});
 let composer;try{composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:4}))}catch(e){console.warn('HDR composer unavailable, using default',e);composer=new EffectComposer(renderer)}
 composer.addPass(new RenderPass(scene,camera));
 const ssaoPass=new SSAOPass(scene,camera,innerWidth,innerHeight);ssaoPass.kernelRadius=9;ssaoPass.minDistance=.004;ssaoPass.maxDistance=.4;composer.addPass(ssaoPass);
@@ -250,7 +250,7 @@ function lakeAt(x,z,margin=0){for(const L of LAKES){if(Math.hypot(x-L.x,z-L.z)<L
 function lakeEdgeDist(x,z){let m=1e9;for(const L of LAKES)m=Math.min(m,Math.hypot(x-L.x,z-L.z)-L.r);return m}
 function lakeCarve(x,z){let c=0;for(const L of LAKES){const d=Math.hypot(x-L.x,z-L.z);if(d<L.r){const q=1-d/L.r;c=Math.max(c,1.7*q*q*(3-2*q))}}return c}
 function lakeWaterY(L){return terrainBaseHeight(L.x,L.z)-riverCarve(L.x,L.z)-1.7+.78}
-const lakeReflectors=[];for(const L of LAKES){const refl=new Reflector(new THREE.CircleGeometry(L.r*.97,48),{clipBias:.003,textureWidth:1024,textureHeight:1024,color:0x8a9a94});refl.rotation.x=-Math.PI/2;refl.position.set(L.x,lakeWaterY(L)+.02,L.z);refl.userData.lake=L;scene.add(refl);lakeReflectors.push(refl)}const housePlanCache=new Map();
+const lakeReflectors=[];for(const L of LAKES){try{const refl=new Reflector(new THREE.CircleGeometry(L.r*.97,48),{clipBias:.003,textureWidth:1024,textureHeight:1024,color:0x8a9a94});refl.rotation.x=-Math.PI/2;refl.position.set(L.x,lakeWaterY(L)+.02,L.z);refl.userData.lake=L;scene.add(refl);lakeReflectors.push(refl)}catch(e){console.warn('Lake reflection unavailable',e)}}const housePlanCache=new Map();
 function creekCenterZ(x){return -24-x*0.10+Math.sin(x*.045)*3.0}
 function creekCarve(x,z){const d=Math.abs(z-creekCenterZ(x)),q=Math.max(0,Math.min(1,(6-d)/4));return .95*q*q*(3-2*q)}
 function terrainHeight(x,z){
