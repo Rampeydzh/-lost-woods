@@ -237,51 +237,111 @@ const modelGeometries=Array.from({length:MODEL_COUNT},(_,i)=>createDetailedModel
 const modelMaterials=Array.from({length:MODEL_COUNT},()=>new THREE.MeshStandardMaterial({color:0xffffff,roughness:.34,metalness:.42,emissive:0x163449,emissiveIntensity:.34}));
 export function getModelTriangleCounts(){return modelGeometries.map(g=>g.index?g.index.count/3:g.attributes.position.count/3);}
 
-export function createFieldSecrets(scene,terrainHeight,riverCenterZ) {
-  const random=seededRandom(200670),used=[],points=[];
-  for(let i=0;i<FIELD_SECRETS.length;i++){
-    let x=0,z=0,attempts=0;
-    do{x=(random()-.5)*360;z=(random()-.5)*360;attempts++;}
-    while(attempts<900&&(Math.hypot(x,z)<17||Math.hypot(x,z+31)<13||Math.abs(z-riverCenterZ(x))<15||used.some(p=>Math.hypot(p.x-x,p.z-z)<8.5)));
-    used.push({x,z});
-    points.push({...FIELD_SECRETS[i],x,y:terrainHeight(x,z)+.72,z,found:false,hint:regionHint(x,z),reward:{...rewardDeck[i%rewardDeck.length]},visualType:i%MODEL_COUNT,mesh:null,instanceId:-1,matrix:null});
+function personalizeModelGeometry(geometry, seed) {
+  const random = seededRandom(seed >>> 0);
+  const position = geometry.attributes.position;
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+    const phase = seed * .00031 + i * .071;
+    const grain = Math.sin(x * 31 + z * 19 + phase) * .0028
+      + Math.cos(y * 27 - x * 13 + phase * 1.7) * .0022
+      + (random() - .5) * .0012;
+    const radial = 1 + grain;
+    position.setXYZ(i, x * radial, y * radial + Math.sin(phase) * .0007, z * radial);
   }
-  const sectors=new Map();
-  for(const point of points){
-    const cx=Math.floor(point.x/72),cz=Math.floor(point.z/72),key=cx+':'+cz;
-    if(!sectors.has(key))sectors.set(key,{cx,cz,byType:new Map()});
-    const sector=sectors.get(key);
-    if(!sector.byType.has(point.visualType))sector.byType.set(point.visualType,[]);
-    sector.byType.get(point.visualType).push(point);
+  position.needsUpdate = true;
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+export function createFieldSecrets(scene, terrainHeight, riverCenterZ) {
+  const random = seededRandom(200670);
+  const used = [];
+  const points = [];
+  for (let i = 0; i < FIELD_SECRETS.length; i++) {
+    let x = 0, z = 0, attempts = 0;
+    do {
+      x = (random() - .5) * 360;
+      z = (random() - .5) * 360;
+      attempts++;
+    } while (attempts < 900 && (
+      Math.hypot(x, z) < 17 ||
+      Math.hypot(x, z + 31) < 13 ||
+      Math.abs(z - riverCenterZ(x)) < 15 ||
+      used.some(p => Math.hypot(p.x - x, p.z - z) < 8.5)
+    ));
+    used.push({ x, z });
+    const y = terrainHeight(x, z);
+    const reward = rewardDeck[i % rewardDeck.length];
+    points.push({
+      ...FIELD_SECRETS[i], x, y: y + .72, z,
+      found: false, hint: regionHint(x, z), reward: { ...reward },
+      visualType: i % MODEL_COUNT, mesh: null,
+    });
   }
-  const chunks=[];
-  for(const sector of sectors.values()){
-    const meshes=[];
-    for(const [type,items] of sector.byType){
-      const mesh=new THREE.InstancedMesh(modelGeometries[type],modelMaterials[type],items.length);
-      mesh.name='field-detail-sector-'+sector.cx+'-'+sector.cz+'-model-'+type;
-      mesh.castShadow=false;mesh.receiveShadow=false;mesh.frustumCulled=true;
-      const position=new THREE.Vector3(),quaternion=new THREE.Quaternion(),scale=new THREE.Vector3(),matrix=new THREE.Matrix4(),tint=new THREE.Color();
-      for(let i=0;i<items.length;i++){
-        const point=items[i];
-        position.set(point.x,point.y,point.z);
-        quaternion.setFromEuler(new THREE.Euler((random()-.5)*.22,random()*Math.PI*2,(random()-.5)*.22));
-        const size=.72+random()*.38;scale.set(size,size,size);matrix.compose(position,quaternion,scale);
-        mesh.setMatrixAt(i,matrix);point.matrix=matrix.clone();
-        tint.setHSL((point.index*.173+.06)%1,.62+random()*.24,.48+random()*.12);
-        mesh.setColorAt(i,tint);point.mesh=mesh;point.instanceId=i;
-      }
-      mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
-      mesh.computeBoundingSphere();scene.add(mesh);meshes.push(mesh);
+
+  const sectors = new Map();
+  for (const point of points) {
+    const cx = Math.floor(point.x / 72), cz = Math.floor(point.z / 72);
+    const key = cx + ':' + cz;
+    if (!sectors.has(key)) sectors.set(key, { cx, cz, points: [] });
+    sectors.get(key).points.push(point);
+  }
+
+  const chunks = [];
+  for (const sector of sectors.values()) {
+    const meshes = [];
+    for (const point of sector.points) {
+      const geometry = personalizeModelGeometry(
+        modelGeometries[point.visualType].clone(),
+        200670 + point.index * 977,
+      );
+      const material = modelMaterials[point.visualType].clone();
+      material.color.setHSL((point.index * .173 + .06) % 1, .62 + random() * .24, .48 + random() * .12);
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.name = 'field-secret-model-' + point.id;
+      mesh.position.set(point.x, point.y, point.z);
+      mesh.rotation.set((random() - .5) * .22, random() * Math.PI * 2, (random() - .5) * .22);
+      const size = .72 + random() * .38;
+      mesh.scale.setScalar(size);
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
+      mesh.frustumCulled = true;
+      mesh.visible = false;
+      point.mesh = mesh;
+      scene.add(mesh);
+      meshes.push(mesh);
     }
-    chunks.push({meshes,x:(sector.cx+.5)*72,z:(sector.cz+.5)*72,radius:58});
+    chunks.push({
+      meshes,
+      x: (sector.cx + .5) * 72,
+      z: (sector.cz + .5) * 72,
+      radius: 58,
+    });
   }
-  const zero=new THREE.Matrix4().makeScale(0,0,0);
-  function hide(point){point.mesh.setMatrixAt(point.instanceId,zero);point.mesh.instanceMatrix.needsUpdate=true;point.found=true;}
-  function show(point){point.mesh.setMatrixAt(point.instanceId,point.matrix);point.mesh.instanceMatrix.needsUpdate=true;point.found=false;}
+
+  function hide(point) {
+    point.mesh.visible = false;
+    point.found = true;
+  }
+  function show(point) {
+    point.mesh.visible = true;
+    point.found = false;
+  }
   return {
-    points,chunks,
-    restore(foundIds=[]){const ids=new Set(Array.isArray(foundIds)?foundIds:[]);for(const point of points){show(point);if(ids.has(point.id))hide(point);}},
-    collect(point){if(!point||point.found)return false;hide(point);return true;},
+    points, chunks,
+    restore(foundIds = []) {
+      const ids = new Set(Array.isArray(foundIds) ? foundIds : []);
+      for (const point of points) {
+        show(point);
+        if (ids.has(point.id)) hide(point);
+      }
+    },
+    collect(point) {
+      if (!point || point.found) return false;
+      hide(point);
+      return true;
+    },
   };
 }
