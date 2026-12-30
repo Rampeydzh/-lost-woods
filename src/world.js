@@ -303,7 +303,7 @@ function createCabin(scene, interactables) {
   add(new THREE.BoxGeometry(8.3, .22, 6.6), roofMat, [0, 3.75, 0]);
   const slopeA = add(new THREE.BoxGeometry(4.7, .28, 6.8), roofMat, [-2.0, 4.02, 0], [0, 0, -.45]);
   const slopeB = add(new THREE.BoxGeometry(4.7, .28, 6.8), roofMat, [2.0, 4.02, 0], [0, 0, .45]);
-  add(new THREE.BoxGeometry(1.28, 2.05, .08), darkWood, [-.72, 1.75, 2.97], [0, Math.PI / 2, 0]);
+  // Deliberately leave the entrance open so the cabin is walkable.
   for (const side of [-1, 1]) {
     add(new THREE.BoxGeometry(.12, 1.1, .1), darkWood, [side * 2.4, 2.4, 3.03]);
     add(new THREE.BoxGeometry(1.25, .1, .1), darkWood, [side * 2.4, 2.98, 3.03]);
