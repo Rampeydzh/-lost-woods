@@ -9,7 +9,7 @@
 </style>
 </head>
 <body>
-<div id="intro"><div id="panel"><div id="menuEyebrow">A NIGHT IN THE WOODS · PC SURVIVAL</div><h1 id="menuTitle">LOST WOODS</h1><p id="menuDescription">Ночная смена. Лесная тропа давно заросла, а в темноте постоянно что-то движется. Найди три сигнальных столба и возвращайся в сторожку.</p><p>WASD — движение · мышь — обзор · Shift — бег · F — фонарь · E — взаимодействие · Esc — пауза</p><div id="menuActions"><button id="start">ВОЙТИ В ЛЕС</button><button id="settingsBtn" class="secondary">НАСТРОЙКИ</button><button id="mainMenuBtn" class="secondary" style="display:none">ГЛАВНОЕ МЕНЮ</button></div><div id="settingsPanel"><label for="qualitySelect"><span>Качество графики</span><select id="qualitySelect"><option value="ultra">УЛЬТРА</option><option value="epic">ЭПИК</option><option value="high">ВЫСОКОЕ</option></select></label><label for="mouseSensitivity"><span>Чувствительность мыши</span><input id="mouseSensitivity" type="range" min="0.5" max="2" step="0.1" value="1" style="width:135px;accent-color:#b8c7ad"></label><button id="fullscreenBtn" class="secondary" style="width:100%;margin-top:8px">ПОЛНЫЙ ЭКРАН</button><p style="font-size:11px;margin-bottom:0">Ультра использует максимальное разрешение рендера и эффекты. Изменения применяются сразу.</p><button id="settingsBack" class="secondary" style="width:100%;margin-top:14px">НАЗАД</button></div><p id="bootError" role="status" style="display:none;color:#ffb4a8;font-size:12px;max-width:440px;margin:14px auto 0"></p></div></div>
+<div id="intro"><div id="panel"><div id="menuEyebrow">A NIGHT IN THE WOODS · PC SURVIVAL</div><h1 id="menuTitle">LOST WOODS</h1><p id="menuDescription">Ночная смена. Лесная тропа давно заросла, а в темноте постоянно что-то движется. Найди три сигнальных столба и возвращайся в сторожку.</p><p>WASD — движение · мышь — обзор · Shift — бег · F — фонарь · E — взаимодействие · Esc — пауза</p><div id="menuActions"><button id="start">ВОЙТИ В ЛЕС</button><button id="newGameBtn" class="secondary">НОВАЯ ИГРА</button><button id="settingsBtn" class="secondary">НАСТРОЙКИ</button><button id="mainMenuBtn" class="secondary" style="display:none">ГЛАВНОЕ МЕНЮ</button></div><div id="settingsPanel"><label for="qualitySelect"><span>Качество графики</span><select id="qualitySelect"><option value="ultra">УЛЬТРА</option><option value="epic">ЭПИК</option><option value="high">ВЫСОКОЕ</option></select></label><label for="mouseSensitivity"><span>Чувствительность мыши</span><input id="mouseSensitivity" type="range" min="0.5" max="2" step="0.1" value="1" style="width:135px;accent-color:#b8c7ad"></label><button id="fullscreenBtn" class="secondary" style="width:100%;margin-top:8px">ПОЛНЫЙ ЭКРАН</button><p style="font-size:11px;margin-bottom:0">Ультра использует максимальное разрешение рендера и эффекты. Изменения применяются сразу.</p><button id="settingsBack" class="secondary" style="width:100%;margin-top:14px">НАЗАД</button></div><p id="bootError" role="status" style="display:none;color:#ffb4a8;font-size:12px;max-width:440px;margin:14px auto 0"></p></div></div>
 
 <div id="hud"><div id="brand">LOST WOODS <span style="opacity:.5">/ NIGHT SHIFT</span></div><div id="status">ФОНАРЬ <span id="battery"><span id="charge"></span></span><div id="objective" style="margin-top:12px">СИГНАЛЫ: 0 / 3</div></div><div id="dot"></div><div id="message"></div><div id="doorPrompt" style="position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);font-size:11px;letter-spacing:2px;color:#f1dfb8;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .2s">СТОРОЖКА · E — ОТДОХНУТЬ</div><div id="help">W A S D — идти<br>SHIFT — бежать<br>F — фонарь　 E — действие<br>ESC — меню паузы</div></div>
 <script>
@@ -274,6 +274,7 @@ function showMenu(paused=false){
  document.getElementById('menuDescription').textContent=paused?'Передохни. Твой прогресс автоматически сохранён.':'Ночная смена. Лесная тропа давно заросла, а в темноте постоянно что-то движется. Найди три сигнальных столба и возвращайся в сторожку.';
  document.getElementById('start').textContent=paused?'ПРОДОЛЖИТЬ':'ВОЙТИ В ЛЕС';
  document.getElementById('mainMenuBtn').style.display=paused?'inline-block':'none';
+ document.getElementById('newGameBtn').style.display=paused?'none':'inline-block';
  document.getElementById('settingsPanel').style.display='none';
  document.getElementById('settingsBtn').style.display='inline-block';
 }
@@ -293,8 +294,8 @@ let savedQuality='ultra';try{savedQuality=localStorage.getItem('lost-woods-quali
 qualitySelect.value=['ultra','epic','high'].includes(savedQuality)?savedQuality:'ultra';
 qualitySelect.addEventListener('change',()=>applyQuality(qualitySelect.value));
 applyQuality(qualitySelect.value);
-document.getElementById('settingsBtn').addEventListener('click',()=>{document.getElementById('settingsPanel').style.display='block';document.getElementById('settingsBtn').style.display='none';document.getElementById('mainMenuBtn').style.display='none'});
-document.getElementById('settingsBack').addEventListener('click',()=>{document.getElementById('settingsPanel').style.display='none';document.getElementById('settingsBtn').style.display='inline-block';document.getElementById('mainMenuBtn').style.display=menuIsPause?'inline-block':'none'});
+document.getElementById('settingsBtn').addEventListener('click',()=>{document.getElementById('settingsPanel').style.display='block';document.getElementById('settingsBtn').style.display='none';document.getElementById('mainMenuBtn').style.display='none';document.getElementById('newGameBtn').style.display='none'});
+document.getElementById('settingsBack').addEventListener('click',()=>{document.getElementById('settingsPanel').style.display='none';document.getElementById('settingsBtn').style.display='inline-block';document.getElementById('mainMenuBtn').style.display=menuIsPause?'inline-block':'none';document.getElementById('newGameBtn').style.display=menuIsPause?'none':'inline-block'});
 document.getElementById('mainMenuBtn').addEventListener('click',()=>{saveGame();showMenu(false)});
 document.getElementById('start').onclick=()=>{try{document.getElementById('intro').style.display='none';gameStarted=true;flashlight.visible=lightOn&&charge>0;try{setPointer()}catch(error){console.warn('Pointer lock unavailable:',error)}saveGame()}catch(error){gameStarted=false;showMenu(menuIsPause);const box=document.getElementById('bootError');box.style.display='block';box.textContent='Не удалось начать игру: '+error.message}};
 let mouseSensitivity=1;try{mouseSensitivity=Math.max(.5,Math.min(2,Number(localStorage.getItem('lost-woods-sensitivity'))||1))}catch{}
@@ -322,6 +323,16 @@ document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF'&&ga
 document.addEventListener('keyup',e=>keys[e.code]=false);
 function saveGame(){try{localStorage.setItem('lost-woods-save-v1',JSON.stringify({version:1,player:{x:player.x,y:player.y,z:player.z},yaw,pitch,charge,lightOn,signals,posts:posts.map(q=>q.active),savedAt:Date.now()}))}catch(error){console.warn('Save unavailable:',error)}}
 function loadGame(){try{const raw=localStorage.getItem('lost-woods-save-v1');if(!raw)return;const data=JSON.parse(raw);if(!data||data.version>1)return;if(data.player&&Number.isFinite(data.player.x)&&Number.isFinite(data.player.z)){player.set(data.player.x,1.7,data.player.z)}if(Number.isFinite(data.yaw))yaw=data.yaw;if(Number.isFinite(data.pitch))pitch=Math.max(-1.25,Math.min(1.25,data.pitch));if(Number.isFinite(data.charge))charge=Math.max(0,Math.min(100,data.charge));lightOn=data.lightOn!==false&&charge>0;if(Array.isArray(data.posts)){data.posts.forEach((active,i)=>{if(active&&posts[i]){posts[i].active=true;posts[i].lamp.material.color.set(0xb8d99a);posts[i].pl.color.set(0x8fcf91);posts[i].pl.intensity=2.5;signals++}})}else if(Number.isFinite(data.signals)){signals=Math.max(0,Math.min(3,data.signals));posts.forEach((q,i)=>{if(i<signals){q.active=true;q.lamp.material.color.set(0xb8d99a);q.pl.color.set(0x8fcf91);q.pl.intensity=2.5}})}document.getElementById('objective').textContent='СИГНАЛЫ: '+signals+' / 3';document.getElementById('charge').style.width=charge+'%';flashlight.visible=lightOn;if(signals>0)say('СОХРАНЁННЫЙ ПРОГРЕСС ВОССТАНОВЛЕН')}catch(error){console.warn('Save data could not be loaded:',error)}}
+function resetGameProgress(){
+ player.set(0,1.7,8);yaw=0;pitch=0;charge=100;lightOn=true;signals=0;
+ posts.forEach(q=>{q.active=false;q.lamp.material.color.set(0x426c5a);q.pl.color.set(0x5c9874);q.pl.intensity=.45});
+ document.getElementById('objective').textContent='СИГНАЛЫ: 0 / 3';
+ document.getElementById('charge').style.width='100%';
+ flashlight.visible=true;
+ try{localStorage.removeItem('lost-woods-save-v1')}catch{}
+ saveGame();
+}
+document.getElementById('newGameBtn').addEventListener('click',()=>{resetGameProgress();document.getElementById('start').click()});
 function interact(){
  let nearest=null,d=3;
  for(const q of posts){const n=q.p.position.distanceTo(player);if(n<d&&!q.active){nearest=q;d=n}}
@@ -338,6 +349,7 @@ const weather=Math.max(0,Math.min(1,.5+.5*Math.sin(t/47-1.1)));rainMat.opacity=.
 const rp=rainGeo.attributes.position.array;for(let i=0;i<rainCount;i++){const k=i*6;rp[k]+=dt*1.7;rp[k+1]-=dt*(13+weather*8);rp[k+2]+=dt*.6;rp[k+3]=rp[k];rp[k+5]=rp[k+2];rp[k+4]=rp[k+1]-.42;if(rp[k+1]<0){rp[k]=rp[k+3]=player.x+(Math.random()-.5)*42;rp[k+1]=18+Math.random()*5;rp[k+2]=rp[k+5]=player.z+(Math.random()-.5)*48;rp[k+4]=rp[k+1]-.42}}rainGeo.attributes.position.needsUpdate=true;rain.position.set(0,0,0);
 stars.position.x=player.x*.08;stars.position.z=player.z*.08;composer.render(dt)}
 loadGame();
+try{if(localStorage.getItem('lost-woods-save-v1'))document.getElementById('start').textContent='ПРОДОЛЖИТЬ'}catch{}
 flashlight.visible=lightOn&&charge>0;
 window.__lostWoodsReady=true;
 let saveClock=0;
