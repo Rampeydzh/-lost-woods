@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
 :root{font-family:Manrope,Arial,sans-serif;color:#e9eee7;background:#07100d;font-synthesis:none;text-rendering:optimizeLegibility;--line:rgba(211,225,204,.16);--accent:#c0d2a8;--mono:"DM Mono",monospace}
 *{box-sizing:border-box}html,body,#gameRoot{margin:0;width:100%;height:100%;overflow:hidden}body{background:#07100d}button,input,select{font:inherit}button{cursor:pointer}#gameRoot{position:relative;isolation:isolate}#gameCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;z-index:0}.hidden{display:none!important}
@@ -29,7 +30,6 @@
 @media(max-width:800px){.title-content{left:7%;top:47%;width:86vw}.title-content h1{font-size:clamp(74px,19vw,126px)}.title-desc{font-size:12px}.title-character{right:-8%;width:62vw;height:58vh;min-height:0;top:24%;opacity:.5}.title-backdrop:before{background:linear-gradient(90deg,rgba(3,9,7,.92),rgba(3,9,7,.42)),linear-gradient(0deg,#030906e8,transparent 70%),url("https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1600&q=85") center/cover}.primary-button{min-width:250px}}
 
 /* CYBERPUNK VISUAL GRADE — forest gameplay remains unchanged */
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&display=swap');
 :root{--line:rgba(76,220,255,.28);--accent:#63e9ff;--cyber-pink:#ff4fc8;--mono:"Orbitron","DM Mono",monospace}
 :root{color:#e6f7ff;background:#050817}
 body{background:#050817}
