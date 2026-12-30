@@ -64,7 +64,7 @@ if (check.status !== 0) {
 
 
 const collisionTests = readFileSync(new URL('./world-collision.test.mjs', import.meta.url), 'utf8');
-for (const marker of ["player can enter the cabin through the open doorway", "player cannot enter through the solid front wall beside the doorway"]) {
+for (const marker of ["player can enter the cabin through the open doorway", "player cannot enter through the solid front wall beside the doorway", "closed cabin door blocks the doorway", "opened cabin door leaves a walkable doorway"]) {
   if (!collisionTests.includes(marker)) {
     console.error(`Missing cabin collision regression test: ${marker}`);
     process.exit(1);
