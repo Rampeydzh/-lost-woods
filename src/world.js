@@ -2,6 +2,17 @@ import * as THREE from 'three';
 
 const randSeed = seed => { let t = seed >>> 0; return () => { t += 0x6D2B79F5; let x = t; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; };
 const color = hex => new THREE.Color(hex);
+
+function mesh(parent, geometry, material, position, scale = [1, 1, 1], rotation = [0, 0, 0]) {
+  const object = new THREE.Mesh(geometry, material);
+  object.position.set(...position);
+  object.scale.set(...scale);
+  object.rotation.set(...rotation);
+  object.castShadow = true;
+  object.receiveShadow = true;
+  parent.add(object);
+  return object;
+}
 function canvasTexture(kind, size = 512) {
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d');
