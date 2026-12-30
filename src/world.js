@@ -430,7 +430,7 @@ function createTrees(scene) {
         );
         dummy.rotation.set(0, random() * Math.PI * 2, 0);
         dummy.updateMatrix();
-        const variant = (pineCount + tier + count) % pineLayerMeshes.length;
+        const variant = (count + tier) % pineLayerMeshes.length;
         const instance = pineLayerCounts[variant]++;
         pineLayerMeshes[variant].setMatrixAt(instance, dummy.matrix);
         pineLayerMeshes[variant].setColorAt(instance, tint.clone().multiplyScalar(1 - tier * .055 + (random() - .5) * .05));
