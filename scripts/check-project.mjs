@@ -52,7 +52,7 @@ const requiredMarkers = [
   'function startForestAudio()',
   "deerState='graze'",
   "deerState='flee'",
-  'const animal=creatures.deer.root,deerLegs=creatures.deer.legs.upper',
+  'const animal=forestCreatures.deer.root,deerLegs=forestCreatures.deer.legs.upper',
   'function pauseForestAudio()',
   'forestAudio.wind.gain.setTargetAtTime(.022+weather*.018',
   'Math.abs(player.x-2)<1.45&&player.z>-44.35&&player.z<-43.0',
@@ -263,7 +263,7 @@ if (forestModelDeclaration < 0 || forestModelFactory < 0 || forestModelInitializ
   console.error('Forest model binding must be var-hoisted before mission helpers and assigned before mission use.');
   process.exit(1);
 }
-if (source.includes('creatures')) {
+if (source.includes('let creatures') || source.includes('const creatures') || source.includes('var creatures') || source.includes('creatures.deer') || source.includes('creatures.wolf') || source.includes('creatures.fox')) {
   console.error('Legacy creature binding can reintroduce the startup temporal-dead-zone error.');
   process.exit(1);
 }
