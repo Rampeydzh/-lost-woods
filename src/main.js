@@ -5,6 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createForestWorld, terrainHeight, riverCenterZ, createCampfire, createTent } from './world.js';
+import { createWildlife } from './wildlife.js';
 import { loadPlayerCharacter } from './character.js';
 import { createPlayerState, tickSurvival, movementVector, getDaylight, getClock, nextDawn, craftMedkit, useMedkit, addJournal, saveSnapshot, applyQuestBit, questProgress, distance2D, clamp } from './core.js';
 
@@ -44,6 +45,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 20), skyMaterial);
 sky.frustumCulled = false; scene.add(sky);
 
 const world = createForestWorld(scene);
+const wildlife = createWildlife(scene, terrainHeight);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .14, .55, .88);
@@ -268,6 +270,14 @@ function nearestInteractable() {
     const d = distance2D(playerPosition, tent.position);
     if (d < 3.5 && d < bestD) { best = { ...tent, label: 'ОТДОХНУТЬ В ПАЛАТКЕ' }; bestD = d; }
   }
+  if (!best) {
+    let closest = null, closestDistance = 8.5;
+    for (const animal of wildlife.animals) {
+      const d = distance2D(playerPosition, { x: animal.x, z: animal.z });
+      if (!animal.observed && d > 3.2 && d < closestDistance) { closest = animal; closestDistance = d; }
+    }
+    if (closest) best = { type: 'wildlife', animal: closest, position: new THREE.Vector3(closest.x, terrainHeight(closest.x, closest.z), closest.z), label: 'НАБЛЮДАТЬ · ' + closest.label };
+  }
   return best;
 }
 function restAtPlace(name) {
@@ -300,6 +310,7 @@ function interact() {
     if (questProgress(state) >= 3) { journal('Экспедиция завершена. Связь со спасательной группой восстановлена.', 'ИТОГ'); say('ЭКСПЕДИЦИЯ ЗАВЕРШЕНА'); }
     else restAtPlace('СТОРОЖКА');
   } else if (item.type === 'campfire' || item.type === 'tent') restAtPlace(item.type === 'campfire' ? 'КОСТЁР' : 'ПАЛАТКА');
+  else if (item.type === 'wildlife') { item.animal.observed = true; journal('Ты спокойно наблюдал за животным: ' + item.animal.label.toLowerCase() + '.', 'ЖИВАЯ ПРИРОДА'); say('ЖИВОЕ СУЩЕСТВО ЗАМЕЧЕНО · ' + item.animal.label); }
   currentInteraction = null; $('interaction').classList.add('hidden');
 }
 function updateInteraction() {
@@ -359,6 +370,12 @@ function renderMap(canvasElement) {
     else if (item.type === 'crate') ctx.fillStyle = '#d4af7b';
     else ctx.fillStyle = '#8db28b';
     ctx.beginPath(); ctx.arc(p.x, p.y, canvasElement.width > 300 ? 5 : 2.5, 0, Math.PI * 2); ctx.fill();
+  }
+  for (const animal of wildlife.animals) {
+    const p = point(animal.x, animal.z);
+    if (p.x < 0 || p.x > size || p.y < 0 || p.y > size) continue;
+    ctx.fillStyle = animal.type === 'deer' ? '#d9c28f' : animal.type === 'fox' ? '#d18a58' : '#9fa9a1';
+    ctx.beginPath(); ctx.arc(p.x, p.y, canvasElement.width > 300 ? 5 : 3, 0, Math.PI * 2); ctx.fill();
   }
   const cabin = point(0, -31); ctx.fillStyle = '#d5af7a'; ctx.fillRect(cabin.x - 4, cabin.y - 4, 8, 8);
   ctx.restore();
@@ -489,6 +506,7 @@ function updatePlayer(dt) {
 }
 function updateWorld(dt) {
   elapsed += dt;
+  wildlife.update(dt, playerPosition, elapsed);
   rainLevel = Math.max(0, Math.min(1, .5 + .5 * Math.sin(elapsed * .018 - 1.7)));
   world.rain.update(dt, playerPosition, rainLevel > .61 ? rainLevel : 0);
   if (world.leafMat.userData.shader) world.leafMat.userData.shader.uniforms.uForestTime.value = elapsed;
