@@ -646,12 +646,68 @@ const keys={};let yaw=0,pitch=0,locked=false,charge=100,lightOn=true,signals=0,g
 const survival=createSurvivalState();let mapExpanded=false,mapRefreshTimer=0,sprintExhausted=false;
 let worldMinutes=20*60+45,worldClockTimer=0,landmarkTimer=0,medkits=0;const customWaypoints=[];const discoveredLandmarks=new Set();
 let jumpVelocity=0,onGround=true,jumpQueued=false,inventoryOpen=false;
+function updateWorldClock(){
+ const clockLabel=document.getElementById('worldClock');if(!clockLabel)return;
+ const parts=getWorldClockLabel(worldMinutes),daylight=getDaylightFactor(worldMinutes);
+ const phase=daylight>.7?'ДЕНЬ':daylight>.08?'РАССВЕТ / ЗАКАТ':'НОЧЬ';
+ clockLabel.textContent='ДЕНЬ '+parts.day+' · '+parts.time+' · '+phase+' · РАЗВЕДАНО '+discoveredLandmarks.size;
+}
+function applyDayNightLighting(){
+ const daylight=getDaylightFactor(worldMinutes),night=1-daylight;
+ skyMat.uniforms.uDaylight.value=daylight;
+ hemisphereLight.intensity=.18+daylight*.62;
+ moon.intensity=.16+daylight*.92;
+ moon.color.setRGB(.58+daylight*.34,.68+daylight*.25,.86-daylight*.10);
+ forestFill.intensity=.055+daylight*.18;
+ stars.material.opacity=.82*night;
+ fireflies.material.opacity=.68*night;
+ moonDisc.visible=night>.18;moonHalo.visible=night>.18;
+ const phase=(worldMinutes%1440)/1440*Math.PI*2;
+ moonDisc.position.set(player.x+Math.cos(phase)*70,38+Math.sin(phase)*24,player.z-85);
+ moonHalo.position.copy(moonDisc.position);
+ scene.fog.color.lerpColors(fogNightColor,fogDayColor,daylight*.82);
+ updateWorldClock();
+}
+function sleepAtSafePlace(place){
+ worldMinutes=nextMorningMinutes(worldMinutes,6,30);
+ survival.stamina=100;survival.warmth=100;survival.hunger=Math.max(0,survival.hunger-5);
+ survival.health=Math.min(100,survival.health+6);charge=Math.min(100,charge+70);
+ lightOn=true;flashlight.visible=true;syncFlashlightQuality();
+ let regrown=0;
+ for(const bush of bushes){
+  if(bush.berryReadyAt>0||bush.berries.some(berry=>!berry.visible)){
+   bush.berryReadyAt=0;for(const berry of bush.berries)berry.visible=true;regrown++;
+  }
+ }
+ for(const item of worldLoot){
+  if(!item.active&&(item.type==='herb'||item.type==='mushroom')){item.active=true;item.object.visible=true;regrown++}
+ }
+ updateResourceHud();updateSurvivalHud();applyDayNightLighting();
+ recordJournal('Отдых в безопасном месте: '+place+'. Проснулся в 06:30. Восстановлены силы, тепло и заряд фонаря.','СОН');
+ say('ТЫ ПРОСПАЛ ДО 06:30 · ВОССТАНОВЛЕНО РЕСУРСОВ: '+regrown);saveGame();
+}
 function updateSurvivalHud(){const hp=Math.max(0,Math.min(100,survival.health)),food=Math.max(0,Math.min(100,survival.hunger)),stamina=Math.max(0,Math.min(100,survival.stamina)),warmth=Math.max(0,Math.min(100,survival.warmth));document.getElementById('healthValue').textContent=Math.round(hp);document.getElementById('hungerValue').textContent=Math.round(food);document.getElementById('staminaValue').textContent=Math.round(stamina);document.getElementById('warmthValue').textContent=Math.round(warmth);document.getElementById('healthFill').style.width=hp+'%';document.getElementById('hungerFill').style.width=food+'%';document.getElementById('staminaFill').style.width=stamina+'%';document.getElementById('warmthFill').style.width=warmth+'%';document.getElementById('warmthFill').style.background=warmth<25?'#bd826a':'#d4a16e'}
-function refreshInventory(){const rows=[['Дерево',collectedWood],['Камень',collectedStone],['Лесные травы',collectedHerbs],['Грибы',collectedMushrooms],['Ягоды',collectedBerries],['Топор',hasAxe?'Есть':'Нет'],['Полевая рация',hasRadio?'Есть':'Нет'],['Заряд фонаря',Math.round(charge)+'%'],['Выносливость',Math.round(survival.stamina)+'%'],['Тепло',Math.round(survival.warmth)+'%']];document.getElementById('inventoryItems').innerHTML=rows.map(([name,value])=>'<div class="inventoryItem">'+name+'<br><b>'+value+'</b></div>').join('')}
+function refreshInventory(){const rows=[['Дерево',collectedWood],['Камень',collectedStone],['Лесные травы',collectedHerbs],['Грибы',collectedMushrooms],['Ягоды',collectedBerries],['Аптечки',medkits],['Топор',hasAxe?'Есть':'Нет'],['Полевая рация',hasRadio?'Есть':'Нет'],['Заряд фонаря',Math.round(charge)+'%'],['Выносливость',Math.round(survival.stamina)+'%'],['Тепло',Math.round(survival.warmth)+'%']];document.getElementById('inventoryItems').innerHTML=rows.map(([name,value])=>'<div class="inventoryItem">'+name+'<br><b>'+value+'</b></div>').join('')}
 function toggleInventory(force){inventoryOpen=typeof force==='boolean'?force:!inventoryOpen;document.getElementById('inventoryOverlay').style.display=inventoryOpen?'grid':'none';if(inventoryOpen)refreshInventory()}
 function eatBerries(){const result=feedSurvival(survival,collectedBerries);if(!result.eaten){say('В ИНВЕНТАРЕ НЕТ ЯГОД');return}collectedBerries=result.berries;updateResourceHud();updateSurvivalHud();refreshInventory();saveGame();say('ТЫ СЪЕЛ ЯГОДЫ · ГОЛОД УМЕНЬШИЛСЯ')}
 document.getElementById('eatBerriesBtn').addEventListener('click',eatBerries);
 document.getElementById('closeInventoryBtn').addEventListener('click',()=>toggleInventory(false));
+function craftMedkit(){
+ const result=craftMedicalKit(collectedHerbs,medkits);
+ if(!result.crafted){say('НУЖНО 3 ЕДИНИЦЫ ЛЕСНЫХ ТРАВ');return}
+ collectedHerbs=result.herbs;medkits=result.kits;updateResourceHud();refreshInventory();
+ recordJournal('Собрана полевая аптечка из лесных трав.','СНАРЯЖЕНИЕ');
+ say('АПТЕЧКА СОБРАНА · ВСЕГО: '+medkits);saveGame();
+}
+function useMedkit(){
+ const result=useMedicalKit(survival.health,medkits);
+ if(!result.used){say(medkits<1?'НЕТ АПТЕЧЕК В ИНВЕНТАРЕ':'ЗДОРОВЬЕ УЖЕ ПОЛНОЕ');return}
+ survival.health=result.health;medkits=result.kits;updateSurvivalHud();refreshInventory();
+ recordJournal('Использована полевая аптечка. Здоровье восстановлено.','МЕДИЦИНА');
+ say('АПТЕЧКА ИСПОЛЬЗОВАНА · ЗДОРОВЬЕ '+Math.round(survival.health)+'%');saveGame();
+}
+document.getElementById('craftMedkitBtn').addEventListener('click',craftMedkit);
+document.getElementById('useMedkitBtn').addEventListener('click',useMedkit);
 let missionStage=0,missionTracksFound=0,foxMoving=false,foxTarget=null;
 const missionTracks=[];
 
@@ -672,6 +728,20 @@ function refreshJournal(){
   if(Number.isFinite(entry.x)&&Number.isFinite(entry.z)){const coords=document.createElement('div');coords.className='journalEntryCoords';coords.textContent='КООРДИНАТЫ · X '+entry.x+' / Z '+entry.z;card.append(coords)}
   list.append(card);
  }
+}
+function markLandmark(id,label){
+ if(discoveredLandmarks.has(id))return false;
+ discoveredLandmarks.add(id);
+ recordJournal('Обнаружена новая локация: '+label+'.','ИССЛЕДОВАНИЕ');
+ say('НОВАЯ ЛОКАЦИЯ · '+label+' · '+discoveredLandmarks.size);
+ updateWorldClock();
+ return true;
+}
+function updateLandmarkDiscovery(){
+ if(Math.hypot(player.x-2,player.z+46)<9)markLandmark('ranger-cabin','СТАРАЯ СТОРОЖКА');
+ for(let i=0;i<LAKES.length;i++){const lake=LAKES[i];if(Math.hypot(player.x-lake.x,player.z-lake.z)<lake.r+7)markLandmark('lake-'+i,'ЛЕСНОЕ ОЗЕРО '+String(i+1).padStart(2,'0'))}
+ for(let i=0;i<posts.length;i++){if(posts[i].p.position.distanceTo(player)<6)markLandmark('signal-post-'+i,'СИГНАЛЬНЫЙ МАЯК '+(i+1))}
+ for(const house of worldHouses){if(Math.hypot(player.x-house.x,player.z-house.z)<Math.max(house.plan.width,house.plan.depth)*.65+5){const id='house-'+Math.round(house.x)+'-'+Math.round(house.z);markLandmark(id,house.houseType.toUpperCase())}}
 }
 function recordJournal(text,category='ПОЛЕВАЯ ЗАПИСЬ'){
  const stamp=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
