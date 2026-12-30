@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const CHARACTER_URL = 'https://tevy.dev/models/hiker/v1/lod0.glb';
+const CHARACTER_URL = 'https://threejs.org/examples/models/gltf/Soldier.glb';
 const UP = new THREE.Vector3(0, 1, 0);
 
 function mesh(parent, geometry, material, position, scale = [1, 1, 1], rotation = [0, 0, 0]) {
@@ -129,7 +129,6 @@ export async function loadPlayerCharacter() {
   if (isFallback || !gltf) return createFallbackCharacter();
   const root = new THREE.Group(); root.name = 'field-operative';
   const model = gltf.scene; root.add(model);
-  model.rotation.y = Math.PI; // Asset faces +Z; gameplay rig uses -Z as forward.
   const bounds = new THREE.Box3().setFromObject(model), size = new THREE.Vector3();
   bounds.getSize(size);
   if (size.y > 0) model.scale.setScalar(1.78 / size.y);
@@ -155,10 +154,12 @@ export async function loadPlayerCharacter() {
     return null;
   };
   const handBone = getBone(['righthand', 'handr', 'handright', 'hand_r', 'mixamorigrighthand']);
+  const spineBone = getBone(['mixamorigspine2', 'mixamorigspine1', 'spine2', 'spine1', 'spine']);
   let Backpack = null;
   model.traverse(object => { if (/backpack|rucksack|day.?pack/i.test(object.name || '')) Backpack = object; });
+  if (!Backpack) Backpack = addBackpack(spineBone || root, spineBone ? [0, .04, .15] : [0, 1.15, .20]);
   const lampAnchor = new THREE.Group(); lampAnchor.name = 'RightHand';
-  lampAnchor.position.set(.015, -.01, .015); lampAnchor.rotation.y = Math.PI;
+  lampAnchor.position.set(.015, -.01, .015);
   if (handBone) handBone.add(lampAnchor); else { lampAnchor.position.set(.28, 1.0, .06); root.add(lampAnchor); }
   const flashlightModel = makeFlashlight(lampAnchor);
   const mixer = new THREE.AnimationMixer(model);
