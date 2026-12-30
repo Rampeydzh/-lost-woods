@@ -91,6 +91,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 20), skyMaterial);
 sky.frustumCulled = false; scene.add(sky);
 
 const world = createForestWorld(scene);
+for (const sector of world.streamChunks) sector.mesh.visible = false;
 const wildlife = createWildlife(scene, terrainHeight);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -356,24 +357,28 @@ function updateCamera(dt) {
 }
 function resolveWorldCollision(position) {
   const playerRadius = .47;
-  for (const tree of world.trees) {
-    const dx = position.x - tree.x, dz = position.z - tree.z;
-    const radius = playerRadius + (tree.radius || .42);
-    const distance = Math.hypot(dx, dz);
-    if (distance < radius) {
-      const push = (radius - distance) / Math.max(distance, .001);
-      position.x += (dx || .01) * push; position.z += (dz || .01) * push;
+  const resolveBuckets = spatial => {
+    if (!spatial) return;
+    const cell = spatial.cellSize;
+    const cx = Math.floor(position.x / cell), cz = Math.floor(position.z / cell);
+    for (let z = cz - 1; z <= cz + 1; z++) {
+      for (let x = cx - 1; x <= cx + 1; x++) {
+        const items = spatial.buckets.get(x + ':' + z);
+        if (!items) continue;
+        for (const item of items) {
+          const dx = position.x - item.x, dz = position.z - item.z;
+          const radius = playerRadius + (item.radius || .42);
+          const distance = Math.hypot(dx, dz);
+          if (distance < radius) {
+            const push = (radius - distance) / Math.max(distance, .001);
+            position.x += (dx || .01) * push; position.z += (dz || .01) * push;
+          }
+        }
+      }
     }
-  }
-  for (const rock of world.rockPositions) {
-    const dx = position.x - rock.x, dz = position.z - rock.z;
-    const radius = playerRadius + rock.radius;
-    const distance = Math.hypot(dx, dz);
-    if (distance < radius) {
-      const push = (radius - distance) / Math.max(distance, .001);
-      position.x += (dx || .01) * push; position.z += (dz || .01) * push;
-    }
-  }
+  };
+  resolveBuckets(world.treeBuckets);
+  resolveBuckets(world.rockBuckets);
 }
 function resolveCabinCollision(position) {
   const x = position.x, z = position.z + 31;
