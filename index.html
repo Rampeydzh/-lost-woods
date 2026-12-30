@@ -501,9 +501,25 @@ function updateWorldStreaming(){
  for(let x=cx-TILE_RADIUS;x<=cx+TILE_RADIUS;x++)for(let z=cz-TILE_RADIUS;z<=cz+TILE_RADIUS;z++)buildWorldTile(x,z);
  for(const [key,group] of worldTiles){const [x,z]=key.split(',').map(Number);if(Math.abs(x-cx)>TILE_RADIUS+1||Math.abs(z-cz)>TILE_RADIUS+1){scene.remove(group);for(const collider of group.userData.colliders){const i=worldColliders.indexOf(collider);if(i>=0)worldColliders.splice(i,1)}for(let i=worldLoot.length-1;i>=0;i--)if(worldLoot[i].owner===group)worldLoot.splice(i,1);group.traverse(o=>{if(o.geometry&&o.geometry!==leafGeo&&o.geometry!==grassGeo&&o.geometry!==tallGrassGeo&&o.geometry!==tileFernGeometry&&o.geometry!==resourceGeometry.wood&&o.geometry!==resourceGeometry.herb&&o.geometry!==resourceGeometry.mushroom&&o.geometry!==resourceGeometry.stone)o.geometry.dispose?.()});for(let i=worldTrees.length-1;i>=0;i--)if(worldTrees[i].owner===group)worldTrees.splice(i,1);for(let i=worldHouses.length-1;i>=0;i--)if(worldHouses[i].owner===group)worldHouses.splice(i,1);for(let i=worldRivers.length-1;i>=0;i--)if(worldRivers[i].owner===group)worldRivers.splice(i,1);for(let i=bridgePlatforms.length-1;i>=0;i--)if(bridgePlatforms[i].owner===group)bridgePlatforms.splice(i,1);housePlanCache.delete(key);worldTiles.delete(key)}}
 }
-let collectedWood=0,collectedHerbs=0,collectedMushrooms=0,collectedStone=0,collectedBerries=0,hasAxe=false,axeSwingTimer=0;const shelters=[];
-function updateResourceHud(){const el=document.getElementById('resources');if(el)el.textContent='ДЕРЕВО: '+collectedWood+' · КАМЕНЬ: '+collectedStone+' · ТРАВЫ: '+collectedHerbs+' · ГРИБЫ: '+collectedMushrooms+' · ЯГОДЫ: '+collectedBerries+' · '+(hasAxe?'ТОПОР ЕСТЬ':'БЕЗ ТОПОРА')}
+let collectedWood=0,collectedHerbs=0,collectedMushrooms=0,collectedStone=0,collectedBerries=0,hasAxe=false,hasRadio=false,axeSwingTimer=0;const shelters=[];
+function updateResourceHud(){const el=document.getElementById('resources');if(el)el.textContent='ДЕРЕВО: '+collectedWood+' · КАМЕНЬ: '+collectedStone+' · ТРАВЫ: '+collectedHerbs+' · ГРИБЫ: '+collectedMushrooms+' · ЯГОДЫ: '+collectedBerries+' · '+(hasAxe?'ТОПОР ЕСТЬ':'БЕЗ ТОПОРА')+' · '+(hasRadio?'РАЦИЯ ЕСТЬ':'БЕЗ РАЦИИ')}
 const campfires=[];
+function lootHouseContainer(search){
+ if(!search||search.used)return;search.used=true;searchedContainerIds.add(search.id);search.lid.rotation.x=-1.05;
+ const roll=Math.random();let note='';
+ if(!hasAxe&&roll<.17){hasAxe=true;axeView.visible=true;note='НАЙДЕН ТОПОР · ТЕПЕРЬ МОЖНО РУБИТЬ ДЕРЕВЬЯ'}
+ else if(!hasRadio&&roll<.29){hasRadio=true;note='НАЙДЕНА ПОЛЕВАЯ РАЦИЯ · G — ОТПРАВИТЬ СИГНАЛ'}
+ else if(roll<.55){const wood=1+Math.floor(Math.random()*3),stone=1+Math.floor(Math.random()*2);collectedWood+=wood;collectedStone+=stone;note='НАЙДЕНЫ МАТЕРИАЛЫ · ДЕРЕВО +'+wood+' · КАМЕНЬ +'+stone}
+ else if(roll<.74){const herbs=1+Math.floor(Math.random()*2),mush=Math.random()>.55?1:0;collectedHerbs+=herbs;collectedMushrooms+=mush;note='НАЙДЕНЫ ЛЕСНЫЕ ПРИПАСЫ · ТРАВЫ +'+herbs+(mush?' · ГРИБЫ +1':'')}
+ else if(roll<.9){const berries=2+Math.floor(Math.random()*3);collectedBerries+=berries;note='НАЙДЕНЫ ЯГОДЫ · +'+berries}
+ else{charge=Math.min(100,charge+24);note='НАЙДЕНА БАТАРЕЯ · ЗАРЯД ФОНАРЯ +24%'}
+ updateResourceHud();document.getElementById('charge').style.width=charge+'%';if(inventoryOpen)refreshInventory();say(note);saveGame();
+}
+function emitRadioSignal(){
+ if(!hasRadio){say('НУЖНА ПОЛЕВАЯ РАЦИЯ · ИЩИ ЕЁ В ЯЩИКАХ');return}
+ const material=new THREE.MeshBasicMaterial({color:0xb9e8a0,transparent:true,opacity:.82,side:THREE.DoubleSide,depthWrite:false});
+ const ring=new THREE.Mesh(new THREE.RingGeometry(.72,.9,48),material);ring.rotation.x=-Math.PI/2;ring.position.set(player.x,terrainHeight(player.x,player.z)+.16,player.z);scene.add(ring);activeSignalPulses.push({mesh:ring,material,start:clock.elapsedTime});say('РАДИОСИГНАЛ ОТПРАВЛЕН · ТВОЯ ПОЗИЦИЯ ОТМЕЧЕНА');
+}
 function craftAxe(){
  if(hasAxe){say('ТОПОР УЖЕ СДЕЛАН');return}
  if(collectedWood<2||collectedStone<3){say('НУЖНО 2 ДЕРЕВА И 3 КАМНЯ · СОБЕРИ ИХ В ЛЕСУ');return}
@@ -534,7 +550,7 @@ const keys={};let yaw=0,pitch=0,locked=false,charge=100,lightOn=true,signals=0,g
 const survival=createSurvivalState();
 let jumpVelocity=0,onGround=true,jumpQueued=false,inventoryOpen=false;
 function updateSurvivalHud(){const hp=Math.max(0,Math.min(100,survival.health)),food=Math.max(0,Math.min(100,survival.hunger));document.getElementById('healthValue').textContent=Math.round(hp);document.getElementById('hungerValue').textContent=Math.round(food);document.getElementById('healthFill').style.width=hp+'%';document.getElementById('hungerFill').style.width=food+'%'}
-function refreshInventory(){const rows=[['Дерево',collectedWood],['Камень',collectedStone],['Лесные травы',collectedHerbs],['Грибы',collectedMushrooms],['Ягоды',collectedBerries],['Топор',hasAxe?'Есть':'Нет']];document.getElementById('inventoryItems').innerHTML=rows.map(([name,value])=>'<div class="inventoryItem">'+name+'<br><b>'+value+'</b></div>').join('')}
+function refreshInventory(){const rows=[['Дерево',collectedWood],['Камень',collectedStone],['Лесные травы',collectedHerbs],['Грибы',collectedMushrooms],['Ягоды',collectedBerries],['Топор',hasAxe?'Есть':'Нет'],['Полевая рация',hasRadio?'Есть':'Нет'],['Заряд фонаря',Math.round(charge)+'%']];document.getElementById('inventoryItems').innerHTML=rows.map(([name,value])=>'<div class="inventoryItem">'+name+'<br><b>'+value+'</b></div>').join('')}
 function toggleInventory(force){inventoryOpen=typeof force==='boolean'?force:!inventoryOpen;document.getElementById('inventoryOverlay').style.display=inventoryOpen?'grid':'none';if(inventoryOpen)refreshInventory()}
 function eatBerries(){const result=feedSurvival(survival,collectedBerries);if(!result.eaten){say('В ИНВЕНТАРЕ НЕТ ЯГОД');return}collectedBerries=result.berries;updateResourceHud();updateSurvivalHud();refreshInventory();saveGame();say('ТЫ СЪЕЛ ЯГОДЫ · ГОЛОД УМЕНЬШИЛСЯ')}
 document.getElementById('eatBerriesBtn').addEventListener('click',eatBerries);
@@ -1079,10 +1095,7 @@ function interact(){
  for(const h of worldHouses){
   const doorDistance=Math.hypot(player.x-h.x,player.z-(h.z+5));
   if(doorDistance<3.4){setWorldHouseDoor(h,!h.doorOpen);say(h.doorOpen?'ДВЕРЬ ДОМА ОТКРЫТА':'ДВЕРЬ ДОМА ЗАКРЫТА');return}
-  if(h.doorOpen&&!h.search.used&&Math.hypot(player.x-h.search.x,player.z-h.search.z)<2.8){
-   h.search.used=true;h.search.lid.rotation.x=-1.05;collectedWood+=2;collectedStone+=1;
-   if(Math.random()>.45)collectedHerbs++;updateResourceHud();say('ЯЩИК ОБЫСКАН · НАЙДЕНЫ ПРИПАСЫ И МАТЕРИАЛЫ');return
-  }
+  if(h.doorOpen){let nearest=null,nearDistance=2.8;for(const box of h.searches){if(box.used)continue;const distance=Math.hypot(player.x-box.x,player.z-box.z);if(distance<nearDistance){nearest=box;nearDistance=distance}}if(nearest){lootHouseContainer(nearest);return}}
  }
 
  for(const tent of shelters){if(Math.hypot(tent.x-player.x,tent.z-player.z)<3.2){charge=Math.min(100,charge+18);say('ТЫ ОТДОХНУЛ В УКРЫТИИ · ПРОГРЕСС СОХРАНЁН');saveGame();return}}
@@ -1126,7 +1139,7 @@ function updateInteractionHint(){
  else if(posts.some(q=>!q.active&&q.p.position.distanceTo(player)<3.2))hint='E — ВКЛЮЧИТЬ СИГНАЛЬНЫЙ МАЯК';
  else if(campfires.some(q=>Math.hypot(q.g.position.x-player.x,q.g.position.z-player.z)<3.2))hint='E — СОГРЕТЬСЯ У КОСТРА';
  else if(worldHouses.some(h=>Math.hypot(player.x-h.x,player.z-(h.z+5))<3.4)){const h=worldHouses.find(h=>Math.hypot(player.x-h.x,player.z-(h.z+5))<3.4);hint=(h.doorOpen?'E — ЗАКРЫТЬ ДВЕРЬ · ':'E — ОТКРЫТЬ ДВЕРЬ · ')+h.houseType}
- else if(worldHouses.some(h=>h.doorOpen&&!h.search.used&&Math.hypot(player.x-h.search.x,player.z-h.search.z)<2.8))hint='E — ОБЫСКАТЬ ЯЩИК · ВНУТРИ МОГУТ БЫТЬ ПРИПАСЫ';
+ else if(worldHouses.some(h=>h.doorOpen&&h.searches.some(box=>!box.used&&Math.hypot(player.x-box.x,player.z-box.z)<2.8)))hint='E — ОБЫСКАТЬ ЯЩИК · ВНУТРИ СЛУЧАЙНЫЙ ЛУТ';
  else if(worldHouses.some(h=>Math.hypot(player.x-h.x,player.z-h.z)<Math.max(h.plan.width,h.plan.depth)*.78+3.5)){const h=worldHouses.find(h=>Math.hypot(player.x-h.x,player.z-h.z)<Math.max(h.plan.width,h.plan.depth)*.78+3.5);hint=h.houseType+' · '+h.houseHint}
 
  else if(shelters.some(q=>Math.hypot(q.x-player.x,q.z-player.z)<3.2))hint='E — ОТДОХНУТЬ В УКРЫТИИ';
