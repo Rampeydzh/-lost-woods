@@ -43,6 +43,7 @@ document.getElementById('start').addEventListener('click',()=>{if(!window.__lost
 </script>
 <script type="module">
 import * as THREE from 'three';
+import { moveCircleAgainstAabbs } from './src/world-collision.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -71,29 +72,13 @@ const barkTexture=makeNoiseTexture('#40372a',.3,true);barkTexture.repeat.set(2,3
 const groundMat=new THREE.MeshPhysicalMaterial({color:0x405541,map:groundTexture,bumpMap:groundTexture,bumpScale:.16,roughness:.76,metalness:.02,clearcoat:.38,clearcoatRoughness:.24});const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220,1,1),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
 const keys={};let yaw=0,pitch=0,locked=false,charge=100,lightOn=true,signals=0,gameStarted=false;let joyX=0,joyY=0,lookPointer=null,lastLookX=0,lastLookY=0;const clock=new THREE.Clock();const player=new THREE.Vector3(0,1.7,8);const message=document.getElementById('message');
 function say(t){message.textContent=t;message.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>message.style.opacity=0,2300)}
-// Collision uses the cabin's actual body bounds and a rounded player footprint.
+// Shared swept-circle collision prevents wall clipping and spawn-inside recovery.
 const worldColliders=[{minX:-1,maxX:5,minZ:-48.5,maxZ:-43.5}];
 const PLAYER_RADIUS=.48;
-function overlapsWorldCollider(x,z,collider){
- const nearestX=Math.max(collider.minX,Math.min(collider.maxX,x));
- const nearestZ=Math.max(collider.minZ,Math.min(collider.maxZ,z));
- const dx=x-nearestX,dz=z-nearestZ;
- return dx*dx+dz*dz<PLAYER_RADIUS*PLAYER_RADIUS;
-}
-function resolveSpawnOverlap(){
- for(const collider of worldColliders){
-  if(player.x>collider.minX&&player.x<collider.maxX&&player.z>collider.minZ&&player.z<collider.maxZ){
-   const exits=[{d:player.x-collider.minX,axis:'x',value:collider.minX-PLAYER_RADIUS},{d:collider.maxX-player.x,axis:'x',value:collider.maxX+PLAYER_RADIUS},{d:player.z-collider.minZ,axis:'z',value:collider.minZ-PLAYER_RADIUS},{d:collider.maxZ-player.z,axis:'z',value:collider.maxZ+PLAYER_RADIUS}].sort((a,b)=>a.d-b.d);
-   player[exits[0].axis]=exits[0].value;
-  }
- }
-}
 function movePlayerWithCollisions(delta){
- resolveSpawnOverlap();
- const nextX=player.x+delta.x;
- if(!worldColliders.some(c=>overlapsWorldCollider(nextX,player.z,c)))player.x=nextX;
- const nextZ=player.z+delta.z;
- if(!worldColliders.some(c=>overlapsWorldCollider(player.x,nextZ,c)))player.z=nextZ;
+ const next=moveCircleAgainstAabbs(player.x,player.z,delta.x,delta.z,PLAYER_RADIUS,worldColliders);
+ player.x=next.x;
+ player.z=next.z;
 }
 // A winding trail made from flattened, irregular patches.
 const pathMat=new THREE.MeshStandardMaterial({color:0x283027,roughness:1});
