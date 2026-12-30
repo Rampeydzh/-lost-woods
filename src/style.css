@@ -132,3 +132,34 @@ body{background:#050817}
 .fps-label{font-size:8px;color:#8fe9c7!important;letter-spacing:1px;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:760px){.fps-label{display:none}}
 /* Richer forest daylight palette */
+
+
+/* THE 67 FOREST ODDITIES — collectible secrets and a compact field codex */
+.resources{flex-wrap:wrap;max-width:min(440px,calc(100vw - 32px));row-gap:7px}
+.resources span:last-child{color:#72eaff}
+.resources span:last-child b{color:#b8f7ff}
+.fieldbook-panel{width:min(820px,calc(100vw - 28px));max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+.fieldbook-summary{padding:12px 14px;margin-bottom:12px;background:#0a1c31;border:1px solid #48d9ef36}
+.fieldbook-summary>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.fieldbook-summary b{font:10px var(--mono);letter-spacing:1.2px;color:#76eaff}
+.fieldbook-summary span{font-size:10px;color:#9db8c9}
+.fieldbook-track{height:4px;background:#26364a;margin-top:12px;border-radius:4px;overflow:hidden}
+.fieldbook-track i{display:block;width:0;height:100%;background:linear-gradient(90deg,#43dfff,#ff55c9);box-shadow:0 0 10px #3cdfff;transition:width .25s}
+.fieldbook-list{overflow:auto;min-height:0;padding-right:4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.field-entry{min-height:70px;padding:10px 11px;display:grid;grid-template-columns:27px minmax(0,1fr);align-items:start;gap:9px;background:#0c1b30;border:1px solid #40cce52b}
+.field-entry.found{border-color:#58e6ee65;background:linear-gradient(120deg,#0d2638,#111c31)}
+.field-entry-number{font:10px var(--mono);color:#6ce7ff;padding-top:2px}
+.field-entry-copy{min-width:0}
+.field-entry-copy b{display:block;font:600 10px var(--mono);letter-spacing:.4px;color:#e5faff}
+.field-entry-copy p{font-size:10px;line-height:1.45;color:#9fb7c8;margin:5px 0 0}
+.field-entry.locked .field-entry-copy b{color:#71869a;letter-spacing:1px}
+.field-entry>span{grid-column:2;font:8px var(--mono);letter-spacing:.65px;color:#65eaff;margin-top:2px}
+.field-entry.locked>span{color:#677d91}
+@media(max-width:620px){
+ .resources{max-width:220px;gap:7px 9px;padding:8px}
+ .fieldbook-panel{padding:15px;max-height:92vh}
+ .fieldbook-summary{padding:10px}
+ .fieldbook-summary>div:first-child{align-items:flex-start;flex-direction:column;gap:5px}
+ .fieldbook-list{grid-template-columns:1fr;gap:6px}
+ .field-entry{min-height:62px}
+}
