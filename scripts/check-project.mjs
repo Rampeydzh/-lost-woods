@@ -23,7 +23,7 @@ for (const marker of [
   'requestAnimationFrame(frame)',
   "addEventListener('pointerlockchange'",
   'scene.add(playerRig.root)',
-  'playerRig.lampAnchor.getWorldPosition(lightPosition)',
+  'camera.getWorldDirection(lightDirection)',
   'bindUI(); resize(); updateHUD(); updateMission();',
 ]) {
   if (!main.includes(marker)) throw new Error('Missing runtime system: ' + marker);
