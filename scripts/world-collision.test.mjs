@@ -36,3 +36,24 @@ test('movement remains unchanged when no collider is nearby', () => {
   assert.ok(Math.abs(result.x - 23) < 1e-9);
   assert.ok(Math.abs(result.z - 18) < 1e-9);
 });
+
+
+const cabinWalls = [
+  { minX: -1, maxX: 1.05, minZ: -43.9, maxZ: -43.5 },
+  { minX: 2.95, maxX: 5, minZ: -43.9, maxZ: -43.5 },
+  { minX: -1, maxX: 5, minZ: -48.5, maxZ: -48.1 },
+  { minX: -1, maxX: -.65, minZ: -48.1, maxZ: -43.9 },
+  { minX: 4.65, maxX: 5, minZ: -48.1, maxZ: -43.9 },
+];
+
+test('player can enter the cabin through the open doorway', () => {
+  const result = moveCircleAgainstAabbs(2, -42, 0, -4, radius, cabinWalls);
+  assert.ok(result.z < -44.2);
+  assert.equal(cabinWalls.some((wall) => circleOverlapsAabb(result.x, result.z, radius, wall)), false);
+});
+
+test('player cannot enter through the solid front wall beside the doorway', () => {
+  const result = moveCircleAgainstAabbs(0, -42, 0, -4, radius, cabinWalls);
+  assert.ok(result.z > -43.1);
+  assert.equal(cabinWalls.some((wall) => circleOverlapsAabb(result.x, result.z, radius, wall)), false);
+});
