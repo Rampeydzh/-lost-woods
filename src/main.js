@@ -682,7 +682,7 @@ async function init() {
   try { $('qualitySelect').value = localStorage.getItem('lost-world-quality') || 'ultra'; } catch { $('qualitySelect').value = 'ultra'; }
   $('sensitivity').value = String(mouseSensitivity);
   applyQuality($('qualitySelect').value);
-  resize(); updateHUD(); updateMission();
+  bindUI(); resize(); updateHUD(); updateMission();
   $('bootLabel').textContent = 'ГОТОВО';
   setTimeout(() => $('boot').classList.add('ready'), 240);
   requestAnimationFrame(frame);
