@@ -165,12 +165,19 @@ export async function loadPlayerCharacter() {
   const flashlightModel = makeFlashlight(lampAnchor);
   const mixer = new THREE.AnimationMixer(model);
   const clips = gltf.animations || [], findClip = names => clips.find(clip => names.some(name => clip.name.toLowerCase().includes(name)));
-  const idle = findClip(['idle', 'stand']) || clips[0], walk = findClip(['walk', 'walking']) || idle, run = findClip(['run', 'jog']) || walk;
+  const idle = findClip(['idle', 'stand']) || clips[0], walk = findClip(['walk', 'walking']) || idle, run = findClip(['run', 'jog']) || walk, look = findClip(['look_around', 'lookaround']);
   const actions = new Map();
-  for (const clip of [idle, walk, run]) if (clip && !actions.has(clip.name)) actions.set(clip.name, mixer.clipAction(clip));
-  let active = null;
+  for (const clip of [idle, walk, run, look]) if (clip && !actions.has(clip.name)) actions.set(clip.name, mixer.clipAction(clip));
+  let active = null, idleSince = performance.now(), lookStarted = 0, playingLook = false;
   function setMotion(moving, running) {
-    const targetClip = running ? run : moving ? walk : idle;
+    const now = performance.now();
+    let targetClip;
+    if (moving) { idleSince = now; playingLook = false; targetClip = running ? run : walk; }
+    else {
+      if (look && !playingLook && now - idleSince > 14000) { playingLook = true; lookStarted = now; }
+      if (playingLook && now - lookStarted < 4700) targetClip = look;
+      else { if (playingLook) idleSince = now; playingLook = false; targetClip = idle; }
+    }
     if (!targetClip) return;
     const target = actions.get(targetClip.name);
     if (!target || target === active) { if (target) target.timeScale = running ? 1.42 : 1; return; }
