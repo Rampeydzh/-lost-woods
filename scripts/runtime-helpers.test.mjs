@@ -12,7 +12,7 @@ test('viewport metrics clamp invalid dimensions and excessive pixel ratios', () 
 });
 
 test('keyboard controls include movement, actions and both modifier sides', () => {
-  for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyF', 'ShiftRight', 'ControlRight', 'Escape']) {
+  for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyF', 'ShiftRight', 'ControlRight', 'Escape', 'Space', 'Tab']) {
     assert.equal(isGameControlKey(code), true, code);
   }
 });
