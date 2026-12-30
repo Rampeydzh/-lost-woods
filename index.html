@@ -6,31 +6,11 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050a09;color:#e7eee9;font-family:system-ui,Arial}canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none}#brand{position:absolute;left:24px;top:18px;font-size:12px;letter-spacing:4px;color:#b8c7bd}#help{position:absolute;left:24px;bottom:22px;font-size:12px;line-height:1.8;color:#c3cec7;text-shadow:0 2px 5px #000}#status{position:absolute;right:24px;top:20px;text-align:right;font-size:12px;color:#d5dfd8;letter-spacing:1px}#battery{display:inline-block;width:100px;height:7px;border:1px solid #9aa99f;margin-left:8px;vertical-align:middle}#charge{height:100%;width:100%;background:#d7e5bd}#dot{position:absolute;left:50%;top:50%;width:3px;height:3px;border-radius:50%;background:#dce8dd;box-shadow:0 0 8px #dce8dd}#message{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);font-size:13px;letter-spacing:2px;color:#e1e9df;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .3s}#intro{position:fixed;inset:0;background:radial-gradient(ellipse at center,#18221d 0%,#060b09 70%);display:grid;place-items:center;z-index:5;text-align:center}#panel{max-width:560px;padding:30px}h1{font-weight:500;letter-spacing:10px;font-size:clamp(28px,6vw,54px);margin:0 0 10px}#panel p{color:#aebbb1;line-height:1.7;font-size:14px}button{pointer-events:auto;background:#dce6d9;color:#101713;border:0;padding:13px 28px;letter-spacing:2px;font-weight:700;cursor:pointer;margin-top:18px}#small{font-size:10px!important;letter-spacing:2px;color:#78877c!important}
 
-@media (pointer:coarse), (max-width:800px){
-  #brand{left:14px;top:12px;font-size:10px;letter-spacing:2px}
-  #status{right:12px;top:12px;font-size:10px}
-  #battery{width:66px}
-  #help{display:none}
-  #dot{width:4px;height:4px}
-  #mobileControls{display:block!important}
-  #message{top:43%;width:90%;text-align:center;font-size:12px}
-  #intro #panel{padding:22px;max-width:92vw}
-  #intro h1{letter-spacing:6px}
-  #intro p{font-size:12px}
-  #start{padding:15px 24px;min-height:48px}
-}
-#mobileControls{display:none;position:fixed;inset:0;pointer-events:none;z-index:4;touch-action:none}
-#stickBase{position:absolute;left:22px;bottom:26px;width:126px;height:126px;border:2px solid #b8c7bd66;border-radius:50%;background:#17231d66;pointer-events:auto;touch-action:none}
-#stick{position:absolute;left:38px;top:38px;width:46px;height:46px;border-radius:50%;background:#dce6d988;border:1px solid #e9f1e6}
-#mobileButtons{position:absolute;right:18px;bottom:24px;display:grid;grid-template-columns:repeat(2,64px);gap:10px;pointer-events:auto}
-#mobileButtons button{margin:0;padding:0;width:64px;height:58px;border-radius:14px;background:#cbd8cae0;color:#101713;font-size:10px;letter-spacing:1px;touch-action:none}
-#mobileButtons button:active{background:#fff}
-#lookHint{position:absolute;right:18px;bottom:174px;color:#dce6d988;font-size:10px;letter-spacing:1px;text-shadow:0 1px 4px #000}
 </style>
 </head>
 <body>
 <div id="intro"><div id="panel"><div id="small">A NIGHT IN THE WOODS</div><h1>LOST WOODS</h1><p>Ночная смена. Лесная тропа давно заросла, а в темноте постоянно что-то движется. Найди три сигнальных столба и вернись к сторожке.</p><p>WASD — движение · мышь — обзор · Shift — бег · F — фонарь · E — взаимодействие · Esc — меню</p><button id="start">ВОЙТИ В ЛЕС</button><p id="bootError" role="status" style="display:none;color:#ffb4a8;font-size:12px;max-width:440px;margin:14px auto 0"></p></div></div>
-<div id="mobileControls"><div id="stickBase"><div id="stick"></div></div><div id="lookHint">СВАЙП — ОБЗОР</div><div id="mobileButtons"><button id="runBtn">БЕГ</button><button id="lightBtn">СВЕТ</button><button id="useBtn">ДЕЙСТВИЕ</button><button id="pauseBtn">ПАУЗА</button></div></div>
+
 <div id="hud"><div id="brand">LOST WOODS <span style="opacity:.5">/ NIGHT SHIFT</span></div><div id="status">ФОНАРЬ <span id="battery"><span id="charge"></span></span><div id="objective" style="margin-top:12px">СИГНАЛЫ: 0 / 3</div></div><div id="dot"></div><div id="message"></div><div id="help">W A S D — идти<br>SHIFT — бежать<br>F — фонарь　 E — действие<br>ESC — освободить курсор</div></div>
 <script>
 window.__lostWoodsReady=false;
@@ -50,15 +30,14 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x101a15);scene.fog=new THREE.FogExp2(0x1b2a20,.006);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,240);camera.position.set(0,1.7,8);
-const isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
-const renderer=new THREE.WebGLRenderer({antialias:!isTouch,powerPreference:'high-performance'});renderer.domElement.style.touchAction='none';renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.5:2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!isTouch;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.8;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.domElement.style.touchAction='none';renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.8;document.body.appendChild(renderer.domElement);
 const composer=new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene,camera));
-const bloomPass=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),isTouch ? .18 : .24,.3,.38);
+const bloomPass=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.24,.3,.38);
 composer.addPass(bloomPass);
 const gradePass=new ShaderPass({uniforms:{tDiffuse:{value:null},uSaturation:{value:1.04},uContrast:{value:1.02},uVignette:{value:0}},vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,fragmentShader:`uniform sampler2D tDiffuse;uniform float uSaturation;uniform float uContrast;uniform float uVignette;varying vec2 vUv;void main(){vec2 center=vUv-0.5;float aberration=0.00012*length(center);vec3 col;col.r=texture2D(tDiffuse,vUv+center*aberration).r;col.g=texture2D(tDiffuse,vUv).g;col.b=texture2D(tDiffuse,vUv-center*aberration).b;float luma=dot(col,vec3(.2126,.7152,.0722));col=mix(vec3(luma),col,uSaturation);col=(col-.5)*uContrast+.5;float vig=smoothstep(.82,.18,length(center)*1.42);col*=mix(1.0,vig,uVignette);col*=vec3(1.035,1.015,.965);gl_FragColor=vec4(col,1.0);}`});
 composer.addPass(gradePass);
-scene.add(new THREE.HemisphereLight(0xd5e3d8,0x52634d,2.6));const moon=new THREE.DirectionalLight(0xd3e4d8,2.0);moon.position.set(-30,45,20);moon.castShadow=!isTouch;moon.shadow.mapSize.set(1024,1024);scene.add(moon);const forestFill=new THREE.DirectionalLight(0x9ab99a,.95);forestFill.position.set(24,12,-18);scene.add(forestFill);
+scene.add(new THREE.HemisphereLight(0xd5e3d8,0x52634d,2.6));const moon=new THREE.DirectionalLight(0xd3e4d8,2.0);moon.position.set(-30,45,20);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);scene.add(moon);const forestFill=new THREE.DirectionalLight(0x9ab99a,.95);forestFill.position.set(24,12,-18);scene.add(forestFill);
 const flashlight=new THREE.SpotLight(0xf0f6e8,125,48,Math.PI/7,.42,1.5);flashlight.position.set(0,0,0);flashlight.target.position.set(0,0,-1);camera.add(flashlight);camera.add(flashlight.target);scene.add(camera);
 function makeNoiseTexture(base,variance,streaks=false){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
@@ -70,7 +49,7 @@ function makeNoiseTexture(base,variance,streaks=false){
 const groundTexture=makeNoiseTexture('#39483a',.2,false);groundTexture.repeat.set(18,18);
 const barkTexture=makeNoiseTexture('#40372a',.3,true);barkTexture.repeat.set(2,3);
 const groundMat=new THREE.MeshPhysicalMaterial({color:0x405541,map:groundTexture,bumpMap:groundTexture,bumpScale:.16,roughness:.76,metalness:.02,clearcoat:.38,clearcoatRoughness:.24});const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220,1,1),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
-const keys={};let yaw=0,pitch=0,locked=false,charge=100,lightOn=true,signals=0,gameStarted=false;let joyX=0,joyY=0,lookPointer=null,lastLookX=0,lastLookY=0;const clock=new THREE.Clock();const player=new THREE.Vector3(0,1.7,8);const message=document.getElementById('message');
+const keys={};let yaw=0,pitch=0,locked=false,charge=100,lightOn=true,signals=0,gameStarted=false;let lastLookX=0,lastLookY=0;const clock=new THREE.Clock();const player=new THREE.Vector3(0,1.7,8);const message=document.getElementById('message');
 function say(t){message.textContent=t;message.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>message.style.opacity=0,2300)}
 // Shared swept-circle collision prevents wall clipping and spawn-inside recovery.
 const worldColliders=[{minX:-1,maxX:5,minZ:-48.5,maxZ:-43.5}];
@@ -233,7 +212,7 @@ const fireflyPositions=new Float32Array(90*3);for(let i=0;i<90;i++){fireflyPosit
 const fireflyGeo=new THREE.BufferGeometry();fireflyGeo.setAttribute('position',new THREE.BufferAttribute(fireflyPositions,3));
 const fireflies=new THREE.Points(fireflyGeo,new THREE.PointsMaterial({color:0xc6d98b,size:.075,transparent:true,opacity:.65,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(fireflies);
 // Localized rain field with a slow changing weather cycle.
-const rainCount=isTouch?320:1050;
+const rainCount=1050;
 const rainPositions=new Float32Array(rainCount*6);
 for(let i=0;i<rainCount;i++){const k=i*6,x=player.x+(Math.random()-.5)*42,y=Math.random()*22,z=player.z+(Math.random()-.5)*48;rainPositions[k]=rainPositions[k+3]=x;rainPositions[k+1]=y;rainPositions[k+2]=z;rainPositions[k+4]=y-.42;rainPositions[k+5]=z}
 const rainGeo=new THREE.BufferGeometry();
@@ -248,38 +227,22 @@ const animal=new THREE.Group();const deerMat=new THREE.MeshStandardMaterial({col
 function setPointer(){renderer.domElement.requestPointerLock?.()}
 function pauseGame(){if(!gameStarted)return;gameStarted=false;saveGame();document.getElementById('intro').style.display='grid';document.querySelector('#panel p').textContent='Пауза. Твой прогресс сохранён.';document.getElementById('start').textContent='ПРОДОЛЖИТЬ'}
 
-document.getElementById('start').onclick=()=>{try{document.getElementById('intro').style.display='none';gameStarted=true;flashlight.visible=lightOn&&charge>0;if(!isTouch){try{setPointer()}catch(error){console.warn('Pointer lock unavailable:',error)}}saveGame()}catch(error){gameStarted=false;document.getElementById('intro').style.display='grid';const box=document.getElementById('bootError');box.style.display='block';box.textContent='Не удалось начать игру: '+error.message}};
-if(isTouch){
- const base=document.getElementById('stickBase'),stick=document.getElementById('stick');
- const resetStick=()=>{joyX=joyY=0;stick.style.transform='translate(0px,0px)'};
- base.addEventListener('pointerdown',e=>{base.setPointerCapture(e.pointerId);moveStick(e)});
- base.addEventListener('pointermove',e=>{if(e.buttons)moveStick(e)});
- base.addEventListener('pointerup',resetStick);base.addEventListener('pointercancel',resetStick);
- function moveStick(e){const r=base.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const len=Math.hypot(dx,dy),max=42;if(len>max){dx=dx/len*max;dy=dy/len*max}joyX=dx/max;joyY=dy/max;stick.style.transform=`translate(${dx}px,${dy}px)`}
- renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!gameStarted)return;lookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
- renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;yaw-=dx*.005;pitch=Math.max(-1.25,Math.min(1.25,pitch-dy*.004));});
- const endLook=e=>{if(e.pointerId===lookPointer)lookPointer=null};renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
- document.getElementById('runBtn').addEventListener('pointerdown',()=>keys.ShiftLeft=true);['pointerup','pointercancel','pointerleave'].forEach(ev=>document.getElementById('runBtn').addEventListener(ev,()=>keys.ShiftLeft=false));
- const bindTouchButton=(id,action)=>{const button=document.getElementById(id);button.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(e.button!==undefined&&e.button!==0)return;action()});};
- bindTouchButton('lightBtn',()=>{if(charge<=0){say('ФОНАРЬ РАЗРЯЖЕН — ПОДОЖДИ, ПОКА ОН ЗАРЯДИТСЯ');return}lightOn=!lightOn;flashlight.visible=lightOn});
- bindTouchButton('useBtn',interact);
- bindTouchButton('pauseBtn',pauseGame);
-}
+document.getElementById('start').onclick=()=>{try{document.getElementById('intro').style.display='none';gameStarted=true;flashlight.visible=lightOn&&charge>0;try{setPointer()}catch(error){console.warn('Pointer lock unavailable:',error)}saveGame()}catch(error){gameStarted=false;document.getElementById('intro').style.display='grid';const box=document.getElementById('bootError');box.style.display='block';box.textContent='Не удалось начать игру: '+error.message}};
 let mouseLookPointer=null;
 renderer.domElement.addEventListener('pointerdown',e=>{
- if(isTouch||!gameStarted||locked)return;
+ if(!gameStarted||locked)return;
  mouseLookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;
  renderer.domElement.setPointerCapture(e.pointerId);
 });
 renderer.domElement.addEventListener('pointermove',e=>{
- if(isTouch||locked||e.pointerId!==mouseLookPointer)return;
+ if(locked||e.pointerId!==mouseLookPointer)return;
  const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;
  yaw-=dx*.003;pitch=Math.max(-1.25,Math.min(1.25,pitch-dy*.0025));
 });
 const endMouseLook=e=>{if(e.pointerId===mouseLookPointer)mouseLookPointer=null};
 renderer.domElement.addEventListener('pointerup',endMouseLook);
 renderer.domElement.addEventListener('pointercancel',endMouseLook);
-renderer.domElement.addEventListener('click',()=>{if(gameStarted&&!isTouch&&!locked)setPointer()});
+renderer.domElement.addEventListener('click',()=>{if(gameStarted&&!locked)setPointer()});
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch-=e.movementY*.0018;pitch=Math.max(-1.25,Math.min(1.25,pitch))});
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF'&&gameStarted){if(charge>0){lightOn=!lightOn;flashlight.visible=lightOn}else say('ФОНАРЬ РАЗРЯЖЕН — ПОДОЖДИ, ПОКА ОН ЗАРЯДИТСЯ')}if(e.code==='Escape')pauseGame();if(e.code==='KeyE'&&gameStarted)interact()});
@@ -287,7 +250,7 @@ document.addEventListener('keyup',e=>keys[e.code]=false);
 function saveGame(){try{localStorage.setItem('lost-woods-save-v1',JSON.stringify({version:1,player:{x:player.x,y:player.y,z:player.z},yaw,pitch,charge,lightOn,signals,posts:posts.map(q=>q.active),savedAt:Date.now()}))}catch(error){console.warn('Save unavailable:',error)}}
 function loadGame(){try{const raw=localStorage.getItem('lost-woods-save-v1');if(!raw)return;const data=JSON.parse(raw);if(!data||data.version>1)return;if(data.player&&Number.isFinite(data.player.x)&&Number.isFinite(data.player.z)){player.set(data.player.x,1.7,data.player.z)}if(Number.isFinite(data.yaw))yaw=data.yaw;if(Number.isFinite(data.pitch))pitch=Math.max(-1.25,Math.min(1.25,data.pitch));if(Number.isFinite(data.charge))charge=Math.max(0,Math.min(100,data.charge));lightOn=data.lightOn!==false&&charge>0;if(Array.isArray(data.posts)){data.posts.forEach((active,i)=>{if(active&&posts[i]){posts[i].active=true;posts[i].lamp.material.color.set(0xb8d99a);posts[i].pl.color.set(0x8fcf91);posts[i].pl.intensity=2.5;signals++}})}else if(Number.isFinite(data.signals)){signals=Math.max(0,Math.min(3,data.signals));posts.forEach((q,i)=>{if(i<signals){q.active=true;q.lamp.material.color.set(0xb8d99a);q.pl.color.set(0x8fcf91);q.pl.intensity=2.5}})}document.getElementById('objective').textContent='СИГНАЛЫ: '+signals+' / 3';document.getElementById('charge').style.width=charge+'%';flashlight.visible=lightOn;if(signals>0)say('СОХРАНЁННЫЙ ПРОГРЕСС ВОССТАНОВЛЕН')}catch(error){console.warn('Save data could not be loaded:',error)}}
 function interact(){let nearest=null,d=3;for(const q of posts){const n=q.p.position.distanceTo(player);if(n<d&&!q.active){nearest=q;d=n}}if(nearest){nearest.active=true;nearest.lamp.material.color.set(0xb8d99a);nearest.pl.color.set(0x8fcf91);nearest.pl.intensity=2.5;signals++;document.getElementById('objective').textContent='СИГНАЛЫ: '+signals+' / 3';say('СИГНАЛ ВОССТАНОВЛЕН');if(signals===3)say('ВСЕ СИГНАЛЫ АКТИВНЫ. ВЕРНИСЬ К СТОРОЖКЕ.');saveGame();return}if(player.distanceTo(new THREE.Vector3(2,1.7,-46))<6&&signals===3)say('СМЕНА ОКОНЧЕНА. ТЫ ВЫБРАЛСЯ ИЗ ЛЕСА.');else say('ЗДЕСЬ НЕТ НИЧЕГО, ЧТО МОЖНО ИСПОЛЬЗОВАТЬ')}
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;for(const chunk of renderChunks){const dx=chunk.position.x-player.x,dz=chunk.position.z-player.z;chunk.visible=dx*dx+dz*dz<chunk.userData.maxDrawDistance*chunk.userData.maxDrawDistance;}if(gameStarted){saveClock+=dt;if(saveClock>=8){saveClock=0;saveGame()}camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(isTouch){move.addScaledVector(forward,-joyY);move.addScaledVector(right,joyX)}if(move.lengthSq()>0){move.normalize().multiplyScalar((keys.ShiftLeft?7.2:4.1)*dt);movePlayerWithCollisions(move)}player.x=Math.max(-42,Math.min(42,player.x));player.z=Math.max(-58,Math.min(58,player.z));camera.position.copy(player);if(lightOn){charge=Math.max(0,charge-dt*.65);if(charge===0){lightOn=false;flashlight.visible=false;say('ФОНАРЬ РАЗРЯЖЕН')}}else charge=Math.min(100,charge+dt*.13);document.getElementById('charge').style.width=charge+'%';const sh=grassMat.userData.shader;if(sh){sh.uniforms.uTime.value=t;sh.uniforms.uPlayer.value.copy(player)}for(const b of bushes){const d=Math.hypot(player.x-b.x,player.z-b.z);b.g.rotation.z=Math.sin(t*1.4+b.phase)*.025+(d<2?Math.sign(b.x-player.x)*.18*(1-d/2):0);b.g.rotation.x=Math.cos(t*1.1+b.phase)*.018}deerTimer-=dt;if(deerTimer<0){deerTimer=14+Math.random()*18;deerVisible=Math.random()>.28;if(deerVisible){animal.position.set(player.x+(Math.random()>.5?1:-1)*(12+Math.random()*8),0,player.z-16-Math.random()*8);animal.visible=true}else animal.visible=false}if(animal.visible){animal.lookAt(player.x,0,player.z);animal.position.x+=Math.sin(t*2)*dt*.7;if(player.distanceTo(animal.position)<9){animal.position.z-=dt*8;if(Math.random()<.03)say('ЧТО-ТО УБЕГАЕТ В ТЕМНОТУ')}}}const fp=fireflyGeo.attributes.position.array;for(let i=0;i<90;i++){fp[i*3+1]+=(Math.sin(t*1.8+i*3.1)*.0009);fp[i*3]+=(Math.sin(t*.6+i)*.0015)}fireflyGeo.attributes.position.needsUpdate=true;
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;for(const chunk of renderChunks){const dx=chunk.position.x-player.x,dz=chunk.position.z-player.z;chunk.visible=dx*dx+dz*dz<chunk.userData.maxDrawDistance*chunk.userData.maxDrawDistance;}if(gameStarted){saveClock+=dt;if(saveClock>=8){saveClock=0;saveGame()}camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(move.lengthSq()>0){move.normalize().multiplyScalar((keys.ShiftLeft?7.2:4.1)*dt);movePlayerWithCollisions(move)}player.x=Math.max(-42,Math.min(42,player.x));player.z=Math.max(-58,Math.min(58,player.z));camera.position.copy(player);if(lightOn){charge=Math.max(0,charge-dt*.65);if(charge===0){lightOn=false;flashlight.visible=false;say('ФОНАРЬ РАЗРЯЖЕН')}}else charge=Math.min(100,charge+dt*.13);document.getElementById('charge').style.width=charge+'%';const sh=grassMat.userData.shader;if(sh){sh.uniforms.uTime.value=t;sh.uniforms.uPlayer.value.copy(player)}for(const b of bushes){const d=Math.hypot(player.x-b.x,player.z-b.z);b.g.rotation.z=Math.sin(t*1.4+b.phase)*.025+(d<2?Math.sign(b.x-player.x)*.18*(1-d/2):0);b.g.rotation.x=Math.cos(t*1.1+b.phase)*.018}deerTimer-=dt;if(deerTimer<0){deerTimer=14+Math.random()*18;deerVisible=Math.random()>.28;if(deerVisible){animal.position.set(player.x+(Math.random()>.5?1:-1)*(12+Math.random()*8),0,player.z-16-Math.random()*8);animal.visible=true}else animal.visible=false}if(animal.visible){animal.lookAt(player.x,0,player.z);animal.position.x+=Math.sin(t*2)*dt*.7;if(player.distanceTo(animal.position)<9){animal.position.z-=dt*8;if(Math.random()<.03)say('ЧТО-ТО УБЕГАЕТ В ТЕМНОТУ')}}}const fp=fireflyGeo.attributes.position.array;for(let i=0;i<90;i++){fp[i*3+1]+=(Math.sin(t*1.8+i*3.1)*.0009);fp[i*3]+=(Math.sin(t*.6+i)*.0015)}fireflyGeo.attributes.position.needsUpdate=true;
 const weather=Math.max(0,Math.min(1,.5+.5*Math.sin(t/47-1.1)));rainMat.opacity=.3*weather;rain.visible=weather>.025;scene.fog.density=.012+weather*.005;
 const rp=rainGeo.attributes.position.array;for(let i=0;i<rainCount;i++){const k=i*6;rp[k]+=dt*1.7;rp[k+1]-=dt*(13+weather*8);rp[k+2]+=dt*.6;rp[k+3]=rp[k];rp[k+5]=rp[k+2];rp[k+4]=rp[k+1]-.42;if(rp[k+1]<0){rp[k]=rp[k+3]=player.x+(Math.random()-.5)*42;rp[k+1]=18+Math.random()*5;rp[k+2]=rp[k+5]=player.z+(Math.random()-.5)*48;rp[k+4]=rp[k+1]-.42}}rainGeo.attributes.position.needsUpdate=true;rain.position.set(0,0,0);
 stars.position.x=player.x*.08;stars.position.z=player.z*.08;composer.render(dt)}
@@ -297,5 +260,5 @@ window.__lostWoodsReady=true;
 let saveClock=0;
 addEventListener('pagehide',saveGame);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});
-animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.5:2));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);bloomPass.setSize(innerWidth,innerHeight)});
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);bloomPass.setSize(innerWidth,innerHeight)});
 </script></body></html>
