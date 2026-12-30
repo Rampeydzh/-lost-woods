@@ -263,7 +263,7 @@ if (forestModelDeclaration < 0 || forestModelFactory < 0 || forestModelInitializ
   console.error('Forest model binding must be var-hoisted before mission helpers and assigned before mission use.');
   process.exit(1);
 }
-if (/\\b(?:let|const)\\s+creatures\\b/.test(source) || /\\bcreatures\\b/.test(source)) {
+if (source.includes('creatures')) {
   console.error('Legacy creature binding can reintroduce the startup temporal-dead-zone error.');
   process.exit(1);
 }
