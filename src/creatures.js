@@ -564,9 +564,11 @@ function createFox(texture) {
     [[.12,.12],[.08,.09],[.012,.015]], cream, { segments: 14, radialSegs: 18, uvV: .6 }));
 
   const legs = buildLegs(root, orange, darkFur, darkFur, {
-    width: .19, hipY: .48, frontZ: -.36, backZ: .40,
+    width: .19, hipY: .55, frontZ: -.36, backZ: .40,
     frontRadius: .073, hindRadius: .09, kneeDrop: .23, lowerDrop: .24, type: 'paw',
   });
+  // Keep the fox at believable wildlife scale beside the taller deer and wolf.
+  root.scale.set(.92, .62, .92);
   root.userData = { head, tail, legs: legs.upper, phase: Math.random() * Math.PI * 2 };
   return { root, head, neck, tail, ears, jaw, legs, teeth: [] };
 }
