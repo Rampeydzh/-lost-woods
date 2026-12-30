@@ -79,7 +79,7 @@ if(isTouch){
  base.addEventListener('pointerup',resetStick);base.addEventListener('pointercancel',resetStick);
  function moveStick(e){const r=base.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const len=Math.hypot(dx,dy),max=42;if(len>max){dx=dx/len*max;dy=dy/len*max}joyX=dx/max;joyY=dy/max;stick.style.transform=`translate(${dx}px,${dy}px)`}
  renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||e.clientX<innerWidth*.28||e.clientY>innerHeight-190)return;lookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
- renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;yaw-=dx*.005;pitch=Math.max(-1.25,Math.min(1.25,pitch-dy*.004)});
+ renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;yaw-=dx*.005;pitch=Math.max(-1.25,Math.min(1.25,pitch-dy*.004));});
  const endLook=e=>{if(e.pointerId===lookPointer)lookPointer=null};renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
  document.getElementById('runBtn').addEventListener('pointerdown',()=>keys.ShiftLeft=true);['pointerup','pointercancel','pointerleave'].forEach(ev=>document.getElementById('runBtn').addEventListener(ev,()=>keys.ShiftLeft=false));
  document.getElementById('lightBtn').addEventListener('click',()=>{lightOn=!lightOn;flashlight.visible=lightOn});
