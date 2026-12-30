@@ -657,7 +657,7 @@ async function init() {
   previewScene.add(previewCharacterRoot);
   previewCharacter = playerRig;
   playerPosition.set(state.x, terrainHeight(state.x, state.z), state.z);
-  playerRig.root.position.copy(playerPosition);
+  playerRig.root.position.set(0, 0, 0);
   const saved = (() => { try { return !!localStorage.getItem('lost-world-clean-v1'); } catch { return false; } })();
   if (saved) $('continueButton').classList.remove('hidden');
   try { $('qualitySelect').value = localStorage.getItem('lost-world-quality') || 'ultra'; } catch { $('qualitySelect').value = 'ultra'; }
