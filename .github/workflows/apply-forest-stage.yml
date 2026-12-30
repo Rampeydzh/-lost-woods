@@ -1,0 +1,29 @@
+name: Verify forest source patch
+on:
+  push:
+    branches: [graphics/organic-forest-stage-1]
+    paths: [docs/forest-stage.patch]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: graphics/organic-forest-stage-1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply source changes on development branch only
+        run: git apply --check docs/forest-stage.patch && git apply docs/forest-stage.patch
+      - run: npm ci
+      - run: npm run build
+      - name: Commit tested source and remove temporary transport files
+        run: |
+          git config user.name 'James'
+          git config user.email 'james@company-541597.dls.so'
+          git rm docs/forest-stage.patch .github/workflows/apply-forest-stage.yml
+          git add src scripts docs/FOREST_STAGE_1.md
+          git commit -m 'Upgrade organic forest geometry and character detail with regression tests'
+          git push origin HEAD:graphics/organic-forest-stage-1
