@@ -12,7 +12,7 @@ import { createPlayerState, tickSurvival, movementVector, getDaylight, getClock,
 const $ = id => document.getElementById(id);
 const canvas = $('gameCanvas'), scene = new THREE.Scene();
 scene.background = new THREE.Color(0x070b1d);
-scene.fog = new THREE.FogExp2(0x10142b, .0076);
+scene.fog = new THREE.Fog(0x10142b, 58, 138);
 const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, .08, 550);
 camera.position.set(0, 3.3, 5.5);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance', stencil: false });
@@ -85,7 +85,7 @@ let playerRig = null, gameStarted = false, paused = false, dragging = false, poi
 let firstPersonArms = null, firstPersonLeftArm = null, firstPersonRightArm = null;
 let cameraYaw = 0, cameraPitch = .13, playerFacing = 0;
 let playerY = 0, verticalVelocity = 0, grounded = true, sprintLocked = false, isSprinting = false;
-let rainLevel = 0, elapsed = 0, saveTimer = 0, uiTimer = 0, mapTimer = 0, landmarkTimer = 0;
+let rainLevel = 0, elapsed = 0, saveTimer = 0, uiTimer = 0, mapTimer = 0, landmarkTimer = 0, streamTimer = 0;
 let currentInteraction = null, inventoryOpen = false, journalOpen = false, mapOpen = false, settingsOpen = false;
 let audioContext = null, audioGain = null, windSource = null;
 const keys = Object.create(null);
@@ -533,15 +533,23 @@ function startAudio() {
   } catch (error) { console.warn('Ambient audio unavailable', error); }
 }
 function applyQuality(level) {
-  const presets = { high: { ratio: 1, bloom: .34, ao: 9 }, epic: { ratio: 1.35, bloom: .46, ao: 12 }, ultra: { ratio: 1.65, bloom: .56, ao: 15 } };
+  const presets = { high: { ratio: 1, bloom: .34, ao: 7 }, epic: { ratio: 1.35, bloom: .46, ao: 11 }, ultra: { ratio: 1.65, bloom: .56, ao: 14 } };
   const choice = presets[level] || presets.ultra;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, choice.ratio));
-  renderer.setSize(innerWidth, innerHeight, false); composer.setPixelRatio(Math.min(devicePixelRatio || 1, choice.ratio)); composer.setSize(innerWidth, innerHeight);
+  const lowPower = innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 4;
+  const pixelRatio = Math.min(devicePixelRatio || 1, choice.ratio, lowPower ? 1.12 : 1.6);
+  renderer.setPixelRatio(pixelRatio);
+  renderer.setSize(innerWidth, innerHeight, false);
+  composer.setPixelRatio(pixelRatio); composer.setSize(innerWidth, innerHeight);
   bloom.strength = choice.bloom; ssaoPass.kernelRadius = choice.ao;
+  ssaoPass.enabled = !lowPower && level !== 'high';
+  renderer.shadowMap.enabled = !lowPower && level !== 'high';
+  sun.castShadow = renderer.shadowMap.enabled;
+  flashlight.castShadow = renderer.shadowMap.enabled;
   try { localStorage.setItem('lost-world-quality', level); } catch {}
 }
 function setDayNight(dt) {
-  state.worldMinutes += dt * 2.2;
+  // One complete in-game day/night cycle takes two real-time minutes.
+  state.worldMinutes += dt * 12;
   const daylight = getDaylight(state.worldMinutes);
   skyMaterial.uniforms.uDaylight.value = daylight;
   skyMaterial.uniforms.uTime.value = elapsed;
@@ -554,11 +562,19 @@ function setDayNight(dt) {
   neonBlue.position.set(playerPosition.x + 18, playerPosition.y + 9, playerPosition.z - 20);
   neonPink.position.set(playerPosition.x - 20, playerPosition.y + 5, playerPosition.z + 17);
   scene.fog.color.setRGB(.018 + daylight * .20, .022 + daylight * .18, .075 + daylight * .28);
-  scene.fog.density = .0084 - daylight * .0018 + rainLevel * .00135;
+  const mobileFog = innerWidth < 760;
+  const fogFar = (mobileFog ? 112 : 164) + daylight * 10 - rainLevel * 15;
+  scene.fog.near = fogFar * .43;
+  scene.fog.far = fogFar;
   renderer.toneMappingExposure = .96 + daylight * .25;
-  $('dayLabel').textContent = 'DAY ' + String(getClock(state.worldMinutes).day).padStart(2, '0');
-  $('clockLabel').textContent = getClock(state.worldMinutes).label;
+  const clockTime = getClock(state.worldMinutes);
+  $('dayLabel').textContent = 'DAY ' + String(clockTime.day).padStart(2, '0');
+  $('clockLabel').textContent = clockTime.label;
   $('weatherLabel').textContent = rainLevel > .55 ? 'NEON RAIN' : daylight < .08 ? 'NIGHT' : daylight < .36 ? 'DUSK' : 'CLEAR';
+  const hour = Number(clockTime.hours);
+  const phase = hour >= 5 && hour < 8 ? 'DAWN' : hour >= 8 && hour < 17 ? 'DAY' : hour >= 17 && hour < 20 ? 'DUSK' : 'NIGHT';
+  $('phaseLabel').textContent = phase;
+  $('cycleProgress').style.width = (((state.worldMinutes % 1440) / 1440) * 100).toFixed(1) + '%';
   sky.position.copy(playerPosition);
 }
 function updateSurvival(dt) {
@@ -629,8 +645,26 @@ function updateFireflies(dt) {
     fireflyGeometry.attributes.position.needsUpdate = true;
   }
 }
+function updateWorldStreaming(dt) {
+  streamTimer += dt;
+  if (streamTimer < .22) return;
+  streamTimer = 0;
+  const mobile = innerWidth < 760;
+  const viewDistance = mobile ? 112 : 164;
+  let active = 0;
+  for (const chunk of world.streamChunks) {
+    const dx = chunk.x - playerPosition.x;
+    const dz = chunk.z - playerPosition.z;
+    const limit = viewDistance + chunk.radius;
+    const inRange = dx * dx + dz * dz <= limit * limit;
+    if (chunk.mesh.visible !== inRange) chunk.mesh.visible = inRange;
+    if (inRange) active++;
+  }
+  $('streamLabel').textContent = 'SECTORS ' + active + '/' + world.streamChunks.length;
+}
 function updateWorld(dt) {
   elapsed += dt;
+  updateWorldStreaming(dt);
   updateFireflies(dt);
   wildlife.update(dt, playerPosition, elapsed);
   rainLevel = Math.max(0, Math.min(1, .56 + .44 * Math.sin(elapsed * .018 - 1.7)));
