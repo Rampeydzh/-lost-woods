@@ -23,7 +23,13 @@ const requiredMarkers = [
   'mesh.computeBoundingSphere()',
   'mesh.frustumCulled=true',
   "from './src/world-collision.js'",
-  'const worldColliders=[{minX:-1,maxX:5,minZ:-48.5,maxZ:-43.5}]',
+  'const worldColliders=[{minX:-1,maxX:1.05,minZ:-43.9,maxZ:-43.5},{minX:2.95,maxX:5,minZ:-43.9,maxZ:-43.5}',
+  'function showMenu(paused=false)',
+  'function applyQuality(level)',
+  'const qualitySelect=document.getElementById(\'qualitySelect\')',
+  'const insideCabin=Math.abs(player.x-2)<2.15',
+  'const interiorLamp=new THREE.PointLight',
+  'addCabinPart(new THREE.BoxGeometry(2.05,3.1,.35),wood,-1.975,1.55,2.325)',
   'function movePlayerWithCollisions(delta)',
   'moveCircleAgainstAabbs(player.x,player.z,delta.x,delta.z,PLAYER_RADIUS,worldColliders)',
 ];
@@ -77,6 +83,15 @@ for (const id of requiredControls) {
   }
 }
 
+
+const requiredMenuIds = ['menuTitle', 'menuDescription', 'settingsBtn', 'settingsPanel', 'qualitySelect', 'settingsBack', 'mainMenuBtn'];
+for (const id of requiredMenuIds) {
+  if (!ids.includes(id)) {
+    console.error(`Missing menu element: #${id}`);
+    process.exit(1);
+  }
+}
+
 const controlBindings = [
   ["document.getElementById('start').onclick", 'start button click handler'],
   ["document.addEventListener('keydown'", 'keyboard controls'],
@@ -106,5 +121,5 @@ if (source.includes('grass.frustumCulled=false') || source.includes('const grass
   process.exit(1);
 }
 
-console.log('Project checks passed: module syntax, DOM ids, controls, save restoration, collision integration, chunked rendering and animation loop.');
+console.log('Project checks passed: module syntax, DOM ids, menu/settings, cabin interior, controls, save restoration, collision integration, chunked rendering and animation loop.');
 
