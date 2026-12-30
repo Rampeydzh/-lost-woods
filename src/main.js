@@ -75,7 +75,7 @@ const flashlightFill = new THREE.PointLight(0xffdfae, 9, 7, 2); scene.add(flashl
 
 let state = createPlayerState();
 let playerRig = null, gameStarted = false, paused = false, dragging = false, pointerLocked = false;
-let cameraYaw = 0, cameraPitch = .13, playerFacing = Math.PI, cameraDistance = 5.1;
+let cameraYaw = 0, cameraPitch = .13, playerFacing = 0, cameraDistance = 5.1;
 let playerY = 0, verticalVelocity = 0, grounded = true, sprintLocked = false;
 let rainLevel = 0, elapsed = 0, saveTimer = 0, uiTimer = 0, mapTimer = 0, landmarkTimer = 0;
 let currentInteraction = null, inventoryOpen = false, journalOpen = false, mapOpen = false, settingsOpen = false;
@@ -469,7 +469,7 @@ function updatePlayer(dt) {
     playerPosition.z += movement.z * speed * dt;
     const safe = new THREE.Vector3(playerPosition.x, 0, playerPosition.z);
     resolveWorldCollision(safe); resolveCabinCollision(safe); playerPosition.x = safe.x; playerPosition.z = safe.z;
-    playerFacing = Math.atan2(movement.x, movement.z);
+    playerFacing = Math.atan2(-movement.x, -movement.z);
   }
   playerPosition.x = clamp(playerPosition.x, -210, 210);
   playerPosition.z = clamp(playerPosition.z, -210, 210);
@@ -650,7 +650,7 @@ async function init() {
   previewScene.add(new THREE.HemisphereLight(0xd5e1d3, 0x263529, 2.0));
   const key = new THREE.DirectionalLight(0xf0ead3, 3.1); key.position.set(3, 6, 4); key.castShadow = true; previewScene.add(key);
   const rim = new THREE.DirectionalLight(0x7b9c7a, 2.1); rim.position.set(-4, 2, -3); previewScene.add(rim);
-  previewCamera = new THREE.PerspectiveCamera(31, 1, .1, 30); previewCamera.position.set(2.1, 2.25, 5.1); previewCamera.lookAt(0, 1.02, 0);
+  previewCamera = new THREE.PerspectiveCamera(31, 1, .1, 30); previewCamera.position.set(2.1, 2.25, -5.1); previewCamera.lookAt(0, 1.02, 0);
   $('bootLabel').textContent = 'ЗАГРУЗКА ПЕРСОНАЖА';
   playerRig = await loadPlayerCharacter();
   previewCharacterRoot = playerRig.root; previewCharacterRoot.rotation.y = 0;
