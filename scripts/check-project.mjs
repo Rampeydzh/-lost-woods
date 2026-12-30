@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-for (const marker of ['id="gameCanvas"', 'id="titleScreen"', 'id="startButton"', 'id="pauseScreen"', 'id="inventoryScreen"', 'id="journalScreen"', 'id="mapScreen"']) {
+for (const marker of ['id="gameCanvas"', 'id="titleScreen"', 'id="startButton"', 'id="pauseScreen"', 'id="inventoryScreen"', 'id="journalScreen"', 'id="mapScreen"', 'id="fieldBookScreen"', 'id="fieldBookButton"', 'id="secretCount"']) {
   if (!html.includes(marker)) throw new Error('Missing UI element: ' + marker);
 }
 if (!html.includes('href="./src/style.css"')) throw new Error('Source-compatible stylesheet link is missing');
@@ -79,7 +79,7 @@ const characterSmoke = readFileSync(new URL('./character-smoke.test.mjs', import
 if (!characterSmoke.includes('anatomical loft meshes exist') || !characterSmoke.includes('separate neck geometry is removed')) {
   throw new Error('Character anatomy regression test is missing');
 }
-for (const path of ['../src/main.js', '../src/world.js', '../src/character.js', '../src/character-model.js', '../src/core.js', '../src/wildlife.js']) {
+for (const path of ['../src/main.js', '../src/world.js', '../src/character.js', '../src/character-model.js', '../src/core.js', '../src/wildlife.js', '../src/field-extras.js']) {
   const source = readFileSync(new URL(path, import.meta.url), 'utf8');
   const check = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: source, encoding: 'utf8' });
   if (check.status !== 0) {
