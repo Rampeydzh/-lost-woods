@@ -19,6 +19,7 @@ for (const marker of [
   "addEventListener('pointerlockchange'",
   'scene.add(playerRig.root)',
   'playerRig.lampAnchor.getWorldPosition(lightPosition)',
+  'bindUI(); resize(); updateHUD(); updateMission();',
 ]) {
   if (!main.includes(marker)) throw new Error('Missing runtime system: ' + marker);
 }
@@ -31,7 +32,7 @@ for (const marker of ['InstancedMesh', 'function createGround(scene)', 'function
   if (!world.includes(marker)) throw new Error('World pipeline missing: ' + marker);
 }
 const wildlife = readFileSync(new URL('../src/wildlife.js', import.meta.url), 'utf8');
-for (const marker of ['createDeer()', 'createFox()', 'createWolf()', 'export function createWildlife', 'fleeRadius', 'AnimationMixer']) {
+for (const marker of ['createDeer()', 'createFox()', 'createWolf()', 'export function createWildlife', 'fleeRadius', 'smoothAngle', 'makeLeg']) {
   if (!wildlife.includes(marker)) throw new Error('Wildlife system missing: ' + marker);
 }
 for (const marker of ['resolveWorldCollision', 'resolveCabinCollision', 'nearestInteractable', 'updateSurvival', 'updateFlashlight']) {
