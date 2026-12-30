@@ -14,6 +14,9 @@ const requiredMarkers = [
   "from 'three'",
   'new THREE.WebGLRenderer',
   'requestAnimationFrame(animate)',
+  'function saveGame()',
+  'function loadGame()',
+  'new THREE.LineSegments(rainGeo,rainMat)',
 ];
 
 for (const marker of requiredMarkers) {
