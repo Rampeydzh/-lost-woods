@@ -22,6 +22,10 @@ const requiredMarkers = [
   'addChunkedInstances(stoneGeo,stoneMat,stoneInstances,30,82)',
   'mesh.computeBoundingSphere()',
   'mesh.frustumCulled=true',
+  'const worldColliders=[{minX:-1,maxX:5,minZ:-48.5,maxZ:-43.5}]',
+  'function overlapsWorldCollider(x,z,collider)',
+  'function resolveSpawnOverlap()',
+  'resolveSpawnOverlap();',
 ];
 
 for (const marker of requiredMarkers) {
