@@ -2,11 +2,11 @@
 
 ## Product target
 
-A PC-first, single-player-first survival adventure with the visual ambition of a top-tier AAA open-world game. The target is a quality bar, not a claim that this small project can reproduce another studio's proprietary game or production scale. The game keeps its own identity: a vast, hostile forest at night, wildlife, abandoned facilities, exploration, survival and optional co-op.
+A PC-exclusive, single-player-first survival adventure with the visual ambition of a top-tier AAA open-world game. The target is a quality bar, not a claim that this small project can reproduce another studio's proprietary game or production scale. The game keeps its own identity: a vast, hostile forest at night, wildlife, abandoned facilities, exploration, survival and optional co-op.
 
 ## Non-negotiable principles
 
-1. **Visual quality is protected.** No mobile-specific compromises in the PC renderer. Quality presets may scale cost, but Ultra is the reference image.
+1. **Visual quality is protected.** PC only: no mobile renderer, touch UI, or mobile-specific compromises. Quality presets may scale cost, but Ultra is the reference image.
 2. **Performance is a budget, not a visual style.** Profile CPU, GPU, memory, streaming and frame pacing before reducing visual fidelity.
 3. **Physical world first.** Every solid structure has collision matching its visible geometry. No walking through walls, floors, rocks or closed doors.
 4. **Build systems, not one-off effects.** Lighting, weather, foliage, materials, streaming, AI and interaction are independent testable systems.
