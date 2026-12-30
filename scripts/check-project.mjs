@@ -98,6 +98,16 @@ const requiredMarkers = [
   'shadowRefreshCounter%6===0',
   'const settings={ultra:{scale:1.2,bloom:.3},epic:{scale:1.05,bloom:.22},high:{scale:1,bloom:.16}}',
   "from './src/runtime-helpers.js'",
+  "from './src/field-systems.js'",
+  "function recordJournal(text,category='ПОЛЕВАЯ ЗАПИСЬ')",
+  "function getNavigationTarget()",
+  "function updateCompass()",
+  "calculateCompassDirection(player.x,player.z,yaw,target)",
+  "journal:journalEntries",
+  "normalizeJournalEntries(data.journal)",
+  "if(e.code==='KeyJ'&&gameStarted)",
+  "if(compassTimer>=.12)",
+  "gameStarted&&!inventoryOpen&&!journalOpen",
   'function resizeViewport()',
   "document.addEventListener('fullscreenchange',scheduleViewportResize)",
   'window.addEventListener(\'blur\',clearInputState)',
@@ -173,7 +183,7 @@ if (duplicates.length) {
   process.exit(1);
 }
 
-const requiredControls = ['intro', 'panel', 'start', 'charge', 'objective', 'message', 'doorPrompt', 'survivalPanel', 'healthFill', 'hungerFill', 'missionPanel', 'missionObjective', 'inventoryOverlay', 'inventoryItems', 'eatBerriesBtn', 'closeInventoryBtn'];
+const requiredControls = ['intro', 'panel', 'start', 'charge', 'objective', 'message', 'doorPrompt', 'survivalPanel', 'healthFill', 'hungerFill', 'missionPanel', 'missionObjective', 'inventoryOverlay', 'inventoryItems', 'eatBerriesBtn', 'closeInventoryBtn', 'compassHud', 'compassNeedle', 'compassTarget', 'compassDistance', 'journalOverlay', 'journalList', 'journalCount', 'closeJournalBtn'];
 for (const id of requiredControls) {
   if (!ids.includes(id)) {
     console.error(`Required game control or HUD element is missing: #${id}`);
@@ -239,6 +249,7 @@ for (const [relative, markers] of [
   ['../src/creatures.js', ['export function createForestAnimals', 'function loftAlongCurve', 'function addFurShells', 'function buildLegs', 'eyeAssembly', 'function createDeer', 'function createWolf']],
   ['../src/player-body.js', ['export function createPlayerBody', 'first-person-body', 'hand-flashlight', 'function update(s = {})', 'boot.position.set(0, -.28, 0);', 'const kneeJoint = ball(knee, pantsMat, [0, -.025, 0], [.079, .105, .079]);']],
   ['../src/survival.js', ['export function createSurvivalState', 'export function tickSurvival', 'export function feedSurvival', 'export function stepJump', 'export function clampMissionProgress']],
+  ['../src/field-systems.js', ['export function normalizeJournalEntries', 'export function addJournalEntry', 'export function calculateCompassDirection']],
 ]) {
   const src = readFileSync(new URL(relative, import.meta.url), 'utf8');
   for (const marker of markers) {
@@ -305,5 +316,5 @@ if (source.includes("add(new THREE.BoxGeometry(w,wallH,.34),walls,0,.5+wallH/2,-
   process.exit(1);
 }
 
-console.log('Project checks passed: module syntax, DOM ids, menu/settings, cabin interior, controls, save restoration, cabin doorway tests, collision integration, chunked rendering, first-person body, volumetric flashlight, PBR upgrades and animation loop.');
+console.log('Project checks passed: menu, missions, save restoration, collision, world streaming, wildlife, shaders, PBR, field journal, objective compass and animation loop.');
 
