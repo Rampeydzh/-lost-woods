@@ -719,6 +719,97 @@ function createCabin(scene, interactables) {
   return { group, position: base, beaconBase: beacon, door: group };
 }
 
+
+export function createGroundMist(scene, terrainHeight, count = 112) {
+  const random = (() => { let seed = 77123; return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; })();
+  const offsets = [];
+  const positions = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+  const phases = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const angle = random() * Math.PI * 2;
+    const radius = 8 + Math.sqrt(random()) * 49;
+    const offset = { x: Math.cos(angle) * radius, z: Math.sin(angle) * radius, lift: .20 + random() * .72 };
+    offsets.push(offset);
+    positions[i * 3] = offset.x;
+    positions[i * 3 + 1] = offset.lift;
+    positions[i * 3 + 2] = offset.z;
+    sizes[i] = 2.2 + random() * 3.8;
+    phases[i] = random() * Math.PI * 2;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+  geometry.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+  const vertexShader = [
+    'attribute float aSize;',
+    'attribute float aPhase;',
+    'uniform float uTime;',
+    'uniform float uDensity;',
+    'uniform float uDaylight;',
+    'varying float vAlpha;',
+    'varying float vDepthFade;',
+    'varying vec3 vColor;',
+    'void main() {',
+    '  vec3 p = position;',
+    '  p.x += sin(uTime * .11 + aPhase) * .30;',
+    '  p.z += cos(uTime * .09 + aPhase * 1.6) * .24;',
+    '  p.y += sin(uTime * .18 + aPhase) * .08;',
+    '  vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);',
+    '  gl_Position = projectionMatrix * mvPosition;',
+    '  gl_PointSize = clamp(aSize * (235.0 / max(1.0, -mvPosition.z)), 2.0, 112.0);',
+    '  vDepthFade = 1.0 - smoothstep(82.0, 150.0, -mvPosition.z);',
+    '  vAlpha = uDensity * (.82 + .18 * sin(uTime * .32 + aPhase * 2.0));',
+    '  vec3 night = vec3(.19, .29, .48);',
+    '  vec3 day = vec3(.56, .61, .59);',
+    '  vColor = mix(night, day, uDaylight);',
+    '}'
+  ].join('\n');
+  const fragmentShader = [
+    'varying float vAlpha;',
+    'varying float vDepthFade;',
+    'varying vec3 vColor;',
+    'void main() {',
+    '  float radius = length(gl_PointCoord - vec2(.5));',
+    '  float softEdge = 1.0 - smoothstep(.08, .50, radius);',
+    '  float wisps = .86 + .14 * sin(gl_PointCoord.x * 23.0 + gl_PointCoord.y * 17.0);',
+    '  float alpha = softEdge * wisps * vAlpha * vDepthFade * .24;',
+    '  if (alpha < .004) discard;',
+    '  gl_FragColor = vec4(vColor, alpha);',
+    '}'
+  ].join('\n');
+  const material = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uDensity: { value: .12 }, uDaylight: { value: 0 } },
+    vertexShader, fragmentShader,
+    transparent: true, depthWrite: false, depthTest: true,
+  });
+  const points = new THREE.Points(geometry, material);
+  points.name = 'moving-ground-mist';
+  points.frustumCulled = false;
+  points.renderOrder = 2;
+  scene.add(points);
+  let refresh = 1;
+  function update(dt, player, time, density, daylight = 0) {
+    material.uniforms.uTime.value = time;
+    material.uniforms.uDensity.value = Math.max(0, Math.min(1, density));
+    material.uniforms.uDaylight.value = Math.max(0, Math.min(1, daylight));
+    refresh += dt;
+    if (refresh < .32) return;
+    refresh = 0;
+    const array = geometry.attributes.position.array;
+    for (let i = 0; i < count; i++) {
+      const offset = offsets[i];
+      const x = player.x + offset.x;
+      const z = player.z + offset.z;
+      array[i * 3] = x;
+      array[i * 3 + 1] = terrainHeight(x, z) + offset.lift;
+      array[i * 3 + 2] = z;
+    }
+    geometry.attributes.position.needsUpdate = true;
+  }
+  return { points, material, update, count };
+}
+
 export function createRain(scene, count = 900) {
   const positions = new Float32Array(count * 6);
   for (let i = 0; i < count; i++) {
@@ -856,5 +947,6 @@ export function createForestWorld(scene) {
     interactables.push(createCollectible(scene, random() > .44 ? 'herbs' : 'berries', x, z, resourceIndex++));
   }
   const rain = createRain(scene);
-  return { ...ground, ...trees, ...cover, ...rockWorld, streamChunks: [...trees.streamChunks, ...cover.streamChunks, ...rockWorld.streamChunks, ...floorDetails.streamChunks], floorDetails: floorDetails.floorDetails, ancientTrees, river, cabin, interactables, rain, signalPoints };
+  const mist = createGroundMist(scene, terrainHeight);
+  return { ...ground, ...trees, ...cover, ...rockWorld, streamChunks: [...trees.streamChunks, ...cover.streamChunks, ...rockWorld.streamChunks, ...floorDetails.streamChunks], floorDetails: floorDetails.floorDetails, ancientTrees, river, cabin, interactables, rain, mist, signalPoints };
 }
