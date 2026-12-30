@@ -498,7 +498,7 @@ function interact() {
 function updateInteraction() {
   currentInteraction = nearestInteractable();
   const panel = $('interaction');
-  if (currentInteraction && !paused && gameStarted && !inventoryOpen && !journalOpen && !mapOpen) {
+  if (currentInteraction && !paused && gameStarted && !inventoryOpen && !journalOpen && !mapOpen && !fieldBookOpen) {
     $('interactionText').textContent = currentInteraction.label || 'ВЗАИМОДЕЙСТВОВАТЬ';
     panel.classList.remove('hidden');
   } else panel.classList.add('hidden');
@@ -800,6 +800,18 @@ function updateWorldStreaming(dt) {
     const visible = inRange && inView;
     if (chunk.mesh.visible !== visible) chunk.mesh.visible = visible;
     if (visible) active++;
+  }
+  for (const chunk of fieldSecrets.chunks) {
+    const dx = chunk.x - playerPosition.x;
+    const dz = chunk.z - playerPosition.z;
+    const near = dx * dx + dz * dz < (viewDistance + 70) * (viewDistance + 70);
+    let inView = false;
+    if (near && chunk.crystals.boundingSphere) {
+      streamSphere.copy(chunk.crystals.boundingSphere).applyMatrix4(chunk.crystals.matrixWorld);
+      inView = streamFrustum.intersectsSphere(streamSphere);
+    }
+    chunk.crystals.visible = near && inView;
+    chunk.rings.visible = near && inView;
   }
   $('streamLabel').textContent = 'SECTORS ' + active + '/' + world.streamChunks.length;
 }
