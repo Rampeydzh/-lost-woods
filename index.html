@@ -265,12 +265,12 @@ function buildHouse(plan,group){
  let leftRoof=null,rightRoof=null;
  if(plan.style===2){
   const flatRoof=add(new THREE.BoxGeometry(w+1.0,.3,d+1.1),roofMatHouse,0,wallH+.68,0);flatRoof.rotation.z=.035;
-  for(let rib=-w/2+.35;rib<w/2;rib+=.55)add(new THREE.BoxGeometry(.045,.035,d+.72),detailMetal,rib,wallH+.85,0,false);
-  for(const z of [-d/2-.48,d/2+.48])add(new THREE.BoxGeometry(w+1.05,.38,.12),detailMetal,0,wallH+.9,z);
+  for(let rib=-w/2+.35;rib<w/2;rib+=.55)add(new THREE.BoxGeometry(.045,.035,d+.72),frame,rib,wallH+.85,0,false);
+  for(const z of [-d/2-.48,d/2+.48])add(new THREE.BoxGeometry(w+1.05,.38,.12),frame,0,wallH+.9,z);
  }else if(plan.style===4){
   leftRoof=add(new THREE.BoxGeometry(slopeLen+.65,.2,d+1.0),roofMatHouse,-w/4,wallH+.48+roofRise*.5,0);leftRoof.rotation.z=slope*.92;
   const fallenRoof=add(new THREE.BoxGeometry(slopeLen*.86,.18,d*.62),roofMatHouse,w*.28,wallH+.55+roofRise*.42,.18);fallenRoof.rotation.set(.24,0,-slope*.36);
-  const exposedBeam=add(new THREE.CylinderGeometry(.055,.075,d*.9,7),woodEnd,w*.12,wallH+roofRise*.66,-.12);exposedBeam.rotation.x=Math.PI/2;exposedBeam.rotation.z=-.16;
+  const exposedBeam=add(new THREE.CylinderGeometry(.055,.075,d*.9,7),frame,w*.12,wallH+roofRise*.66,-.12);exposedBeam.rotation.x=Math.PI/2;exposedBeam.rotation.z=-.16;
  }else{
   leftRoof=add(new THREE.BoxGeometry(slopeLen+.9,.24,d+1.1),roofMatHouse,-w/4,wallH+.5+roofRise*.5,0);leftRoof.rotation.z=slope;
   rightRoof=add(new THREE.BoxGeometry(slopeLen+.9,.24,d+1.1),roofMatHouse,w/4,wallH+.5+roofRise*.5,0);rightRoof.rotation.z=-slope;
