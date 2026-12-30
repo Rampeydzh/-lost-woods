@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createForestWorld, terrainHeight, riverCenterZ, createCampfire, createTent } from './world.js';
 import { createWildlife } from './wildlife.js';
@@ -48,6 +49,9 @@ const world = createForestWorld(scene);
 const wildlife = createWildlife(scene, terrainHeight);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
+const ssaoPass = new SSAOPass(scene, camera, innerWidth, innerHeight);
+ssaoPass.kernelRadius = 14; ssaoPass.minDistance = .001; ssaoPass.maxDistance = .12;
+composer.addPass(ssaoPass);
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .14, .55, .88);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
@@ -431,11 +435,11 @@ function startAudio() {
   } catch (error) { console.warn('Ambient audio unavailable', error); }
 }
 function applyQuality(level) {
-  const presets = { high: { ratio: 1, bloom: .10 }, epic: { ratio: 1.35, bloom: .13 }, ultra: { ratio: 1.65, bloom: .16 } };
+  const presets = { high: { ratio: 1, bloom: .10, ao: 9 }, epic: { ratio: 1.35, bloom: .13, ao: 12 }, ultra: { ratio: 1.65, bloom: .16, ao: 15 } };
   const choice = presets[level] || presets.ultra;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, choice.ratio));
   renderer.setSize(innerWidth, innerHeight, false); composer.setPixelRatio(Math.min(devicePixelRatio || 1, choice.ratio)); composer.setSize(innerWidth, innerHeight);
-  bloom.strength = choice.bloom;
+  bloom.strength = choice.bloom; ssaoPass.kernelRadius = choice.ao;
   try { localStorage.setItem('lost-world-quality', level); } catch {}
 }
 function setDayNight(dt) {
