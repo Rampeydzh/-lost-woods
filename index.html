@@ -7,12 +7,23 @@
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050a09;color:#e7eee9;font-family:system-ui,Arial}canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;overscroll-behavior:contain;outline:none;z-index:0}#hud{position:fixed;inset:0;z-index:1;pointer-events:none}#brand{position:absolute;left:24px;top:18px;font-size:12px;letter-spacing:4px;color:#b8c7bd}#help{position:absolute;left:24px;bottom:22px;font-size:12px;line-height:1.8;color:#c3cec7;text-shadow:0 2px 5px #000}#status{position:absolute;right:24px;top:20px;text-align:right;font-size:12px;color:#d5dfd8;letter-spacing:1px}#battery{display:inline-block;width:100px;height:7px;border:1px solid #9aa99f;margin-left:8px;vertical-align:middle}#charge{height:100%;width:100%;background:#d7e5bd}#dot{position:absolute;left:50%;top:50%;width:3px;height:3px;border-radius:50%;background:#dce8dd;box-shadow:0 0 8px #dce8dd}#message{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);font-size:13px;letter-spacing:2px;color:#e1e9df;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .3s}#intro{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 42%,rgba(36,55,43,.94) 0%,rgba(7,13,10,.98) 72%);display:grid;place-items:center;z-index:5;text-align:center;backdrop-filter:blur(10px)}#panel{width:min(620px,calc(100vw - 32px));padding:clamp(24px,5vw,48px);border:1px solid rgba(190,211,190,.18);background:linear-gradient(145deg,rgba(17,27,21,.94),rgba(6,11,9,.96));box-shadow:0 30px 100px #0009}h1{font-weight:500;letter-spacing:clamp(5px,1vw,11px);font-size:clamp(32px,6vw,62px);margin:0 0 12px;text-shadow:0 0 32px #a7c7a522}#panel p{color:#aebbb1;line-height:1.7;font-size:14px}#menuEyebrow{font-size:10px;letter-spacing:4px;color:#91a18f;margin-bottom:16px}#menuActions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:22px}button{pointer-events:auto;background:#dce6d9;color:#101713;border:1px solid #e8f0e4;padding:14px 24px;letter-spacing:2px;font-weight:750;cursor:pointer;margin:0;min-width:180px;transition:background .18s,transform .18s}button:hover{background:#fff;transform:translateY(-2px)}button.secondary{background:transparent;color:#dce6d9;border-color:#718274}button.secondary:hover{background:#ffffff12}#settingsPanel{display:none;text-align:left;margin:22px auto 0;padding:18px;border-top:1px solid #71827455;max-width:390px}
 #settingsPanel label{display:flex;justify-content:space-between;align-items:center;gap:16px;color:#c4d0c6;font-size:13px;margin:12px 0}#qualitySelect{background:#17221a;color:#e7eee9;border:1px solid #718274;padding:9px 12px;font:inherit}#small{font-size:10px!important;letter-spacing:2px;color:#78877c!important}#bootError{overflow-wrap:anywhere}
 
+
+#lobbyPanel{display:none;position:fixed;z-index:8;inset:0;background:rgba(2,7,5,.88);backdrop-filter:blur(12px);place-items:center;padding:18px}
+#lobbyCard{width:min(520px,100%);padding:28px;background:linear-gradient(145deg,#142019,#080e0b);border:1px solid #82978555;box-shadow:0 25px 90px #000b}
+#lobbyCard h2{font-weight:500;letter-spacing:5px;margin:0 0 8px;font-size:25px}
+#lobbyCard p{color:#aebbb1;line-height:1.6;font-size:13px}
+#lobbyCode{font-size:28px;letter-spacing:5px;color:#e6f0df;text-align:center;padding:16px;border:1px dashed #82978588;margin:16px 0;user-select:all}
+#lobbyJoinCode{width:100%;padding:13px;background:#0b130e;border:1px solid #718274;color:#eef4ed;font:inherit;letter-spacing:3px;text-align:center;margin:8px 0 14px}
+#lobbyStatus{min-height:22px;color:#b9d2b7;font-size:12px}
+#lobbyButtons{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+#lobbyButtons button{flex:1;min-width:130px}
+#lobbyClose{width:100%;margin-top:12px}
 </style>
 </head>
 <body>
-<div id="intro"><div id="panel"><div id="menuEyebrow">A NIGHT IN THE WOODS · PC SURVIVAL</div><h1 id="menuTitle">LOST WOODS</h1><p id="menuDescription">Ночная смена. Лесная тропа давно заросла, а в темноте постоянно что-то движется. Найди три сигнальных столба и возвращайся в сторожку.</p><p>WASD — движение · мышь — обзор · Shift — бег · F — фонарь · E — действие · Ctrl — красться · C — костёр · X — топор · B — укрытие · Esc — пауза</p><div id="menuActions"><button id="start">ВОЙТИ В ЛЕС</button><button id="newGameBtn" class="secondary">НОВАЯ ИГРА</button><button id="settingsBtn" class="secondary">НАСТРОЙКИ</button><button id="mainMenuBtn" class="secondary" style="display:none">ГЛАВНОЕ МЕНЮ</button></div><div id="settingsPanel"><label for="qualitySelect"><span>Качество графики</span><select id="qualitySelect"><option value="ultra">УЛЬТРА</option><option value="epic">ЭПИК</option><option value="high">ВЫСОКОЕ</option></select></label><label for="mouseSensitivity"><span>Чувствительность мыши</span><input id="mouseSensitivity" type="range" min="0.5" max="2" step="0.1" value="1" style="width:135px;accent-color:#b8c7ad"></label><button id="fullscreenBtn" class="secondary" style="width:100%;margin-top:8px">ПОЛНЫЙ ЭКРАН</button><p style="font-size:11px;margin-bottom:0">Ультра использует максимальное разрешение рендера и эффекты. Изменения применяются сразу.</p><button id="settingsBack" class="secondary" style="width:100%;margin-top:14px">НАЗАД</button></div><p id="bootError" role="status" style="display:none;color:#ffb4a8;font-size:12px;max-width:440px;margin:14px auto 0"></p></div></div>
+<div id="intro"><div id="panel"><div id="menuEyebrow">A NIGHT IN THE WOODS · PC SURVIVAL</div><h1 id="menuTitle">LOST WOODS</h1><p id="menuDescription">Ночная смена. Лесная тропа давно заросла, а в темноте постоянно что-то движется. Найди три сигнальных столба и возвращайся в сторожку.</p><p>WASD — движение · мышь — обзор · Shift — бег · F — фонарь · E — действие · Ctrl — красться · C — костёр · X — топор · B — укрытие · Esc — пауза</p><div id="menuActions"><button id="start">ВОЙТИ В ЛЕС</button><button id="lobbyBtn" class="secondary">ЛОББИ · 2 ИГРОКА</button><button id="newGameBtn" class="secondary">НОВАЯ ИГРА</button><button id="settingsBtn" class="secondary">НАСТРОЙКИ</button><button id="mainMenuBtn" class="secondary" style="display:none">ГЛАВНОЕ МЕНЮ</button></div><div id="settingsPanel"><label for="qualitySelect"><span>Качество графики</span><select id="qualitySelect"><option value="ultra">УЛЬТРА</option><option value="epic">ЭПИК</option><option value="high">ВЫСОКОЕ</option></select></label><label for="mouseSensitivity"><span>Чувствительность мыши</span><input id="mouseSensitivity" type="range" min="0.5" max="2" step="0.1" value="1" style="width:135px;accent-color:#b8c7ad"></label><button id="fullscreenBtn" class="secondary" style="width:100%;margin-top:8px">ПОЛНЫЙ ЭКРАН</button><p style="font-size:11px;margin-bottom:0">Ультра использует максимальное разрешение рендера и эффекты. Изменения применяются сразу.</p><button id="settingsBack" class="secondary" style="width:100%;margin-top:14px">НАЗАД</button></div><p id="bootError" role="status" style="display:none;color:#ffb4a8;font-size:12px;max-width:440px;margin:14px auto 0"></p></div></div>
 
-<div id="hud"><div id="brand">LOST WOODS <span style="opacity:.5">/ NIGHT SHIFT</span></div><div id="status">ФОНАРЬ <span id="battery"><span id="charge"></span></span><div id="objective" style="margin-top:12px">СИГНАЛЫ: 0 / 3</div><div style="margin-top:5px;font-size:10px;letter-spacing:.6px;opacity:.72">НАЙДИ 3 СИГНАЛЬНЫХ СТОЛБА И ВЕРНИСЬ В СТОРОЖКУ</div><div id="resources" style="margin-top:8px;font-size:10px;opacity:.8">ДЕРЕВО: 0 · ТРАВЫ: 0 · ГРИБЫ: 0</div></div><div id="dot"></div><div id="message"></div><div id="doorPrompt" style="position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);font-size:11px;letter-spacing:2px;color:#f1dfb8;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .2s">СТОРОЖКА · E — ОТКРЫТЬ ДВЕРЬ</div><div id="actionPrompt" style="position:absolute;left:50%;bottom:34px;transform:translateX(-50%);font-size:11px;letter-spacing:2px;color:#e6eddf;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .15s;white-space:nowrap"></div><div id="help">W A S D — идти<br>SHIFT — бежать<br>F — фонарь　 E — действие<br>Ctrl — красться · C — костёр · X — топор · B — укрытие<br>ESC — меню паузы</div></div>
+<div id="lobbyPanel"><div id="lobbyCard"><div id="menuEyebrow">PRIVATE CO-OP · TWO PLAYERS</div><h2>ЛОББИ</h2><p>Создай комнату и отправь код другу. Подключиться смогут только те, кому ты передал код. Для соединения нужен интернет у обоих игроков.</p><div id="lobbyCode">------</div><div id="lobbyStatus" role="status">Соединение не создано</div><div id="lobbyButtons"><button id="lobbyHost">СОЗДАТЬ ЛОББИ</button><button id="lobbyCopy" class="secondary">КОПИРОВАТЬ КОД</button></div><p style="margin:18px 0 4px">Или введи код друга:</p><input id="lobbyJoinCode" maxlength="12" placeholder="КОД КОМНАТЫ" autocomplete="off"><button id="lobbyJoin" class="secondary" style="width:100%">ПОДКЛЮЧИТЬСЯ</button><button id="lobbyClose" class="secondary">ЗАКРЫТЬ</button></div></div><div id="hud"><div id="brand">LOST WOODS <span style="opacity:.5">/ NIGHT SHIFT</span></div><div id="status">ФОНАРЬ <span id="battery"><span id="charge"></span></span><div id="objective" style="margin-top:12px">СИГНАЛЫ: 0 / 3</div><div style="margin-top:5px;font-size:10px;letter-spacing:.6px;opacity:.72">НАЙДИ 3 СИГНАЛЬНЫХ СТОЛБА И ВЕРНИСЬ В СТОРОЖКУ</div><div id="resources" style="margin-top:8px;font-size:10px;opacity:.8">ДЕРЕВО: 0 · ТРАВЫ: 0 · ГРИБЫ: 0</div></div><div id="dot"></div><div id="message"></div><div id="doorPrompt" style="position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);font-size:11px;letter-spacing:2px;color:#f1dfb8;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .2s">СТОРОЖКА · E — ОТКРЫТЬ ДВЕРЬ</div><div id="actionPrompt" style="position:absolute;left:50%;bottom:34px;transform:translateX(-50%);font-size:11px;letter-spacing:2px;color:#e6eddf;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .15s;white-space:nowrap"></div><div id="help">W A S D — идти<br>SHIFT — бежать<br>F — фонарь　 E — действие<br>Ctrl — красться · C — костёр · X — топор · B — укрытие<br>ESC — меню паузы</div></div>
 <script>
 window.__lostWoodsReady=false;
 window.addEventListener('error',e=>{const box=document.getElementById('bootError');if(box){box.style.display='block';box.textContent='Ошибка запуска: '+(e.message||'не удалось загрузить игру')+'. Обнови страницу; если повторится, сообщи разработчику.'}});
@@ -847,6 +858,69 @@ flashlight.visible=lightOn&&charge>0;
 // Co-op preview: BroadcastChannel links separate tabs on this browser and same origin.
 const peerChannel=('BroadcastChannel'in window)?new BroadcastChannel('lost-world-local-coop'):null,peerMeshes=new Map(),peerId=Math.random().toString(36).slice(2);
 if(peerChannel){peerChannel.onmessage=e=>{const d=e.data;if(!d||d.id===peerId)return;if(d.kind==='leave'){const m=peerMeshes.get(d.id);if(m){scene.remove(m);peerMeshes.delete(d.id)}return}if(d.kind==='state'){let m=peerMeshes.get(d.id);if(!m){m=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.82,4,7),new THREE.MeshStandardMaterial({color:0x89998c,roughness:1}));body.position.y=1.05;m.add(body);const lamp=new THREE.PointLight(0x91c7a1,.8,4);lamp.position.y=2;m.add(lamp);scene.add(m);peerMeshes.set(d.id,m)}m.position.set(d.x,0,d.z);m.rotation.y=d.yaw||0}};setInterval(()=>{if(gameStarted)peerChannel.postMessage({kind:'state',id:peerId,x:player.x,z:player.z,yaw})},120);addEventListener('pagehide',()=>peerChannel.postMessage({kind:'leave',id:peerId}))}
+
+// Private two-player internet co-op via PeerJS WebRTC data channels.
+let lwPeer=null,lwConnection=null,lwRemote=null,lwNetTimer=0,lwRoomCode='';
+const lobbyPanel=document.getElementById('lobbyPanel');
+const lobbyStatus=document.getElementById('lobbyStatus');
+const lobbyCode=document.getElementById('lobbyCode');
+function lobbyMessage(s){lobbyStatus.textContent=s}
+function showLobby(){lobbyPanel.style.display='grid';document.exitPointerLock?.()}
+function closeLobby(){lobbyPanel.style.display='none'}
+function cleanLobby(){
+ if(lwNetTimer){clearInterval(lwNetTimer);lwNetTimer=0}
+ if(lwConnection){try{lwConnection.close()}catch{}lwConnection=null}
+ if(lwPeer){try{lwPeer.destroy()}catch{}lwPeer=null}
+ if(lwRemote){scene.remove(lwRemote);lwRemote=null}
+ lwRoomCode='';lobbyCode.textContent='------';
+}
+function ensureRemote(){
+ if(lwRemote)return lwRemote;
+ lwRemote=new THREE.Group();
+ const suit=new THREE.MeshStandardMaterial({color:0x718779,roughness:.88,metalness:.02});
+ const skin=new THREE.MeshStandardMaterial({color:0x9b806a,roughness:.9});
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.32,.78,5,9),suit);torso.position.y=1.12;lwRemote.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),skin);head.position.y=1.72;lwRemote.add(head);
+ const pack=new THREE.Mesh(new THREE.BoxGeometry(.42,.48,.2),new THREE.MeshStandardMaterial({color:0x26382c,roughness:1}));pack.position.set(0,1.2,.27);lwRemote.add(pack);
+ const lamp=new THREE.PointLight(0x9ec99e,.7,3);lamp.position.set(0,1.8,-.2);lwRemote.add(lamp);
+ scene.add(lwRemote);return lwRemote;
+}
+function attachConnection(conn){
+ lwConnection=conn;
+ conn.on('open',()=>{lobbyMessage('ДРУГ ПОДКЛЮЧЁН · 2 / 2');if(!lwNetTimer)lwNetTimer=setInterval(()=>{if(lwConnection?.open)lwConnection.send({t:'p',x:player.x,y:player.y,z:player.z,yaw,pitch,run:bodySprint>0})},100)});
+ conn.on('data',d=>{if(!d||d.t!=='p')return;const m=ensureRemote();m.position.set(Number(d.x)||0,Number(d.y)||0,Number(d.z)||0);m.rotation.y=Number(d.yaw)||0;const target=m.children[0];if(target)target.scale.y=d.run?1.04:1});
+ conn.on('close',()=>{lobbyMessage('СОЕДИНЕНИЕ ЗАКРЫТО');if(lwRemote){scene.remove(lwRemote);lwRemote=null}lwConnection=null});
+ conn.on('error',e=>lobbyMessage('ОШИБКА СОЕДИНЕНИЯ: '+(e?.type||'network')));
+}
+async function createInternetLobby(){
+ cleanLobby();lobbyMessage('СОЗДАЮ ЗАЩИЩЁННОЕ СОЕДИНЕНИЕ…');
+ try{
+  const {Peer}=await import('https://esm.sh/peerjs@1.5.4');
+  lwPeer=new Peer('lw-'+Math.random().toString(36).slice(2,8),{debug:1});
+  lwPeer.on('open',id=>{lwRoomCode=id.slice(3).toUpperCase();lobbyCode.textContent=lwRoomCode;lobbyMessage('ЛОББИ ОТКРЫТО · ОЖИДАНИЕ ДРУГА · 1 / 2')});
+  lwPeer.on('connection',conn=>{if(lwConnection){conn.close();return}attachConnection(conn)});
+  lwPeer.on('error',e=>lobbyMessage('НЕ УДАЛОСЬ СОЗДАТЬ ЛОББИ: '+(e?.type||'network')));
+ }catch(e){lobbyMessage('НЕ УДАЛОСЬ ЗАГРУЗИТЬ СЕТЕВОЙ МОДУЛЬ. Проверь интернет и обнови страницу.')}
+}
+async function joinInternetLobby(){
+ const code=document.getElementById('lobbyJoinCode').value.trim().replace(/[^a-z0-9]/gi,'').toLowerCase();
+ if(!code){lobbyMessage('ВВЕДИ КОД КОМНАТЫ');return}
+ cleanLobby();lobbyMessage('ПОДКЛЮЧАЮСЬ К '+code.toUpperCase()+'…');
+ try{
+  const {Peer}=await import('https://esm.sh/peerjs@1.5.4');
+  lwPeer=new Peer(undefined,{debug:1});
+  lwPeer.on('open',()=>{const conn=lwPeer.connect('lw-'+code,{reliable:true});attachConnection(conn)});
+  lwPeer.on('error',e=>lobbyMessage('НЕ УДАЛОСЬ ПОДКЛЮЧИТЬСЯ: '+(e?.type||'network')));
+ }catch(e){lobbyMessage('СЕТЕВОЙ МОДУЛЬ НЕ ЗАГРУЗИЛСЯ. Проверь интернет.')}
+}
+document.getElementById('lobbyHost').addEventListener('click',createInternetLobby);
+document.getElementById('lobbyJoin').addEventListener('click',joinInternetLobby);
+document.getElementById('lobbyCopy').addEventListener('click',async()=>{if(!lwRoomCode){lobbyMessage('СНАЧАЛА СОЗДАЙ ЛОББИ');return}try{await navigator.clipboard.writeText(lwRoomCode);lobbyMessage('КОД СКОПИРОВАН')}catch{lobbyMessage('КОД КОМНАТЫ: '+lwRoomCode.toUpperCase())}});
+document.getElementById('lobbyClose').addEventListener('click',closeLobby);
+document.getElementById('lobbyJoinCode').addEventListener('keydown',e=>{if(e.key==='Enter')joinInternetLobby()});
+document.getElementById('lobbyPanel').addEventListener('click',e=>{if(e.target===lobbyPanel)closeLobby()});
+document.getElementById('lobbyBtn').addEventListener('click',showLobby);
+
 window.__lostWoodsReady=true;try{localStorage.setItem('lw-loaded-v',window.__lwV||'')}catch(e){};
 let saveClock=0;
 addEventListener('pagehide',saveGame);
