@@ -13,6 +13,9 @@ for (const marker of [
   "import { createForestWorld, terrainHeight",
   "import { loadPlayerCharacter } from './character.js'",
   'new THREE.SpotLight',
+  'const stormFlash = new THREE.DirectionalLight',
+  'world.mist.update(dt, playerPosition, elapsed, mistLevel',
+  "weatherMode = 'ION STORM'",
   'new SSAOPass(scene, camera, innerWidth, innerHeight)',
   'ssaoPass.kernelRadius = choice.ao',
   'flashlight.castShadow = true',
@@ -35,7 +38,7 @@ for (const marker of ['createOperativeModel', 'loadPlayerCharacter', 'makeFlashl
 const world = readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
 const worldSmoke = readFileSync(new URL('./world-smoke.test.mjs', import.meta.url), 'utf8');
 if (!worldSmoke.includes('createForestWorld(scene)')) throw new Error('World startup smoke test is missing');
-for (const marker of ['InstancedMesh', 'function createGround(scene)', 'function createRiver(scene)', 'function createCabin(scene', 'function mesh(parent, geometry, material', 'function createSignal', 'export function createRain', 'export function createCampfire', 'export function createTent']) {
+for (const marker of ['InstancedMesh', 'function createGround(scene)', 'function createRiver(scene)', 'function createCabin(scene', 'function mesh(parent, geometry, material', 'function createSignal', 'export function createRain', 'export function createGroundMist', 'export function createCampfire', 'export function createTent']) {
   if (!world.includes(marker)) throw new Error('World pipeline missing: ' + marker);
 }
 for (const marker of [
