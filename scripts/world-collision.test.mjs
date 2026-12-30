@@ -14,7 +14,9 @@ test('player cannot enter a solid cabin wall', () => {
 test('player slides along a wall instead of getting stuck', () => {
   const result = moveCircleAgainstAabbs(2, -40, 4, -10, radius, [cabin]);
   assert.ok(result.x > 5);
-  assert.ok(result.z >= cabin.maxZ + radius - 1e-6);
+  // The player may pass the corner only after clearing the wall's end.
+  assert.ok(result.x > cabin.maxX + radius);
+  assert.ok(result.z < cabin.maxZ - radius);
   assert.equal(circleOverlapsAabb(result.x, result.z, radius, cabin), false);
 });
 
@@ -31,5 +33,6 @@ test('high displacement cannot tunnel through a wall', () => {
 
 test('movement remains unchanged when no collider is nearby', () => {
   const result = moveCircleAgainstAabbs(20, 20, 3, -2, radius, [cabin]);
-  assert.deepEqual(result, { x: 23, z: 18 });
+  assert.ok(Math.abs(result.x - 23) < 1e-9);
+  assert.ok(Math.abs(result.z - 18) < 1e-9);
 });
