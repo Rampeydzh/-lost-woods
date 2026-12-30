@@ -40,10 +40,24 @@ document.getElementById('start').addEventListener('click',()=>{if(!window.__lost
 </script>
 <script type="module">
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { AfterimagePass } from 'three/addons/postprocessing/AfterimagePass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x07100e);scene.fog=new THREE.FogExp2(0x09120f,.027);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,240);camera.position.set(0,1.7,8);
 const isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const renderer=new THREE.WebGLRenderer({antialias:!isTouch,powerPreference:'high-performance'});renderer.domElement.style.touchAction='none';renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.25:1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!isTouch;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.body.appendChild(renderer.domElement);
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+const bloomPass=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),isTouch ? .72 : 1.18,.72,.18);
+composer.addPass(bloomPass);
+const gradePass=new ShaderPass({uniforms:{tDiffuse:{value:null},uSaturation:{value:1.16},uContrast:{value:1.12},uVignette:{value:.34}},vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,fragmentShader:`uniform sampler2D tDiffuse;uniform float uSaturation;uniform float uContrast;uniform float uVignette;varying vec2 vUv;void main(){vec2 center=vUv-0.5;float aberration=0.0007*length(center);vec3 col;col.r=texture2D(tDiffuse,vUv+center*aberration).r;col.g=texture2D(tDiffuse,vUv).g;col.b=texture2D(tDiffuse,vUv-center*aberration).b;float luma=dot(col,vec3(.2126,.7152,.0722));col=mix(vec3(luma),col,uSaturation);col=(col-.5)*uContrast+.5;float vig=smoothstep(.82,.18,length(center)*1.42);col*=mix(1.0,vig,uVignette);col*=vec3(1.035,1.015,.965);gl_FragColor=vec4(col,1.0);}`});
+composer.addPass(gradePass);
+const motionPass=new AfterimagePass();
+motionPass.uniforms.damp.value=isTouch ? .88 : .94;
+composer.addPass(motionPass);
 scene.add(new THREE.HemisphereLight(0x9aafad,0x111711,1.05));const moon=new THREE.DirectionalLight(0x9bb5b3,.72);moon.position.set(-30,45,20);moon.castShadow=!isTouch;moon.shadow.mapSize.set(1024,1024);scene.add(moon);
 const flashlight=new THREE.SpotLight(0xdce8d4,85,38,Math.PI/7,.42,1.5);flashlight.position.set(0,0,0);flashlight.target.position.set(0,0,-1);camera.add(flashlight);camera.add(flashlight.target);scene.add(camera);
 function makeNoiseTexture(base,variance,streaks=false){
@@ -55,7 +69,7 @@ function makeNoiseTexture(base,variance,streaks=false){
 }
 const groundTexture=makeNoiseTexture('#273329',.2,false);groundTexture.repeat.set(18,18);
 const barkTexture=makeNoiseTexture('#40372a',.3,true);barkTexture.repeat.set(2,3);
-const groundMat=new THREE.MeshStandardMaterial({color:0x18251b,map:groundTexture,bumpMap:groundTexture,bumpScale:.12,roughness:1});const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220,1,1),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
+const groundMat=new THREE.MeshPhysicalMaterial({color:0x18251b,map:groundTexture,bumpMap:groundTexture,bumpScale:.16,roughness:.76,metalness:.02,clearcoat:.38,clearcoatRoughness:.24});const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220,1,1),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
 const keys={};let yaw=0,pitch=0,locked=false,charge=100,lightOn=true,signals=0,gameStarted=false;let joyX=0,joyY=0,lookPointer=null,lastLookX=0,lastLookY=0;const clock=new THREE.Clock();const player=new THREE.Vector3(0,1.7,8);const message=document.getElementById('message');
 function say(t){message.textContent=t;message.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>message.style.opacity=0,2300)}
 // A winding trail made from flattened, irregular patches.
@@ -264,12 +278,12 @@ function interact(){let nearest=null,d=3;for(const q of posts){const n=q.p.posit
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;for(const chunk of renderChunks){const dx=chunk.position.x-player.x,dz=chunk.position.z-player.z;chunk.visible=dx*dx+dz*dz<chunk.userData.maxDrawDistance*chunk.userData.maxDrawDistance;}if(gameStarted){saveClock+=dt;if(saveClock>=8){saveClock=0;saveGame()}camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(isTouch){move.addScaledVector(forward,-joyY);move.addScaledVector(right,joyX)}if(move.lengthSq()>0){move.normalize().multiplyScalar((keys.ShiftLeft?7.2:4.1)*dt);player.add(move)}player.x=Math.max(-42,Math.min(42,player.x));player.z=Math.max(-58,Math.min(58,player.z));camera.position.copy(player);if(lightOn){charge=Math.max(0,charge-dt*.65);if(charge===0){lightOn=false;flashlight.visible=false;say('ФОНАРЬ РАЗРЯЖЕН')}}else charge=Math.min(100,charge+dt*.13);document.getElementById('charge').style.width=charge+'%';const sh=grassMat.userData.shader;if(sh){sh.uniforms.uTime.value=t;sh.uniforms.uPlayer.value.copy(player)}for(const b of bushes){const d=Math.hypot(player.x-b.x,player.z-b.z);b.g.rotation.z=Math.sin(t*1.4+b.phase)*.025+(d<2?Math.sign(b.x-player.x)*.18*(1-d/2):0);b.g.rotation.x=Math.cos(t*1.1+b.phase)*.018}deerTimer-=dt;if(deerTimer<0){deerTimer=14+Math.random()*18;deerVisible=Math.random()>.28;if(deerVisible){animal.position.set(player.x+(Math.random()>.5?1:-1)*(12+Math.random()*8),0,player.z-16-Math.random()*8);animal.visible=true}else animal.visible=false}if(animal.visible){animal.lookAt(player.x,0,player.z);animal.position.x+=Math.sin(t*2)*dt*.7;if(player.distanceTo(animal.position)<9){animal.position.z-=dt*8;if(Math.random()<.03)say('ЧТО-ТО УБЕГАЕТ В ТЕМНОТУ')}}}const fp=fireflyGeo.attributes.position.array;for(let i=0;i<90;i++){fp[i*3+1]+=(Math.sin(t*1.8+i*3.1)*.0009);fp[i*3]+=(Math.sin(t*.6+i)*.0015)}fireflyGeo.attributes.position.needsUpdate=true;
 const weather=Math.max(0,Math.min(1,.5+.5*Math.sin(t/47-1.1)));rainMat.opacity=.3*weather;rain.visible=weather>.025;scene.fog.density=.023+weather*.009;
 const rp=rainGeo.attributes.position.array;for(let i=0;i<rainCount;i++){const k=i*6;rp[k]+=dt*1.7;rp[k+1]-=dt*(13+weather*8);rp[k+2]+=dt*.6;rp[k+3]=rp[k];rp[k+5]=rp[k+2];rp[k+4]=rp[k+1]-.42;if(rp[k+1]<0){rp[k]=rp[k+3]=player.x+(Math.random()-.5)*42;rp[k+1]=18+Math.random()*5;rp[k+2]=rp[k+5]=player.z+(Math.random()-.5)*48;rp[k+4]=rp[k+1]-.42}}rainGeo.attributes.position.needsUpdate=true;rain.position.set(0,0,0);
-stars.position.x=player.x*.08;stars.position.z=player.z*.08;renderer.render(scene,camera)}
+stars.position.x=player.x*.08;stars.position.z=player.z*.08;composer.render(dt)}
 loadGame();
 flashlight.visible=lightOn&&charge>0;
 window.__lostWoodsReady=true;
 let saveClock=0;
 addEventListener('pagehide',saveGame);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});
-animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.25:1.7));renderer.setSize(innerWidth,innerHeight)});
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.25:1.7));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);bloomPass.setSize(innerWidth,innerHeight)});
 </script></body></html>
