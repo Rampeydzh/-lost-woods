@@ -17,6 +17,11 @@ const requiredMarkers = [
   'function saveGame()',
   'function loadGame()',
   'new THREE.LineSegments(rainGeo,rainMat)',
+  'function addChunkedInstances(geometry,material,instances,cellSize,maxDrawDistance)',
+  'addChunkedInstances(grassGeo,grassMat,grassInstances,30,78)',
+  'addChunkedInstances(stoneGeo,stoneMat,stoneInstances,30,82)',
+  'mesh.computeBoundingSphere()',
+  'mesh.frustumCulled=true',
 ];
 
 for (const marker of requiredMarkers) {
@@ -73,5 +78,10 @@ if (loadCalls !== 1) {
   process.exit(1);
 }
 
-console.log('Project checks passed: module syntax, Three.js entry point, unique DOM ids, game controls, save restoration and animation loop.');
+if (source.includes('grass.frustumCulled=false') || source.includes('const grass=new THREE.InstancedMesh(grassGeo,grassMat,10500)')) {
+  console.error('Legacy world-sized grass mesh bypasses spatial culling.');
+  process.exit(1);
+}
+
+console.log('Project checks passed: module syntax, DOM ids, controls, save restoration, chunked rendering and animation loop.');
 
