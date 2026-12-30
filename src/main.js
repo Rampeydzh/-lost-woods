@@ -236,6 +236,11 @@ function updateCamera(dt) {
   lightDirection.set(-Math.sin(cameraYaw) * cp, -sp, -Math.cos(cameraYaw) * cp).normalize();
   playerTarget.copy(camera.position).add(lightDirection);
   camera.lookAt(playerTarget);
+  const armSway = movement.lengthSq() > .001
+    ? Math.sin(elapsed * (isSprinting ? 15 : 10)) * (isSprinting ? .035 : .018)
+    : 0;
+  if (firstPersonLeftArm) firstPersonLeftArm.position.y = -.055 + armSway;
+  if (firstPersonRightArm) firstPersonRightArm.position.y = -.045 - armSway * .75;
 }
 function resolveWorldCollision(position) {
   const playerRadius = .47;
