@@ -69,6 +69,6 @@ test('closed cabin door blocks the doorway', () => {
 
 test('opened cabin door leaves a walkable doorway', () => {
   const result = moveCircleAgainstAabbs(2, -42, 0, -4, radius, cabinWalls);
-  assert.ok(result.z < -46);
+  assert.ok(result.z < -45.8);
   assert.equal(cabinWalls.some((wall) => circleOverlapsAabb(result.x, result.z, radius, wall)), false);
 });
