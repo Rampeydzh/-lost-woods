@@ -312,112 +312,54 @@ function updateCamera(dt) {
   if (firstPersonRightArm) firstPersonRightArm.position.y = -.045 - armSway * .75;
 }
 function resolveWorldCollision(position) {
-  const playerRadius = .47;
-  for (const tree of world.trees) {
-    const dx = position.x - tree.x, dz = position.z - tree.z;
-    const radius = playerRadius + (tree.radius || .42);
-    const distance = Math.hypot(dx, dz);
-    if (distance < radius) {
-      const push = (radius - distance) / Math.max(distance, .001);
-      position.x += (dx || .01) * push; position.z += (dz || .01) * push;
-    }
-  }
-  for (const rock of world.rockPositions) {
-    const dx = position.x - rock.x, dz = position.z - rock.z;
-    const radius = playerRadius + rock.radius;
-    const distance = Math.hypot(dx, dz);
-    if (distance < radius) {
-      const push = (radius - distance) / Math.max(distance, .001);
-      position.x += (dx || .01) * push; position.z += (dz || .01) * push;
+  const playerRadius=.48;
+  for(const box of world.colliders){
+    const nearestX=clamp(position.x,box.x-box.halfX,box.x+box.halfX);
+    const nearestZ=clamp(position.z,box.z-box.halfZ,box.z+box.halfZ);
+    let dx=position.x-nearestX,dz=position.z-nearestZ;
+    const distance=Math.hypot(dx,dz);
+    if(distance<playerRadius){
+      if(distance<.001){
+        const px=Math.min(Math.abs(position.x-(box.x-box.halfX)),Math.abs((box.x+box.halfX)-position.x));
+        const pz=Math.min(Math.abs(position.z-(box.z-box.halfZ)),Math.abs((box.z+box.halfZ)-position.z));
+        if(px<pz)dx=position.x<box.x?-1:1;else dz=position.z<box.z?-1:1;
+      }
+      const d=Math.max(Math.hypot(dx,dz),.001),push=(playerRadius-distance)/d;
+      position.x+=dx*push;position.z+=dz*push;
     }
   }
 }
 function resolveCabinCollision(position) {
-  const x = position.x, z = position.z + 31;
-  if (Math.abs(x) < 3.45 && Math.abs(z) < 2.62) return;
-  if (z > 2.62 && z < 3.65 && Math.abs(x) < .78) return;
-  if (Math.abs(x) > 4.38 || Math.abs(z) > 3.65) return;
-  if (z > 2.62) position.z = -31 + 3.66;
-  else if (z < -2.62) position.z = -31 - 3.66;
-  else if (x > 3.45) position.x = 4.39;
-  else if (x < -3.45) position.x = -4.39;
+  position.x=clamp(position.x,-246,246);position.z=clamp(position.z,-246,246);
 }
 function addWorldDiscovery() {
-  const locations = [
-    { id: 'ranger-cabin', name: 'СТАРАЯ СТОРОЖКА', x: 0, z: -31, radius: 12 },
-    { id: 'river-crossing', name: 'РЕЧНАЯ ПЕРЕПРАВА', x: 28, z: riverCenterZ(28), radius: 13 },
-    { id: 'north-clear', name: 'СЕВЕРНАЯ ПРОСЕКА', x: -74, z: -86, radius: 18 },
-    { id: 'east-shore', name: 'ВОСТОЧНЫЙ БЕРЕГ', x: 78, z: 62, radius: 16 },
-  ];
-  for (const loc of locations) {
-    if (!discoveredSet.has(loc.id) && Math.hypot(playerPosition.x - loc.x, playerPosition.z - loc.z) < loc.radius) {
-      discoveredSet.add(loc.id); state.discovered = [...discoveredSet];
-      journal('Обнаружена локация: ' + loc.name + '.', 'ИССЛЕДОВАНИЕ'); saveGame();
+  for(const loc of world.districts){
+    if(!discoveredSet.has(loc.id)&&Math.hypot(playerPosition.x-loc.x,playerPosition.z-loc.z)<loc.radius){
+      discoveredSet.add(loc.id);state.discovered=[...discoveredSet];
+      journal('Открыт район: '+loc.name+'.','РАЗВЕДКА');saveGame();
     }
   }
 }
 function nearestInteractable() {
-  let best = null, bestD = 3.25;
-  for (const item of world.interactables) {
-    if (!item.mesh.visible || item.used || item.activated || item.searched) continue;
-    const d = distance2D(playerPosition, item.position);
-    if (d < bestD) { best = item; bestD = d; }
-  }
-  const cabinDistance = Math.hypot(playerPosition.x, playerPosition.z + 31);
-  if (cabinDistance < 6.5 && (!best || cabinDistance < bestD)) {
-    return { type: 'cabin', position: new THREE.Vector3(0, terrainHeight(0, -31), -31), label: questProgress(state) >= 3 ? 'ЗАВЕРШИТЬ ЭКСПЕДИЦИЮ' : 'ОТДОХНУТЬ В СТОРОЖКЕ' };
-  }
-  for (const fire of campfires) {
-    const d = distance2D(playerPosition, fire.position);
-    if (d < 3.5 && d < bestD) { best = { ...fire, label: 'СОГРЕТЬСЯ У КОСТРА' }; bestD = d; }
-  }
-  for (const tent of tents) {
-    const d = distance2D(playerPosition, tent.position);
-    if (d < 3.5 && d < bestD) { best = { ...tent, label: 'ОТДОХНУТЬ В ПАЛАТКЕ' }; bestD = d; }
-  }
-  if (!best) {
-    let closest = null, closestDistance = 8.5;
-    for (const animal of wildlife.animals) {
-      const d = distance2D(playerPosition, { x: animal.x, z: animal.z });
-      if (!animal.observed && d > 3.2 && d < closestDistance) { closest = animal; closestDistance = d; }
-    }
-    if (closest) best = { type: 'wildlife', animal: closest, position: new THREE.Vector3(closest.x, terrainHeight(closest.x, closest.z), closest.z), label: 'НАБЛЮДАТЬ · ' + closest.label };
-  }
-  return best;
+  if(campaignComplete)return null;
+  const item=world.interactables[campaignStage];
+  if(!item||!item.mesh.visible||item.used)return null;
+  const distance=distance2D(playerPosition,item.position);
+  return distance<4.2?{...item,type:'story',label:item.label}:null;
 }
+
 function restAtPlace(name) {
-  state.worldMinutes = nextDawn(state.worldMinutes);
-  state.stamina = 100; state.warmth = 100; state.hunger = Math.max(0, state.hunger - 4);
-  state.health = clamp(state.health + 12, 0, 100); state.battery = clamp(state.battery + 55, 0, 100);
-  state.flashlightOn = true;
-  journal('Отдых в безопасном месте: ' + name + '. Проснулся на рассвете.', 'СОН');
-  say('ТЫ ОТДОХНУЛ · СИЛЫ ВОССТАНОВЛЕНЫ'); saveGame(); updateHUD();
+  state.stamina=100;state.warmth=100;state.battery=clamp(state.battery+45,0,100);
+  journal('Ты сделал короткую паузу в укрытии: '+name+'.','ОТДЫХ');
+  say('СИСТЕМЫ СТАБИЛИЗИРОВАНЫ');saveGame();updateHUD();
 }
 function interact() {
-  if (!currentInteraction) return;
-  const item = currentInteraction;
-  if (item.type === 'beacon') { activateBeacon(item); say('СИГНАЛ ВОССТАНОВЛЕН'); }
-  else if (item.type === 'crate') {
-    item.searched = true; searchedIds.add(item.id); item.mesh.visible = false;
-    const roll = Math.random();
-    if (roll < .34) { state.wood += 2; say('НАЙДЕНЫ МАТЕРИАЛЫ · +2 ДЕРЕВА'); }
-    else if (roll < .68) { state.herbs += 2; say('НАЙДЕНЫ ЛЕСНЫЕ ТРАВЫ · +2'); }
-    else { state.berries += 3; say('НАЙДЕНЫ ЯГОДЫ · +3'); }
-    journal('Обыскан ящик с припасами.', 'НАХОДКА'); updateHUD(); saveGame();
-  } else if (item.type === 'resource') {
-    item.used = true; collectedIds.add(item.id); item.mesh.visible = false;
-    if (item.resource === 'herbs') state.herbs += 1;
-    else state.berries += 2;
-    journal(item.resource === 'herbs' ? 'Собраны лесные травы.' : 'Собраны лесные ягоды.', 'СБОР');
-    say(item.resource === 'herbs' ? 'СОБРАНЫ ЛЕСНЫЕ ТРАВЫ' : 'СОБРАНЫ ЯГОДЫ');
-    updateHUD(); saveGame();
-  } else if (item.type === 'cabin') {
-    if (questProgress(state) >= 3) { journal('Экспедиция завершена. Связь со спасательной группой восстановлена.', 'ИТОГ'); say('ЭКСПЕДИЦИЯ ЗАВЕРШЕНА'); }
-    else restAtPlace('СТОРОЖКА');
-  } else if (item.type === 'campfire' || item.type === 'tent') restAtPlace(item.type === 'campfire' ? 'КОСТЁР' : 'ПАЛАТКА');
-  else if (item.type === 'wildlife') { item.animal.observed = true; journal('Ты спокойно наблюдал за животным: ' + item.animal.label.toLowerCase() + '.', 'ЖИВАЯ ПРИРОДА'); say('ЖИВОЕ СУЩЕСТВО ЗАМЕЧЕНО · ' + item.animal.label); }
-  currentInteraction = null; $('interaction').classList.add('hidden');
+  if(!currentInteraction||currentInteraction.type!=='story')return;
+  const step=currentInteraction.step;
+  if(step.kind==='hack')openCipher(step);
+  else openCampaignDialog(step);
 }
+
 function updateInteraction() {
   currentInteraction = nearestInteractable();
   const panel = $('interaction');
