@@ -203,6 +203,27 @@ function updateCamera(dt) {
   camera.position.lerp(desired, 1 - Math.exp(-dt * 9));
   camera.lookAt(focus);
 }
+function resolveWorldCollision(position) {
+  const playerRadius = .47;
+  for (const tree of world.trees) {
+    const dx = position.x - tree.x, dz = position.z - tree.z;
+    const radius = playerRadius + (tree.radius || .42);
+    const distance = Math.hypot(dx, dz);
+    if (distance < radius) {
+      const push = (radius - distance) / Math.max(distance, .001);
+      position.x += (dx || .01) * push; position.z += (dz || .01) * push;
+    }
+  }
+  for (const rock of world.rockPositions) {
+    const dx = position.x - rock.x, dz = position.z - rock.z;
+    const radius = playerRadius + rock.radius;
+    const distance = Math.hypot(dx, dz);
+    if (distance < radius) {
+      const push = (radius - distance) / Math.max(distance, .001);
+      position.x += (dx || .01) * push; position.z += (dz || .01) * push;
+    }
+  }
+}
 function resolveCabinCollision(position) {
   const dx = position.x, dz = position.z + 31;
   if (Math.abs(dx) < 4.2 && Math.abs(dz) < 3.45) {
@@ -447,7 +468,7 @@ function updatePlayer(dt) {
     playerPosition.x += movement.x * speed * dt;
     playerPosition.z += movement.z * speed * dt;
     const safe = new THREE.Vector3(playerPosition.x, 0, playerPosition.z);
-    resolveCabinCollision(safe); playerPosition.x = safe.x; playerPosition.z = safe.z;
+    resolveWorldCollision(safe); resolveCabinCollision(safe); playerPosition.x = safe.x; playerPosition.z = safe.z;
     playerFacing = Math.atan2(movement.x, movement.z);
   }
   playerPosition.x = clamp(playerPosition.x, -210, 210);
