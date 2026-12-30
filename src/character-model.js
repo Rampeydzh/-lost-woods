@@ -154,7 +154,7 @@ export function createOperativeModel() {
   for (const side of [-1, 1]) {
     const hip = new THREE.Group();
     hip.name = side < 0 ? 'operative-leg-left' : 'operative-leg-right';
-    hip.position.set(side * .125, .99, 0);
+    hip.position.set(side * .115, .99, 0);
     root.add(hip);
     loft(hip, [
       [-.43, side * -.012, .002, .073, .085],
@@ -310,7 +310,7 @@ export function createOperativeModel() {
   for (const side of [-1,1]) {
     const shoulder = new THREE.Group();
     shoulder.name = side < 0 ? 'operative-arm-left' : 'operative-arm-right';
-    shoulder.position.set(side*.245,1.59,0);
+    shoulder.position.set(side*.225,1.56,0);
     root.add(shoulder);
     loft(shoulder, [
       [-.355,0,.004,.049,.052],
@@ -356,18 +356,12 @@ export function createOperativeModel() {
     arms.push({ shoulder, elbow, hand, fingers, side });
   }
 
-  // Short, integrated neck with a proper trapezius transition into the jacket.
-  const neck = loft(root, [
-    [1.585,0,.008,.055,.058],
-    [1.625,0,.006,.058,.059],
-    [1.675,0,.002,.054,.055],
-    [1.72,0,0,.05,.052]
-  ], skin, 32, 7);
+  // No separate neck mesh: the head is seated directly into the jacket collar.
 
   // Head has a jaw, cheekbones and skull profile rather than a round sphere.
   const head = new THREE.Group();
   head.name = 'operative-head';
-  head.position.set(0,1.755,-.004);
+  head.position.set(0,1.72,-.004);
   root.add(head);
   loft(head, [
     [-.15,0,-.012,.046,.059],
@@ -425,14 +419,6 @@ export function createOperativeModel() {
     curve(head,[[x,.105,.005],[x+.012,.138,-.005],[x+.025,.145,.012]],hairLight,.003,12);
   }
 
-  // A compact fabric hood/collar is folded behind the neck, never around it.
-  loft(root,[
-    [1.57,0,.065,.095,.055],
-    [1.62,0,.075,.11,.06],
-    [1.68,0,.065,.09,.05],
-    [1.70,0,.055,.065,.04]
-  ],jacketShade,28,5);
-
   // Shoulder radio, rounded canister, knobs and antenna.
   const radio = new THREE.Group();
   radio.position.set(-.19,1.48,-.045);
@@ -472,5 +458,5 @@ export function createOperativeModel() {
   }
 
   update(0);
-  return { group: root, update, parts: { torso, head, arms, legs, backpack, neck } };
+  return { group: root, update, parts: { torso, head, arms, legs, backpack } };
 }
