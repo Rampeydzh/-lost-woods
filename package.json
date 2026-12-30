@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "check": "node scripts/check-project.mjs",
+    "check": "npm run test && node scripts/check-project.mjs",
     "build": "npm run check && vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test scripts/*.test.mjs"
   },
   "dependencies": {
     "three": "^0.172.0"
