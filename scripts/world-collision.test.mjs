@@ -57,3 +57,18 @@ test('player cannot enter through the solid front wall beside the doorway', () =
   assert.ok(result.z > -43.1);
   assert.equal(cabinWalls.some((wall) => circleOverlapsAabb(result.x, result.z, radius, wall)), false);
 });
+
+
+const closedCabinDoor = { minX: 1.05, maxX: 2.95, minZ: -43.82, maxZ: -43.48 };
+
+test('closed cabin door blocks the doorway', () => {
+  const result = moveCircleAgainstAabbs(2, -42, 0, -4, radius, [...cabinWalls, closedCabinDoor]);
+  assert.ok(result.z >= closedCabinDoor.maxZ + radius - 1e-6);
+  assert.equal(circleOverlapsAabb(result.x, result.z, radius, closedCabinDoor), false);
+});
+
+test('opened cabin door leaves a walkable doorway', () => {
+  const result = moveCircleAgainstAabbs(2, -42, 0, -4, radius, cabinWalls);
+  assert.ok(result.z < -46);
+  assert.equal(cabinWalls.some((wall) => circleOverlapsAabb(result.x, result.z, radius, wall)), false);
+});
