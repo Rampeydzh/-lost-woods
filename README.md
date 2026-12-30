@@ -1,6 +1,6 @@
 # PROJECT: LOST WORLD
 
-Atmospheric first-person survival-adventure prototype. The current playable slice is set in a remote night forest and is being expanded toward a larger abandoned-world exploration game.
+PC-exclusive first-person survival-adventure prototype. The current playable slice is set in a remote night forest and is being expanded toward a larger abandoned-world exploration game with an ambitious AAA visual target.
 
 ## Run locally
 
@@ -14,22 +14,23 @@ npm run dev
 Open the local URL printed by Vite. Create a production build with:
 
 ```bash
+npm run test
 npm run build
 npm run preview
 ```
 
 The project is configured for relative asset paths and GitHub Pages deployment through GitHub Actions.
 
-## Controls
+## PC controls
 
 - **WASD** — move
-- **Mouse / touch swipe** — look around
+- **Mouse** — look around
 - **Shift** — run
 - **F** — toggle flashlight
 - **E** — interact with signal posts
 - **Esc** — pause / resume the session
 
-Touch devices include a virtual movement stick, swipe look and action buttons. Progress is saved locally in the browser.
+Progress is saved locally in the browser. Mobile UI and touch-specific rendering paths have been removed so the prototype can focus on PC image quality.
 
 ## Current playable slice
 
@@ -37,21 +38,16 @@ Touch devices include a virtual movement stick, swipe look and action buttons. P
 - Procedural forest with tree geometry, layered bushes, ground cover and a winding trail.
 - Instanced grass with a custom vertex shader for wind sway and proximity bending around the player.
 - Procedural fern-like bushes that sway and react when the player approaches.
-- Fog, moonlight, flashlight spotlight, shadow mapping and a changing rain cycle.
+- Fog, moonlight, flashlight spotlight, desktop shadow mapping and a changing rain cycle.
 - Local save data for player position, flashlight charge and activated signal posts; Escape pauses and resumes the session.
 - Ranger cabin, three signal posts and a simple exploration objective.
 - Deer encounter with randomized appearances and flee behaviour.
-- Basic desktop and touch controls.
+- Swept player collision against the cabin, tree trunks and stumps, with regression tests for wall clipping, corner sliding, high-speed tunnelling and invalid spawn positions.
 
-## Development roadmap
+## Engineering direction
 
-1. Improve the forest materials, terrain variation, foliage density and performance.
-2. Add a robust weather and time-of-day system.
-3. Expand wildlife behaviours and ambient spatial audio.
-4. Add searchable locations, keys, notes, inventory and usable equipment.
-5. Build connected abandoned facilities, roads, tunnels and underground spaces.
-6. Add persistent world-state saves, graphics settings and mobile quality presets.
+The current Three.js build remains a prototype and a reference for the gameplay loop. The long-term PC target is Unreal Engine 5. See [the AAA technical blueprint](docs/AAA_TECHNICAL_BLUEPRINT.md) for the engine evaluation, visual targets, world systems, performance strategy and staged vertical-slice plan.
 
 ## Honest scope
 
-This is an early playable prototype, not a finished AAA production. The environment and animals currently use procedural prototype geometry. Full rigid-body physics, advanced character animation, physically based water, volumetric lighting, detailed authored assets and seamless world streaming remain future work. Features are added as working systems rather than being presented as completed when they are not.
+This is an early playable prototype, not a finished AAA production. The environment and animals currently use procedural prototype geometry. Full rigid-body physics, advanced character animation, physically based water, volumetric lighting, detailed authored assets, seamless world streaming and multiplayer remain future work. Features are added as working systems rather than being presented as completed when they are not.
