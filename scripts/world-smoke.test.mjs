@@ -40,4 +40,9 @@ test('forest world builds the ranger cabin and all base landmarks without missin
   assert.ok(world.floorDetails.counts.mushrooms >= 300, 'mushroom groups add small-scale ground detail');
   assert.ok(world.streamChunks.some(({ mesh }) => mesh.name.startsWith('understory-ferns-sector-')), 'understory is split into streamable sectors');
   assert.ok(world.streamChunks.some(({ mesh }) => mesh.name.startsWith('understory-bioluminescent-mushrooms-sector-')), 'glowing mushrooms are split into streamable sectors');
+  assert.ok(world.count >= 1100, `forest tree count is expanded (got ${world.count})`);
+  assert.ok(world.pineLayerCount >= 3000, `conifer crowns use layered 3D boughs (got ${world.pineLayerCount})`);
+  assert.equal(world.ancientTrees.length, 3, 'three huge ancient-tree landmarks are visible in the forest');
+  assert.ok(world.ancientTrees[0].children.length >= 30, 'the nearest landmark has a large trunk, roots, branches and glowing growths');
+  assert.ok(terrainHeight(0, -139) > terrainHeight(0, -80) + 5, 'northern ridge creates a distant elevated skyline');
 });

@@ -56,16 +56,20 @@ function canvasTexture(kind, size = 512) {
 }
 
 export function terrainHeight(x, z) {
-  const hill = Math.sin(x * .018 + z * .009) * 2.1 + Math.cos(z * .022 - x * .011) * 1.6;
-  const ridge = Math.pow(Math.max(0, Math.sin((x + z) * .009)), 2) * 4.8;
+  // Layered rolling hills and a distant northern ridge create an unmistakable skyline.
+  const hill = Math.sin(x * .018 + z * .009) * 3.0 + Math.cos(z * .022 - x * .011) * 2.25;
+  const ridge = Math.pow(Math.max(0, Math.sin((x + z) * .009)), 2) * 7.1;
+  const surface = Math.sin(x * .047 + z * .036) * .42 + Math.cos(z * .061 - x * .044) * .30;
+  const northernRidge = Math.exp(-Math.pow((z + 139) / 27, 2)) * (10.5 + 2.2 * Math.cos(x * .026));
+  const easternRise = Math.exp(-Math.pow((x - 164) / 31, 2)) * (4.2 + 1.2 * Math.sin(z * .031));
   const bank = Math.abs(z - riverCenterZ(x));
   const riverCut = Math.max(0, 1 - bank / 18);
-  return hill + ridge - riverCut * 2.0 + Math.sin(x * .075) * .15 * (1 - riverCut);
+  return hill + ridge + surface + northernRidge + easternRise - riverCut * 2.5 + Math.sin(x * .075) * .15 * (1 - riverCut);
 }
 export function riverCenterZ(x) { return 37 + Math.sin(x * .018) * 17 + Math.sin(x * .049 + 1.2) * 6.2; }
 
 function createGround(scene) {
-  const width = 460, segments = 180, vertices = [], uvs = [], colors = [], indices = [];
+  const width = 460, segments = 220, vertices = [], uvs = [], colors = [], indices = [];
   const tint = new THREE.Color();
   for (let iz = 0; iz <= segments; iz++) {
     for (let ix = 0; ix <= segments; ix++) {
@@ -193,48 +197,73 @@ function splitInstancedIntoChunks(scene, source, chunkSize = 72) {
 
 function createTrees(scene) {
   const random = randSeed(98312), trees = [];
-  const trunkGeo = new THREE.CylinderGeometry(.17, .38, 6.1, 10, 4);
+  const trunkGeo = new THREE.CylinderGeometry(.17, .38, 6.1, 12, 5);
   const bark = canvasTexture('bark'); bark.repeat.set(1.4, 2.8);
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x82705a, map: bark, roughness: .91, bumpMap: bark, bumpScale: .04 });
   const leafGeo = createFoliageGeometry();
   const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .86, vertexColors: true, emissive: 0x10220b, emissiveIntensity: .07 });
   setWind(leafMat);
-  const capacity = 980;
+  const capacity = 1240;
   const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, capacity);
   const crownsA = new THREE.InstancedMesh(leafGeo, leafMat, capacity);
   const crownsB = new THREE.InstancedMesh(leafGeo, leafMat, capacity);
   const crownsC = new THREE.InstancedMesh(leafGeo, leafMat, capacity);
+  const pineGeo = new THREE.ConeGeometry(1, 2, 12, 2);
+  const pineLayers = new THREE.InstancedMesh(pineGeo, leafMat, capacity * 4);
+  pineLayers.name = 'layered-conifer-crowns';
   const branchGeo = new THREE.CylinderGeometry(.035, .105, 1.75, 7);
   const branches = new THREE.InstancedMesh(branchGeo, trunkMat, capacity * 3);
   const rootGeo = new THREE.CylinderGeometry(.035, .18, 1.05, 7);
   const roots = new THREE.InstancedMesh(rootGeo, trunkMat, capacity * 4);
   const branchDirection = new THREE.Vector3(), worldUp = new THREE.Vector3(0, 1, 0);
-  let branchCount = 0, rootCount = 0;
+  const ancientSites = [[-9, -84], [126, 52], [-132, 72]];
+  let branchCount = 0, rootCount = 0, pineCount = 0;
   const dummy = new THREE.Object3D(), tint = new THREE.Color();
   let count = 0;
-  for (let i = 0; i < 2600 && count < capacity; i++) {
+  for (let i = 0; i < 3900 && count < capacity; i++) {
     const x = (random() - .5) * 340, z = (random() - .5) * 340;
     const riverGap = Math.abs(z - riverCenterZ(x));
     if (Math.hypot(x, z - 1) < 17 || Math.hypot(x, z + 31) < 15 || riverGap < 13) continue;
+    if (ancientSites.some(([ax, az]) => Math.hypot(x - ax, z - az) < 14)) continue;
     if (Math.hypot(x - 62, z + 58) < 8 || Math.hypot(x + 72, z - 65) < 8) continue;
-    const scale = .82 + random() * .72, height = terrainHeight(x, z);
+    const scale = .86 + random() * .78, height = terrainHeight(x, z);
     dummy.position.set(x, height + 2.95 * scale, z);
     dummy.scale.set(scale, scale * (1.1 + random() * .42), scale);
     dummy.rotation.set((random() - .5) * .06, random() * Math.PI * 2, (random() - .5) * .06);
     dummy.updateMatrix(); trunks.setMatrixAt(count, dummy.matrix);
-    const broadleaf = random() > .72;
+    const broadleaf = random() > .84;
     tint.setHSL(broadleaf ? .105 + random() * .045 : .235 + random() * .105, .38 + random() * .19, .19 + random() * .13);
-    const crownScale = broadleaf ? 1.1 : .84;
-    dummy.position.set(x, height + 4.45 * scale, z);
-    dummy.scale.set(scale * crownScale, scale * 1.12, scale * crownScale);
-    dummy.rotation.set(random() * .1, random() * Math.PI * 2, random() * .1);
-    dummy.updateMatrix(); crownsA.setMatrixAt(count, dummy.matrix); crownsA.setColorAt(count, tint);
-    dummy.position.set(x + (random() - .5) * .32, height + 5.25 * scale, z + (random() - .5) * .28);
-    dummy.scale.set(scale * .78 * crownScale, scale * .94, scale * .76 * crownScale);
-    dummy.rotation.y = random() * Math.PI * 2; dummy.updateMatrix(); crownsB.setMatrixAt(count, dummy.matrix); crownsB.setColorAt(count, tint.clone().multiplyScalar(1.05));
-    dummy.position.set(x + (random() - .5) * .22, height + 3.62 * scale, z + (random() - .5) * .22);
-    dummy.scale.set(scale * .85 * crownScale, scale * .74, scale * .85 * crownScale);
-    dummy.rotation.y = random() * Math.PI * 2; dummy.updateMatrix(); crownsC.setMatrixAt(count, dummy.matrix); crownsC.setColorAt(count, tint.clone().multiplyScalar(.88));
+    if (broadleaf) {
+      const crownScale = 1.12;
+      dummy.position.set(x, height + 4.45 * scale, z);
+      dummy.scale.set(scale * crownScale, scale * 1.12, scale * crownScale);
+      dummy.rotation.set(random() * .1, random() * Math.PI * 2, random() * .1);
+      dummy.updateMatrix(); crownsA.setMatrixAt(count, dummy.matrix); crownsA.setColorAt(count, tint);
+      dummy.position.set(x + (random() - .5) * .32, height + 5.25 * scale, z + (random() - .5) * .28);
+      dummy.scale.set(scale * .78 * crownScale, scale * .94, scale * .76 * crownScale);
+      dummy.rotation.y = random() * Math.PI * 2; dummy.updateMatrix(); crownsB.setMatrixAt(count, dummy.matrix); crownsB.setColorAt(count, tint.clone().multiplyScalar(1.05));
+      dummy.position.set(x + (random() - .5) * .22, height + 3.62 * scale, z + (random() - .5) * .22);
+      dummy.scale.set(scale * .85 * crownScale, scale * .74, scale * .85 * crownScale);
+      dummy.rotation.y = random() * Math.PI * 2; dummy.updateMatrix(); crownsC.setMatrixAt(count, dummy.matrix); crownsC.setColorAt(count, tint.clone().multiplyScalar(.88));
+    } else {
+      // Pines use four distinct overlapping bough tiers instead of rounded blob crowns.
+      for (const crown of [crownsA, crownsB, crownsC]) {
+        dummy.position.set(x, height - 20, z);
+        dummy.scale.setScalar(.001);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix(); crown.setMatrixAt(count, dummy.matrix); crown.setColorAt(count, tint);
+      }
+      const radii = [1.22, .98, .73, .49];
+      for (let tier = 0; tier < 4; tier++) {
+        dummy.position.set(x, height + (3.25 + tier * .92) * scale, z);
+        dummy.scale.set(scale * radii[tier], scale * (1.08 + tier * .045), scale * radii[tier]);
+        dummy.rotation.set(0, random() * Math.PI * 2, 0);
+        dummy.updateMatrix();
+        pineLayers.setMatrixAt(pineCount, dummy.matrix);
+        pineLayers.setColorAt(pineCount, tint.clone().multiplyScalar(1 - tier * .055 + (random() - .5) * .05));
+        pineCount++;
+      }
+    }
     for (let b = 0; b < 3; b++) {
       const angle = random() * Math.PI * 2, length = 1.1 + random() * .75;
       branchDirection.set(Math.cos(angle) * .85, .3 + random() * .25, Math.sin(angle) * .85).normalize();
@@ -251,20 +280,23 @@ function createTrees(scene) {
     }
     trees.push({ x, z, height, scale, radius: .48 * scale }); count++;
   }
-  for (const instanced of [trunks, crownsA, crownsB, crownsC]) {
-    instanced.count = count; instanced.instanceMatrix.needsUpdate = true;
-    instanced.castShadow = instanced === trunks; instanced.receiveShadow = true;
-    instanced.computeBoundingSphere(); scene.add(instanced);
+  for (const instanced of [trunks, crownsA, crownsB, crownsC, pineLayers]) {
+    instanced.count = instanced === pineLayers ? pineCount : count;
+    instanced.instanceMatrix.needsUpdate = true;
+    if (instanced.instanceColor) instanced.instanceColor.needsUpdate = true;
+    instanced.castShadow = instanced === trunks;
+    instanced.receiveShadow = true;
+    instanced.computeBoundingSphere();
+    scene.add(instanced);
   }
   branches.count = branchCount; branches.instanceMatrix.needsUpdate = true; branches.castShadow = false; branches.receiveShadow = true; branches.computeBoundingSphere(); scene.add(branches);
   roots.count = rootCount; roots.instanceMatrix.needsUpdate = true; roots.castShadow = false; roots.receiveShadow = true; roots.computeBoundingSphere(); scene.add(roots);
   const streamChunks = [];
-  for (const instanced of [trunks, crownsA, crownsB, crownsC, branches, roots]) {
+  for (const instanced of [trunks, crownsA, crownsB, crownsC, pineLayers, branches, roots]) {
     streamChunks.push(...splitInstancedIntoChunks(scene, instanced));
   }
-  return { trees, treeBuckets: buildSpatialBuckets(trees), leafMat, count, branches, roots, streamChunks };
+  return { trees, treeBuckets: buildSpatialBuckets(trees), leafMat, count, pineLayerCount: pineCount, branches, roots, streamChunks };
 }
-
 function createGroundCover(scene) {
   const random = randSeed(4019);
   const grassGeo = new THREE.BufferGeometry();
@@ -511,6 +543,90 @@ function createForestFloorDetails(scene) {
   };
 }
 
+
+function createAncientTree(scene, x, z, size, id) {
+  const group = new THREE.Group();
+  group.name = 'ancient-tree-' + id;
+  group.position.set(x, terrainHeight(x, z), z);
+  group.scale.setScalar(size);
+  const bark = canvasTexture('bark');
+  bark.repeat.set(1.1, 2.8);
+  const trunkMaterial = new THREE.MeshStandardMaterial({
+    color: 0x8d7358, map: bark, bumpMap: bark, bumpScale: .065,
+    roughness: .98,
+  });
+  const deepBark = new THREE.MeshStandardMaterial({ color: 0x453729, map: bark, roughness: 1 });
+  const crownMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffffff, vertexColors: true, roughness: .9,
+    emissive: 0x0d210b, emissiveIntensity: .08,
+  });
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.72, 1.12, 12, 18, 6), trunkMaterial);
+  trunk.position.y = 6;
+  trunk.castShadow = true; trunk.receiveShadow = true; group.add(trunk);
+
+  const up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < 9; i++) {
+    const angle = i / 9 * Math.PI * 2;
+    const dx = Math.cos(angle), dz = Math.sin(angle);
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(dx * .58, .55, dz * .58),
+      new THREE.Vector3(dx * 1.05, .30, dz * 1.05),
+      new THREE.Vector3(dx * 1.95, .05, dz * 1.95),
+      new THREE.Vector3(dx * 2.65, -.04, dz * 2.65),
+    ]);
+    const root = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, .19 + (i % 3) * .025, 9, false), deepBark);
+    root.castShadow = true; root.receiveShadow = true; group.add(root);
+  }
+  for (let i = 0; i < 6; i++) {
+    const angle = i / 6 * Math.PI * 2 + .3;
+    const start = new THREE.Vector3(Math.cos(angle) * .25, 7.4 + (i % 2) * .5, Math.sin(angle) * .25);
+    const end = new THREE.Vector3(Math.cos(angle) * (2.4 + (i % 3) * .55), 10.1 + (i % 2) * .65, Math.sin(angle) * (2.4 + (i % 3) * .55));
+    const direction = end.clone().sub(start);
+    const branch = new THREE.Mesh(new THREE.CylinderGeometry(.10, .34, direction.length(), 10, 2), trunkMaterial);
+    branch.position.copy(start).add(end).multiplyScalar(.5);
+    branch.quaternion.setFromUnitVectors(up, direction.normalize());
+    branch.castShadow = true; group.add(branch);
+  }
+  const pineGeometry = new THREE.ConeGeometry(1, 2.2, 12, 2);
+  const pineTints = [0x315b3e, 0x3d7047, 0x274b39, 0x496e43];
+  for (let tier = 0; tier < 5; tier++) {
+    const crown = new THREE.Mesh(pineGeometry, crownMaterial.clone());
+    crown.material.color.setHex(pineTints[tier % pineTints.length]);
+    crown.position.y = 9.1 + tier * .82;
+    crown.scale.set(2.65 - tier * .34, 1.22, 2.65 - tier * .34);
+    crown.rotation.y = tier * .57;
+    crown.castShadow = true; crown.receiveShadow = true; group.add(crown);
+  }
+
+  const glow = new THREE.MeshStandardMaterial({
+    color: 0x9cfaff, emissive: 0x24dfff, emissiveIntensity: 2.1,
+    roughness: .25, metalness: .08,
+  });
+  for (let i = 0; i < 13; i++) {
+    const angle = i * 2.399;
+    const y = .45 + (i % 5) * 1.05;
+    const radius = .82 + (i % 4) * .11;
+    const fungus = new THREE.Mesh(new THREE.SphereGeometry(.10 + (i % 3) * .025, 12, 10), glow);
+    fungus.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+    fungus.scale.set(1.0, .62, .85);
+    group.add(fungus);
+  }
+  const light = new THREE.PointLight(0x32dcff, 3.2, 19, 2);
+  light.position.set(0, 2.4, 0); group.add(light);
+  scene.add(group);
+  return group;
+}
+
+function createAncientTrees(scene) {
+  const sites = [
+    { x: -9, z: -84, scale: 1.22, id: 'north' },
+    { x: 126, z: 52, scale: .98, id: 'east' },
+    { x: -132, z: 72, scale: 1.04, id: 'west' },
+  ];
+  const landmarks = sites.map(site => createAncientTree(scene, site.x, site.z, site.scale, site.id));
+  return landmarks;
+}
+
 function createRiver(scene) {
   const points = 180, vertices = [], uvs = [], indices = [];
   for (let i = 0; i <= points; i++) {
@@ -725,6 +841,7 @@ export function createForestWorld(scene) {
   const cover = createGroundCover(scene);
   const rockWorld = createRocks(scene);
   const floorDetails = createForestFloorDetails(scene);
+  const ancientTrees = createAncientTrees(scene);
   const river = createRiver(scene);
   const cabin = createCabin(scene, []);
   const interactables = [];
@@ -739,5 +856,5 @@ export function createForestWorld(scene) {
     interactables.push(createCollectible(scene, random() > .44 ? 'herbs' : 'berries', x, z, resourceIndex++));
   }
   const rain = createRain(scene);
-  return { ...ground, ...trees, ...cover, ...rockWorld, streamChunks: [...trees.streamChunks, ...cover.streamChunks, ...rockWorld.streamChunks, ...floorDetails.streamChunks], floorDetails: floorDetails.floorDetails, river, cabin, interactables, rain, signalPoints };
+  return { ...ground, ...trees, ...cover, ...rockWorld, streamChunks: [...trees.streamChunks, ...cover.streamChunks, ...rockWorld.streamChunks, ...floorDetails.streamChunks], floorDetails: floorDetails.floorDetails, ancientTrees, river, cabin, interactables, rain, signalPoints };
 }
