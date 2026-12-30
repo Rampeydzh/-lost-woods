@@ -370,7 +370,7 @@ function interact(){
  const insideCabin=Math.abs(player.x-2)<2.15&&player.z>-47.8&&player.z<-44.15;
  const nearDoor=Math.abs(player.x-2)<1.8&&player.z>=-44.8&&player.z<-42.5;
  if(insideCabin){charge=100;lightOn=true;flashlight.visible=true;say('ТЫ В СТОРОЖКЕ. ФОНАРЬ ЗАРЯЖЕН. ПРОГРЕСС СОХРАНЁН.');saveGame();return}
- if(nearDoor){if(cabinDoorOpen){const insideDoorway=Math.abs(player.x-2)<1.15&&player.z>-44.2&&player.z<-43.15;if(insideDoorway){say('ОТОЙДИ ОТ ПРОЁМА, ЧТОБЫ ЗАКРЫТЬ ДВЕРЬ');return}setCabinDoor(false);say('ДВЕРЬ СТОРОЖКИ ЗАКРЫВАЕТСЯ')}else{setCabinDoor(true);say('ДВЕРЬ СТОРОЖКИ ОТКРЫТА')}saveGame();return}
+ if(nearDoor){if(cabinDoorOpen){const insideDoorway=Math.abs(player.x-2)<1.45&&player.z>-44.35&&player.z<-43.0;if(insideDoorway){say('ОТОЙДИ ОТ ПРОЁМА, ЧТОБЫ ЗАКРЫТЬ ДВЕРЬ');return}setCabinDoor(false);say('ДВЕРЬ СТОРОЖКИ ЗАКРЫВАЕТСЯ')}else{setCabinDoor(true);say('ДВЕРЬ СТОРОЖКИ ОТКРЫТА')}saveGame();return}
  if(player.distanceTo(new THREE.Vector3(2,1.7,-46))<6&&signals===3)say('СМЕНА ОКОНЧЕНА. ТЫ ВЫБРАЛСЯ ИЗ ЛЕСА.');
  else say('ЗДЕСЬ НЕТ НИЧЕГО, ЧТО МОЖНО ИСПОЛЬЗОВАТЬ');
 }
@@ -384,6 +384,6 @@ flashlight.visible=lightOn&&charge>0;
 window.__lostWoodsReady=true;
 let saveClock=0;
 addEventListener('pagehide',saveGame);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){saveGame();pauseForestAudio()}else if(gameStarted)startForestAudio()});
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);bloomPass.setSize(innerWidth,innerHeight)});
 </script></body></html>
