@@ -94,7 +94,7 @@ sky.frustumCulled = false; scene.add(sky);
 const world = createForestWorld(scene);
 for (const sector of world.streamChunks) sector.mesh.visible = false;
 const fieldSecrets = createFieldSecrets(scene, terrainHeight, riverCenterZ);
-for (const chunk of fieldSecrets.chunks) { chunk.crystals.visible = false; chunk.rings.visible = false; }
+for (const chunk of fieldSecrets.chunks) for (const mesh of chunk.meshes) mesh.visible = false;
 const foundFieldSecrets = new Set();
 const wildlife = createWildlife(scene, terrainHeight);
 const composer = new EffectComposer(renderer);
@@ -533,7 +533,7 @@ function renderFieldBook() {
   $('fieldBookList').innerHTML = FIELD_SECRETS.map((entry, index) => {
     const found = foundFieldSecrets.has(entry.id);
     const secret = fieldSecrets.points[index];
-    return '<article class="field-entry ' + (found ? 'found' : 'locked') + '"><div class="field-entry-number">' + String(index + 1).padStart(2, '0') + '</div><div class="field-entry-copy"><b>' + (found ? entry.title : 'НЕИЗВЕСТНАЯ НАХОДКА') + '</b><p>' + (found ? entry.description : 'Подсказка: ' + secret.hint + '. Ищи мерцающий кристалл.') + '</p></div><span>' + (found ? '✓ ' + secret.reward.label : 'ЗАКРЫТО') + '</span></article>';
+    return '<article class="field-entry ' + (found ? 'found' : 'locked') + '"><div class="field-entry-number">' + String(index + 1).padStart(2, '0') + '</div><div class="field-entry-copy"><b>' + (found ? entry.title : 'НЕИЗВЕСТНАЯ НАХОДКА') + '</b><p>' + (found ? entry.description : 'Подсказка: ' + secret.hint + '. Ищи детализированный предмет в этом секторе.') + '</p></div><span>' + (found ? '✓ ' + secret.reward.label : 'ЗАКРЫТО') + '</span></article>';
   }).join('');
 }
 function renderMap(canvasElement) {
@@ -804,14 +804,16 @@ function updateWorldStreaming(dt) {
   for (const chunk of fieldSecrets.chunks) {
     const dx = chunk.x - playerPosition.x;
     const dz = chunk.z - playerPosition.z;
-    const near = dx * dx + dz * dz < (viewDistance + 70) * (viewDistance + 70);
-    let inView = false;
-    if (near && chunk.crystals.boundingSphere) {
-      streamSphere.copy(chunk.crystals.boundingSphere).applyMatrix4(chunk.crystals.matrixWorld);
-      inView = streamFrustum.intersectsSphere(streamSphere);
+    const near = dx * dx + dz * dz < (viewDistance + chunk.radius) * (viewDistance + chunk.radius);
+    for (const mesh of chunk.meshes) {
+      mesh.updateMatrixWorld(true);
+      let inView = false;
+      if (near && mesh.boundingSphere) {
+        streamSphere.copy(mesh.boundingSphere).applyMatrix4(mesh.matrixWorld);
+        inView = streamFrustum.intersectsSphere(streamSphere);
+      }
+      mesh.visible = near && inView;
     }
-    chunk.crystals.visible = near && inView;
-    chunk.rings.visible = near && inView;
   }
   $('streamLabel').textContent = 'SECTORS ' + active + '/' + world.streamChunks.length;
 }
@@ -866,7 +868,7 @@ function beginExpedition(continueSave) {
   mountFirstPersonArms();
   gameStarted = true; paused = false;
   fireflyField.visible = true;
-  for (const chunk of fieldSecrets.chunks) { chunk.crystals.visible = true; chunk.rings.visible = true; }
+  for (const chunk of fieldSecrets.chunks) for (const mesh of chunk.meshes) mesh.visible = true;
   $('titleScreen').classList.add('hidden'); $('pauseScreen').classList.add('hidden'); $('hud').classList.remove('hidden');
   startAudio(); canvas.requestPointerLock?.(); updateHUD(); saveGame();
   if (!continueSave) say('ЭКСПЕДИЦИЯ НАЧАЛАСЬ · НАЙДИ ПЕРВЫЙ МАЯК');
@@ -923,7 +925,7 @@ function bindUI() {
   $('journalButton').addEventListener('click', () => setPanel('journal', true));
   $('fieldBookButton').addEventListener('click', () => setPanel('fieldBook', true));
   $('closeFieldBook').addEventListener('click', () => setPanel('fieldBook', false));
-  $('returnMenuButton').addEventListener('click', () => { gameStarted = false; paused = false; fireflyField.visible = false; for (const chunk of fieldSecrets.chunks) { chunk.crystals.visible = false; chunk.rings.visible = false; } saveGame(); unmountFirstPersonArms(); playerRig.root.visible = true; scene.remove(playerRig.root); previewScene.add(playerRig.root); playerRig.root.position.set(0,0,0); $('pauseScreen').classList.add('hidden'); $('titleScreen').classList.remove('hidden'); $('hud').classList.add('hidden'); });
+  $('returnMenuButton').addEventListener('click', () => { gameStarted = false; paused = false; fireflyField.visible = false; for (const chunk of fieldSecrets.chunks) for (const mesh of chunk.meshes) mesh.visible = false; saveGame(); unmountFirstPersonArms(); playerRig.root.visible = true; scene.remove(playerRig.root); previewScene.add(playerRig.root); playerRig.root.position.set(0,0,0); $('pauseScreen').classList.add('hidden'); $('titleScreen').classList.remove('hidden'); $('hud').classList.add('hidden'); });
   $('closeInventory').addEventListener('click', () => setPanel('inventory', false));
   $('closeJournal').addEventListener('click', () => setPanel('journal', false));
   $('closeMap').addEventListener('click', () => setPanel('map', false));
