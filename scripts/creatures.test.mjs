@@ -44,3 +44,22 @@ test('deer hooves and wolf paws reach the ground plane of the rig', () => {
   assert.ok(Math.abs(deerBox.min.y) < .12, `deer hooves near y=0, got ${deerBox.min.y.toFixed(3)}`);
   assert.ok(wolfBox.min.y > -.12 && wolfBox.min.y < .12, `wolf paws near y=0, got ${wolfBox.min.y.toFixed(3)}`);
 });
+
+test('fox is a sculpted animal model with four articulated legs and a bushy tail', () => {
+  const { fox } = createForestAnimals(null, null);
+  assert.ok(fox && fox.root?.isGroup, 'fox root exists');
+  assert.equal(fox.ears.length, 2, 'fox has two pointed ears');
+  assert.equal(fox.legs.upper.length, 4, 'fox has four articulated upper legs');
+  assert.equal(fox.legs.lower.length, 4, 'fox has four articulated lower legs');
+  assert.ok(fox.head && fox.tail, 'fox has a separate animated head and tail');
+  assert.equal(fox.root.userData.head, fox.head, 'animation data exposes the head pivot');
+  assert.equal(fox.root.userData.tail, fox.tail, 'animation data exposes the tail pivot');
+  let meshCount = 0;
+  fox.root.traverse(o => { if (o.isMesh) meshCount++; });
+  assert.ok(meshCount > 35, `fox is built from detailed 3D surfaces (got ${meshCount} meshes)`);
+  const size = boundingSize(fox.root);
+  assert.ok(size.z > 1.0, `fox body and brush tail have length, got ${size.z.toFixed(2)}`);
+  assert.ok(size.y > .75 && size.y < 1.25, `fox has believable height, got ${size.y.toFixed(2)}`);
+  const bounds = new THREE.Box3().setFromObject(fox.root);
+  assert.ok(bounds.min.y > -.12 && bounds.min.y < .12, `fox paws stay near ground, got ${bounds.min.y.toFixed(3)}`);
+});
