@@ -38,10 +38,11 @@ Progress is saved locally in the browser. Mobile UI and touch-specific rendering
 - Procedural forest with tree geometry, layered bushes, ground cover and a winding trail.
 - Instanced grass with a custom vertex shader for wind sway and proximity bending around the player.
 - Procedural fern-like bushes that sway and react when the player approaches.
-- Fog, moonlight, flashlight spotlight, desktop shadow mapping and a changing rain cycle.
+- Fog, moonlight with player-following shadow frustum, a volumetric flashlight beam with drifting dust, image-based night-sky lighting, MSAA HDR post-processing (SSAO + bloom + film grain) and a changing rain cycle that makes the ground wet and reflective.
+- First-person body: your torso, arms, hands, legs and boots are always there — look down to see yourself. It breathes at idle, swings arms/legs with your stride (with head-bob, sprint FOV kick and strafe lean), crouches with Ctrl, holds the flashlight in your right hand, and casts a real shadow.
 - Local save data for player position, flashlight charge and activated signal posts; Escape pauses and resumes the session.
 - Ranger cabin, three signal posts and a simple exploration objective.
-- Deer encounter with randomized appearances and flee behaviour.
+- Reworked deer and wolf: volumetric lofted bodies with muscle masses, fur-sheen materials, iris/pupil eyes with eyelids, movable jaws (the wolf shows teeth and tongue when it growls or bolts), ears that twitch, cloven hooves and clawed paws, a flagging white deer tail, and diagonal-trot / gallop gaits with body bob.
 - Swept player collision against the cabin, tree trunks and stumps, with regression tests for wall clipping, corner sliding, high-speed tunnelling and invalid spawn positions.
 
 ## Engineering direction
@@ -50,4 +51,4 @@ The current Three.js build remains a prototype and a reference for the gameplay 
 
 ## Honest scope
 
-This is an early playable prototype, not a finished AAA production. The environment and animals currently use procedural prototype geometry. Full rigid-body physics, advanced character animation, physically based water, volumetric lighting, detailed authored assets, seamless world streaming and multiplayer remain future work. Features are added as working systems rather than being presented as completed when they are not.
+This is an early playable prototype, not a finished AAA production. The environment, animals and first-person body currently use detailed procedural geometry (not scanned or motion-captured assets) with physically based materials, even though the lighting, shadows and post-processing now aim at a photoreal night-forest look. Full rigid-body physics, advanced character animation, physically based water, volumetric lighting, detailed authored assets, seamless world streaming and multiplayer remain future work. Features are added as working systems rather than being presented as completed when they are not.

@@ -46,7 +46,7 @@ const requiredMarkers = [
   'function startForestAudio()',
   "deerState='graze'",
   "deerState='flee'",
-  'const deerLegs=[]',
+  'const animal=creatures.deer.root,deerLegs=creatures.deer.legs.upper',
   'function pauseForestAudio()',
   'forestAudio.wind.gain.setTargetAtTime(.022+weather*.018',
   'Math.abs(player.x-2)<1.45&&player.z>-44.35&&player.z<-43.0',
@@ -62,6 +62,20 @@ const requiredMarkers = [
   'addCabinPart(new THREE.BoxGeometry(2.05,3.1,.35),wood,-1.975,1.55,2.325)',
   'function movePlayerWithCollisions(delta)',
   'moveCircleAgainstAabbs(player.x,player.z,delta.x,delta.z,PLAYER_RADIUS,worldColliders)',
+  "from './src/creatures.js'",
+  "from './src/player-body.js'",
+  'const playerBody=createPlayerBody()',
+  'playerBody.update({',
+  'const beamGroup=new THREE.Group()',
+  'waterNormalTexture',
+  'new THREE.PMREMGenerator(renderer)',
+  'scene.environmentIntensity=.3',
+  'const trotPhase=[0,Math.PI,Math.PI,0]',
+  'moonHalo.position.copy(moonDisc.position)',
+  'gradePass.uniforms.uTime.value=t',
+  'texture.userData={normalMap,roughnessMap}',
+  'normalMap:groundTexture.userData.normalMap',
+  'samples:4',
 ];
 
 for (const marker of requiredMarkers) {
@@ -167,5 +181,23 @@ if (source.includes('grass.frustumCulled=false') || source.includes('const grass
   process.exit(1);
 }
 
-console.log('Project checks passed: module syntax, DOM ids, menu/settings, cabin interior, controls, save restoration, cabin doorway tests, collision integration, chunked rendering and animation loop.');
+for (const [relative, markers] of [
+  ['../src/creatures.js', ['export function createForestAnimals', 'function loftBody', 'function buildLegs', 'eyeAssembly', 'function createDeer', 'function createWolf']],
+  ['../src/player-body.js', ['export function createPlayerBody', 'first-person-body', 'hand-flashlight', 'function update(s = {})']],
+]) {
+  const src = readFileSync(new URL(relative, import.meta.url), 'utf8');
+  for (const marker of markers) {
+    if (!src.includes(marker)) {
+      console.error(`Module ${relative} is missing required marker: ${marker}`);
+      process.exit(1);
+    }
+  }
+  const syntax = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: src, encoding: 'utf8' });
+  if (syntax.status !== 0) {
+    process.stderr.write(syntax.stderr || `Syntax check failed for ${relative}.`);
+    process.exit(syntax.status ?? 1);
+  }
+}
+
+console.log('Project checks passed: module syntax, DOM ids, menu/settings, cabin interior, controls, save restoration, cabin doorway tests, collision integration, chunked rendering, first-person body, volumetric flashlight, PBR upgrades and animation loop.');
 
