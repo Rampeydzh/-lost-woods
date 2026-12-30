@@ -27,3 +27,94 @@
 .title-character{right:4.5%;width:min(47vw,640px);height:90vh;max-height:820px;min-height:470px}
 .character-caption{display:none}
 @media(max-width:800px){.title-content{left:7%;top:47%;width:86vw}.title-content h1{font-size:clamp(74px,19vw,126px)}.title-desc{font-size:12px}.title-character{right:-8%;width:62vw;height:58vh;min-height:0;top:24%;opacity:.5}.title-backdrop:before{background:linear-gradient(90deg,rgba(3,9,7,.92),rgba(3,9,7,.42)),linear-gradient(0deg,#030906e8,transparent 70%),url("https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1600&q=85") center/cover}.primary-button{min-width:250px}}
+
+
+/* NEON AFTERLIGHT — original cyberpunk city interface */
+:root{--line:rgba(91,225,255,.24);--accent:#5de9ff;background:#050914;color:#e8f7ff}
+html,body,#gameRoot{background:#050914}
+.glass{background:linear-gradient(135deg,rgba(6,15,29,.88),rgba(8,10,25,.62));border-color:#4ddff342;box-shadow:0 14px 42px #0007}
+.hud{color:#e5faff;text-shadow:0 2px 12px #000d}
+.hud-top{background:linear-gradient(180deg,rgba(3,7,16,.86),transparent)}
+.brand{letter-spacing:2.1px;color:#65eaff}
+.brand-dot,.live-dot{background:#54eaff;box-shadow:0 0 13px #54eaff}
+.brand-sub,.world-clock span:last-child{color:#ff6ac7}
+.world-clock{color:#9eb5c5}
+#saveStatus{color:#61e7f9}
+.icon-button{border-color:#54dced55;background:#071426d9;color:#dffaff}
+.mission-card{border-color:#40d9f355;background:linear-gradient(135deg,#081a2cf0,#111027c9)}
+.mission-card h2{color:#62eaff;letter-spacing:1.2px}
+.mission-card p{color:#b8c8d7}
+.mission-progress{background:#26394d}
+.mission-progress span{background:#ff5bc6;box-shadow:0 0 12px #ff5bc6}
+.mission-foot,.survival-title{color:#83d8e8}
+.status-row{color:#99b2c4}
+.status-row b{color:#e8fbff}
+.status-track{background:#24364a}
+.status-track i{background:#4de3f5;box-shadow:0 0 9px #4de3f5}
+.compass{color:#81ddec;border-color:#49d8ed77}
+.compass i{background:#ff65c9;box-shadow:0 0 10px #ff65c9}
+.compass b{color:#9aeafa}
+.crosshair i,.crosshair b{background:#87f5ff;box-shadow:0 0 7px #19d8ff}
+.interaction{border-color:#51e5f477;background:#06172bea;color:#eaffff;box-shadow:0 0 30px #23d9ff20}
+.interaction kbd{background:#4de8fa;color:#07101e}
+.toast{background:#06111fea;border-color:#54e6f5;color:#dffaff}
+.equipment,.resources,.map-mini{border-color:#41ddef45;background:linear-gradient(135deg,#08182ae8,#0c1020dc)}
+.equip-icon{color:#58eaff}
+.equipment span,.map-mini-head,.map-mini-foot{color:#77c8da}
+.equipment b,.resources b,.map-mini-head b{color:#f1faff}
+.resources span{color:#9aafc3}
+.control-hint{color:#89c9d8}
+.title-backdrop{background:radial-gradient(ellipse at 75% 48%,#162c4a 0%,#071020 40%,#030711 100%)}
+.title-backdrop:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#030711f7 0%,#061022d9 42%,#0610223b 100%),radial-gradient(circle at 77% 38%,#ff43bf30,transparent 28%),repeating-linear-gradient(0deg,transparent 0 3px,#7bf4ff08 4px);opacity:1;mix-blend-mode:screen}
+.title-grain{opacity:.16;background-image:repeating-linear-gradient(0deg,transparent 0 3px,#5de9ff0b 4px)}
+.title-content h1 em{color:#56eaff;text-shadow:0 0 30px #24dfff48}
+.title-kicker{color:#85d6e6}
+.title-kicker span,.title-rule span{background:#ff59c5}
+.title-rule small{color:#7ed5e4}
+.title-desc{color:#b6c8d9}
+.primary-button{background:linear-gradient(100deg,#53e9f7,#b8f5ff);border:1px solid #b8faff;color:#06101e;box-shadow:0 0 28px #35dfff40;font-weight:800}
+.primary-button:hover{background:#e5fdff;box-shadow:0 0 38px #35dfff75}
+.text-button{color:#8ab9c8;border-bottom-color:#ff5bc655}
+.text-button:hover{color:#fff}
+.title-character .character-halo{background:radial-gradient(ellipse,#26dfff30,#ff3bbb13,transparent 70%)}
+.overlay-screen{background:rgba(2,6,17,.82);backdrop-filter:blur(18px)}
+.overlay-panel{background:linear-gradient(145deg,#111b31,#080d1c);border:1px solid #4edcf15a;box-shadow:0 28px 100px #000e,0 0 50px #17c9e814}
+.overlay-panel h2{color:#e8faff}
+.overlay-panel p{color:#b4c9d8;line-height:1.9}
+.overlay-head h2{color:#e8faff}
+.setting-row{color:#a8c4d4;border-color:#4edcf125}
+.setting-row select{background:#071225;color:#e9faff;border-color:#3eafc5}
+.setting-row input{accent-color:#4be4f6}
+.inventory-cell{background:#10223a;border-color:#46cfe52b}
+.inventory-cell span{color:#7fc6d4}
+.inventory-cell b{color:#e6faff}
+.journal-entry{background:#10203a;border-left-color:#54e9ff}
+.journal-entry time{color:#72dbea}
+.journal-entry p{color:#d7ecf4}
+.journal-toast{background:#07172aeF;border-color:#4be7f2;box-shadow:0 0 35px #28dfff24}
+.journal-toast span{color:#69e7f8}
+#largeMap{background:#091322;border-color:#49d7eb}
+.map-panel{border-color:#4edcf15a}
+#inventoryScreen .crafting{display:none}
+.story-panel,.cipher-panel{width:min(620px,calc(100vw - 30px));max-height:86vh;overflow:auto}
+.story-panel .eyebrow,.cipher-panel .eyebrow{color:#ff70c9}
+.story-panel h2,.cipher-panel h2{font-size:clamp(23px,4vw,34px);letter-spacing:-.8px;margin:14px 0}
+.story-panel p,.cipher-panel p{font-size:13px;line-height:1.95;white-space:pre-line;margin:0 0 24px}
+.dialog-choices{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.dialog-choices:empty{display:none}
+.dialog-choice{min-height:48px;padding:12px 16px;background:#10243a;border:1px solid #4cdeef88;color:#c7f7ff;font:10px var(--mono);letter-spacing:1px;text-align:left}
+.dialog-choice:hover{background:#183d55;border-color:#ff63c2;color:#fff}
+.cipher-label{display:block;font:9px var(--mono);letter-spacing:1.5px;color:#8ce8f3;margin:20px 0 8px}
+.cipher-input{width:100%;height:58px;padding:0 18px;border:1px solid #55dff080;background:#040b17;color:#eaffff;font:24px var(--mono);letter-spacing:12px;text-align:center;outline:none}
+.cipher-input:focus{border-color:#ff5ec8;box-shadow:0 0 0 3px #ff5ec822}
+.cipher-panel>.primary-button{width:100%;margin:18px 0 4px}
+.cipher-panel>.text-button{display:block;width:100%;text-align:center}
+@media(max-width:620px){
+  .mission-card{width:min(218px,calc(100vw - 24px));}
+  .survival-card{background:#071427e8;border-color:#41ddef45}
+  .title-content h1{font-size:clamp(54px,16vw,82px);letter-spacing:-.08em}
+  .title-character{opacity:.32}
+  .story-panel,.cipher-panel{padding:22px}
+  .story-panel p,.cipher-panel p{font-size:12px}
+  .dialog-choice{flex:1 1 100%}
+}
