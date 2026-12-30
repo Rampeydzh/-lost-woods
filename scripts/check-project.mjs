@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const moduleScripts = [...html.matchAll(/<script\\s+type=["']module["']\\s*>([\\s\\S]*?)<\\/script>/gi)];
+const moduleScripts = [...html.matchAll(/<script\s+type=["']module["']\s*>([\s\S]*?)<\/script>/gi)];
 
 if (moduleScripts.length !== 1) {
   console.error(`Expected exactly one module script in index.html, found ${moduleScripts.length}.`);
@@ -29,7 +29,7 @@ const check = spawnSync(process.execPath, ['--check', '--input-type=module'], {
 });
 
 if (check.status !== 0) {
-  process.stderr.write(check.stderr || 'JavaScript syntax check failed.\\n');
+  process.stderr.write(check.stderr || 'JavaScript syntax check failed.\n');
   process.exit(check.status ?? 1);
 }
 
