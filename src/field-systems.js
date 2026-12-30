@@ -41,5 +41,5 @@ export function calculateCompassDirection(playerX, playerZ, yaw, target) {
   const relative = Math.atan2(Math.sin(bearing - yaw), Math.cos(bearing - yaw));
   const sectors = ['С', 'СЗ', 'З', 'ЮЗ', 'Ю', 'ЮВ', 'В', 'СВ'];
   const sector = ((Math.round(bearing / (Math.PI / 4)) % 8) + 8) % 8;
-  return { distance, angle: relative * 180 / Math.PI, cardinal: sectors[sector] };
+  return { distance, angle: -relative * 180 / Math.PI, cardinal: sectors[sector] };
 }
