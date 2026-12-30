@@ -10,8 +10,7 @@ if (!html.includes('LOST_WORLD_THREE_IMPORT_MAP')) throw new Error('Three.js imp
 const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 if (main.includes("import './style.css'")) throw new Error('Direct Pages mode must not import CSS as JavaScript');
 for (const marker of [
-  "import { createCyberpunkCity, cityHeight as terrainHeight } from './cyberpunk-world.js'",
-  "import { CAMPAIGN_STEPS, isCampaignCodeCorrect } from './cyberpunk-campaign.js'",
+  "import { createForestWorld, terrainHeight",
   "import { loadPlayerCharacter } from './character.js'",
   'new THREE.SpotLight',
   'new SSAOPass(scene, camera, innerWidth, innerHeight)',
@@ -26,11 +25,6 @@ for (const marker of [
   'scene.add(playerRig.root)',
   'camera.getWorldDirection(lightDirection)',
   'bindUI(); resize(); updateHUD(); updateMission();',
-  'function openCampaignDialog(step)',
-  'function verifyCipher()',
-  'function finishCampaign(ending)',
-  'function syncCampaignWorld()',
-  'world.update(dt,elapsed)',
 ]) {
   if (!main.includes(marker)) throw new Error('Missing runtime system: ' + marker);
 }
@@ -53,7 +47,7 @@ for (const marker of [
   'playerRig.modelParts.arms[1].shoulder.clone(true)',
   'firstPersonArms.add(firstPersonLeftArm, firstPersonRightArm)',
   'camera.add(firstPersonArms)',
-  'playerRig.root.visible=false;',
+  'playerRig.root.visible = false;',
   'function unmountFirstPersonArms()',
   'firstPersonLeftArm.position.y = -.055 + armSway',
   'firstPersonRightArm.position.y = -.045 - armSway * .75',
@@ -78,14 +72,16 @@ for (const marker of [
   'function roundedPanel(',
   'function makeFabricTexture()',
   'Head has a jaw, cheekbones and skull profile',
+  'Short, integrated neck',
+  'parts: { torso, head, arms, legs, backpack, neck }',
 ]) {
   if (!operative.includes(marker)) throw new Error('Detailed anatomical character geometry missing: ' + marker);
 }
 const characterSmoke = readFileSync(new URL('./character-smoke.test.mjs', import.meta.url), 'utf8');
-if (!characterSmoke.includes('anatomical loft meshes exist') || !characterSmoke.includes('separate neck geometry is removed')) {
+if (!characterSmoke.includes('anatomical loft meshes exist') || !characterSmoke.includes('neck remains short and integrated')) {
   throw new Error('Character anatomy regression test is missing');
 }
-for (const path of ['../src/main.js', '../src/world.js', '../src/cyberpunk-world.js', '../src/cyberpunk-campaign.js', '../src/character.js', '../src/character-model.js', '../src/core.js', '../src/wildlife.js']) {
+for (const path of ['../src/main.js', '../src/world.js', '../src/character.js', '../src/character-model.js', '../src/core.js', '../src/wildlife.js']) {
   const source = readFileSync(new URL(path, import.meta.url), 'utf8');
   const check = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: source, encoding: 'utf8' });
   if (check.status !== 0) {
@@ -93,11 +89,4 @@ for (const path of ['../src/main.js', '../src/world.js', '../src/cyberpunk-world
     process.exit(check.status ?? 1);
   }
 }
-console.log('NOVA-9 checks passed: first-person character, neon city, cyberpunk campaign, puzzles, save, map and journal.');
-
-const campaign = readFileSync(new URL('../src/cyberpunk-campaign.js', import.meta.url), 'utf8');
-if (!campaign.includes('export const CAMPAIGN_STEPS') || !campaign.includes("kind: 'choice'")) throw new Error('NOVA-9 long-form story campaign is missing');
-const city = readFileSync(new URL('../src/cyberpunk-world.js', import.meta.url), 'utf8');
-for (const marker of ['createCyberpunkCity', 'new THREE.InstancedMesh', 'createRain(scene)', 'nova9-building']) {
-  if (!city.includes(marker)) throw new Error('Cyberpunk city pipeline missing: ' + marker);
-}
+console.log('Clean foundation checks passed: animated full-body character, physical flashlight, instanced forest, survival, save, map and journal.');
