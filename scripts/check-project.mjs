@@ -38,6 +38,8 @@ const requiredMarkers = [
   'function setCabinDoor(open)',
   'function startForestAudio()',
   'function pauseForestAudio()',
+  'Math.abs(player.x-2)<1.45&&player.z>-44.35&&player.z<-43.0',
+  "document.addEventListener('visibilitychange',()=>{if(document.hidden){saveGame();pauseForestAudio()}else if(gameStarted)startForestAudio()})",
   'startForestAudio();flashlight.visible=lightOn&&charge>0',
   'cabinDoorOpen,savedAt:Date.now()',
   'setCabinDoor(data.cabinDoorOpen===true)',
