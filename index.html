@@ -201,7 +201,7 @@ function terrainHeight(x,z){
 
 function createTileResource(group,tx,tz,n){
  const wx=tx*TILE_SIZE+(tileRandom(tx,tz,n)*70-35),wz=tz*TILE_SIZE+(tileRandom(tx,tz,n+91)*70-35);
- if(Math.hypot(wx,wz)<20)return;
+ const plan=housePlanForTile(tx,tz);if(Math.hypot(wx,wz)<20||houseFootprintContains(wx,wz,plan,8)||Math.abs(wz-riverCenterZ(wx))<11)return;
  const type=['wood','herb','mushroom','stone'][Math.floor(tileRandom(tx,tz,n+7)*4)],obj=new THREE.Mesh(resourceGeometry[type],resourceMaterials[type]);
  obj.position.set(wx-group.position.x,terrainHeight(wx,wz)+.22,wz-group.position.z);if(type==='wood')obj.rotation.z=Math.PI/2;obj.castShadow=true;group.add(obj);
  worldLoot.push({object:obj,type,wx,wz,active:true,owner:group});
@@ -220,16 +220,16 @@ function buildWorldTile(tx,tz){
  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
  const floor=new THREE.Mesh(geo,tileGroundMaterial);floor.rotation.x=-Math.PI/2;floor.position.y=-.08;floor.receiveShadow=true;group.add(floor);
  const tileGrass=new THREE.InstancedMesh(grassGeo,grassMat,1450),grassDummy=new THREE.Object3D(),grassTint2=new THREE.Color();let grassCount=0;
- for(let g=0;g<1450;g++){const gx=tileRandom(tx,tz,1200+g)*86-43,gz=tileRandom(tx,tz,2600+g)*86-43,worldX=group.position.x+gx,worldZ=group.position.z+gz;if(Math.hypot(worldX,worldZ)<30||Math.abs(worldZ-riverCenterZ(worldX))<13||houseFootprintContains(worldX,worldZ,plannedHouse,2))continue;const y=terrainHeight(worldX,worldZ)+.08;grassDummy.position.set(gx,y+.025,gz);grassDummy.rotation.y=tileRandom(tx,tz,4000+g)*Math.PI*2;const sc=.65+tileRandom(tx,tz,5300+g)*1.25;grassDummy.scale.set(sc,.72+tileRandom(tx,tz,6600+g)*.9,sc);grassDummy.updateMatrix();tileGrass.setMatrixAt(grassCount,grassDummy.matrix);grassTint2.setHSL(.245+tileRandom(tx,tz,7900+g)*.045,.3+tileRandom(tx,tz,9200+g)*.18,.18+tileRandom(tx,tz,10500+g)*.12);tileGrass.setColorAt(grassCount,grassTint2);grassCount++}
+ for(let g=0;g<1450;g++){const gx=tileRandom(tx,tz,1200+g)*86-43,gz=tileRandom(tx,tz,2600+g)*86-43,worldX=group.position.x+gx,worldZ=group.position.z+gz;if(Math.hypot(worldX,worldZ)<30||Math.abs(worldZ-riverCenterZ(worldX))<13||houseFootprintContains(worldX,worldZ,plannedHouse,9))continue;const y=terrainHeight(worldX,worldZ)+.08;grassDummy.position.set(gx,y+.025,gz);grassDummy.rotation.y=tileRandom(tx,tz,4000+g)*Math.PI*2;const sc=.65+tileRandom(tx,tz,5300+g)*1.25;grassDummy.scale.set(sc,.72+tileRandom(tx,tz,6600+g)*.9,sc);grassDummy.updateMatrix();tileGrass.setMatrixAt(grassCount,grassDummy.matrix);grassTint2.setHSL(.245+tileRandom(tx,tz,7900+g)*.045,.3+tileRandom(tx,tz,9200+g)*.18,.18+tileRandom(tx,tz,10500+g)*.12);tileGrass.setColorAt(grassCount,grassTint2);grassCount++}
  tileGrass.count=grassCount;tileGrass.instanceMatrix.needsUpdate=true;if(tileGrass.instanceColor)tileGrass.instanceColor.needsUpdate=true;tileGrass.computeBoundingSphere();group.add(tileGrass);
   const tileTallGrass=new THREE.InstancedMesh(tallGrassGeo,grassMat,420),tallDummy=new THREE.Object3D(),tallTint=new THREE.Color();let tallCount=0;
-  for(let g=0;g<420;g++){const gx=tileRandom(tx,tz,14200+g)*86-43,gz=tileRandom(tx,tz,15400+g)*86-43,wx=group.position.x+gx,wz=group.position.z+gz;if(Math.hypot(wx,wz)<18||Math.abs(wz-riverCenterZ(wx))<14||houseFootprintContains(wx,wz,plannedHouse,2.4))continue;const h=terrainHeight(wx,wz)+.08;tallDummy.position.set(gx,h+.025,gz);tallDummy.rotation.y=tileRandom(tx,tz,16600+g)*Math.PI*2;const sx=.75+tileRandom(tx,tz,17800+g)*.55,sy=1.05+tileRandom(tx,tz,19000+g)*.25;tallDummy.scale.set(sx,sy,sx);tallDummy.updateMatrix();tileTallGrass.setMatrixAt(tallCount,tallDummy.matrix);tallTint.setHSL(.24+tileRandom(tx,tz,20200+g)*.06,.32,.16+tileRandom(tx,tz,21400+g)*.1);tileTallGrass.setColorAt(tallCount,tallTint);tallCount++}
+  for(let g=0;g<420;g++){const gx=tileRandom(tx,tz,14200+g)*86-43,gz=tileRandom(tx,tz,15400+g)*86-43,wx=group.position.x+gx,wz=group.position.z+gz;if(Math.hypot(wx,wz)<18||Math.abs(wz-riverCenterZ(wx))<14||houseFootprintContains(wx,wz,plannedHouse,10))continue;const h=terrainHeight(wx,wz)+.08;tallDummy.position.set(gx,h+.025,gz);tallDummy.rotation.y=tileRandom(tx,tz,16600+g)*Math.PI*2;const sx=.75+tileRandom(tx,tz,17800+g)*.55,sy=1.05+tileRandom(tx,tz,19000+g)*.25;tallDummy.scale.set(sx,sy,sx);tallDummy.updateMatrix();tileTallGrass.setMatrixAt(tallCount,tallDummy.matrix);tallTint.setHSL(.24+tileRandom(tx,tz,20200+g)*.06,.32,.16+tileRandom(tx,tz,21400+g)*.1);tileTallGrass.setColorAt(tallCount,tallTint);tallCount++}
   tileTallGrass.count=tallCount;tileTallGrass.instanceMatrix.needsUpdate=true;if(tileTallGrass.instanceColor)tileTallGrass.instanceColor.needsUpdate=true;tileTallGrass.computeBoundingSphere();group.add(tileTallGrass);
 
  // Deterministic natural tree scatter, with a buffer to avoid duplicating the original starting forest.
  for(let i=0;i<22;i++){
   const rx=tileRandom(tx,tz,i*13+1)*78-39,rz=tileRandom(tx,tz,i*13+2)*78-39,wx=group.position.x+rx,wz=group.position.z+rz;
-  if(Math.hypot(wx,wz)<68||(Math.abs(wx)<8&&wz>-51&&wz<-40)||Math.abs(wz-riverCenterZ(wx))<16||houseFootprintContains(wx,wz,plannedHouse,5.5))continue;
+  if(Math.hypot(wx,wz)<68||(Math.abs(wx)<8&&wz>-51&&wz<-40)||Math.abs(wz-riverCenterZ(wx))<16||houseFootprintContains(wx,wz,plannedHouse,11))continue;
   const h=8+tileRandom(tx,tz,i*13+3)*11,rad=.32+tileRandom(tx,tz,i*13+4)*.2,tree=new THREE.Group();
   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,rad,h,10,3),bark);trunk.position.y=h/2;trunk.castShadow=true;trunk.receiveShadow=true;tree.add(trunk);
   for(let b=0;b<5;b++){const a=b*2.4+i,len=1.15+tileRandom(tx,tz,i*31+b)*1.35,branch=new THREE.Mesh(new THREE.CylinderGeometry(.02,.07,len,5),bark);branch.position.set(Math.cos(a)*len*.38,h*(.38+b*.075)+len*.2,Math.sin(a)*len*.38);branch.rotation.z=-Math.cos(a)*.8;branch.rotation.x=Math.sin(a)*.8;tree.add(branch)}
@@ -239,7 +239,7 @@ function buildWorldTile(tx,tz){
   const collider={minX:wx-rad,maxX:wx+rad,minZ:wz-rad,maxZ:wz+rad};group.userData.colliders.push(collider);worldColliders.push(collider);worldTrees.push({mesh:tree,wx,wz,owner:group,collider,chops:0,felled:false});
  }
  for(let i=0;i<3;i++)createTileResource(group,tx,tz,600+i*17);
- for(let i=0;i<4;i++){const x=tileRandom(tx,tz,800+i)*78-39,z=tileRandom(tx,tz,830+i)*78-39;if(Math.abs(group.position.z+z-riverCenterZ(group.position.x+x))>12&&!houseFootprintContains(group.position.x+x,group.position.z+z,plannedHouse,4))makeStreamedFern(x,z,group)}
+ for(let i=0;i<4;i++){const x=tileRandom(tx,tz,800+i)*78-39,z=tileRandom(tx,tz,830+i)*78-39;if(Math.abs(group.position.z+z-riverCenterZ(group.position.x+x))>12&&!houseFootprintContains(group.position.x+x,group.position.z+z,plannedHouse,10))makeStreamedFern(x,z,group)}
  if(plannedHouse)buildHouse(plannedHouse,group);createRiverTile(group,tx,tz);
  worldTiles.set(key,group);
 }
