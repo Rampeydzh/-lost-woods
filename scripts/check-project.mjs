@@ -274,5 +274,29 @@ if (!waterShaderInjection || waterShaderInjection.includes(String.raw`\\n`) || !
   console.error('River shader injection contains an invalid escaped newline sequence.');
   process.exit(1);
 }
+
+const visualRegressionMarkers = [
+  'vWaterWorldPos',
+  'waterWorld=(modelMatrix*vec4(position,1.0)).xyz',
+  'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.84,.82)',
+  'function attachCanvasPbrMaps(',
+  'attachCanvasPbrMaps(roofTexture,roofCanvas',
+  'normalMap:wallTexture.userData.normalMap',
+  'roughnessMap:wallTexture.userData.roughnessMap',
+  'const addWallWithOpenings=(axis,plane,openings)=>',
+  "addWallWithOpenings('x',d/2,[{center:0,width:doorW,bottom:.5,top:3.0}]);",
+  "addWallWithOpenings('x',-d/2,[{center:-2.3,width:1.15,bottom:1.58,top:2.62},{center:2.3,width:1.15,bottom:1.58,top:2.62}]);"
+];
+for (const marker of visualRegressionMarkers) {
+  if (!source.includes(marker)) {
+    console.error(`Water/house graphics regression marker missing: ${marker}`);
+    process.exit(1);
+  }
+}
+if (source.includes("add(new THREE.BoxGeometry(w,wallH,.34),walls,0,.5+wallH/2,-d/2)")) {
+  console.error('House back wall reverted to a solid panel without window openings.');
+  process.exit(1);
+}
+
 console.log('Project checks passed: module syntax, DOM ids, menu/settings, cabin interior, controls, save restoration, cabin doorway tests, collision integration, chunked rendering, first-person body, volumetric flashlight, PBR upgrades and animation loop.');
 
