@@ -10,6 +10,8 @@ for (const marker of [
   "import { createForestWorld, terrainHeight",
   "import { loadPlayerCharacter } from './character.js'",
   'new THREE.SpotLight',
+  'new SSAOPass(scene, camera, innerWidth, innerHeight)',
+  'ssaoPass.kernelRadius = choice.ao',
   'flashlight.castShadow = true',
   'function updateFlashlight',
   'function updateCamera',
@@ -31,6 +33,7 @@ const world = readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
 for (const marker of ['InstancedMesh', 'function createGround(scene)', 'function createRiver(scene)', 'function createCabin(scene', 'function createSignal', 'export function createRain', 'export function createCampfire', 'export function createTent']) {
   if (!world.includes(marker)) throw new Error('World pipeline missing: ' + marker);
 }
+if (!main.includes('const ssaoPass')) throw new Error('Ambient occlusion render pass is missing');
 const wildlife = readFileSync(new URL('../src/wildlife.js', import.meta.url), 'utf8');
 for (const marker of ['createDeer()', 'createFox()', 'createWolf()', 'export function createWildlife', 'fleeRadius', 'smoothAngle', 'makeLeg']) {
   if (!wildlife.includes(marker)) throw new Error('Wildlife system missing: ' + marker);
