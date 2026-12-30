@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createPlayerState, tickSurvival, movementVector, getDaylight, getClock, nextDawn, craftMedkit, useMedkit, addJournal, saveSnapshot, applyQuestBit, questProgress } from '../src/core.js';
+test('player state clamps saved data and fills missing defaults', () => { const s=createPlayerState({health:180,wood:-4}); assert.equal(s.health,100); assert.equal(s.wood,0); assert.equal(createPlayerState({}).battery,100); });
+test('survival changes stamina, hunger, warmth and battery within bounds', () => { const s=createPlayerState(); tickSurvival(s,.05,{moving:true,sprinting:true,flashlightOn:true},{rain:1}); assert.ok(s.stamina<100&&s.hunger<100&&s.warmth<100&&s.battery<100); });
+test('shelter and fire restore warmth; resting flashlight recharges', () => { const s=createPlayerState({warmth:40,battery:50}); tickSurvival(s,.05,{}, {sheltered:true}); assert.ok(s.warmth>40&&s.battery>50); });
+test('movement vector is normalized and oriented by camera yaw', () => { assert.deepEqual(movementVector({},0),{x:0,z:0}); const f=movementVector({forward:true},0); assert.ok(Math.abs(f.x)<1e-9&&f.z===-1); const d=movementVector({forward:true,right:true},0); assert.ok(Math.abs(Math.hypot(d.x,d.z)-1)<1e-9); });
+test('daylight peaks at noon and is zero at midnight', () => { assert.equal(getDaylight(0),0); assert.equal(getDaylight(720),1); assert.equal(getDaylight(1080),0); });
+test('clock formatting rolls over day boundaries', () => { assert.deepEqual(getClock(1441),{day:2,hours:'00',minutes:'01',label:'00:01'}); });
+test('sleep always advances to the next dawn', () => { assert.equal(nextDawn(22*60),24*60+375); assert.equal(nextDawn(5*60),375); assert.equal(nextDawn(6*60+15),24*60+375); });
+test('three herbs craft a medkit and healing is bounded', () => { const s=createPlayerState({herbs:5,health:70}); assert.equal(craftMedkit(s),true); assert.equal(s.herbs,2); assert.equal(useMedkit(s),true); assert.equal(s.health,100); assert.equal(useMedkit(s),false); });
+test('journal stays bounded and strips malformed data on restore', () => { const s=createPlayerState({journal:[{text:'ok'},null]}); for(let i=0;i<70;i++)addJournal(s,'Entry '+i); assert.equal(s.journal.length,60); assert.equal(s.journal.at(-1).text,'Entry 69'); });
+test('snapshot is safe and quest bits are idempotent', () => { const s=createPlayerState({questBits:0}); assert.equal(applyQuestBit(s,1),true); assert.equal(applyQuestBit(s,1),false); assert.equal(questProgress(s),1); assert.equal(saveSnapshot(s).version,2); });
