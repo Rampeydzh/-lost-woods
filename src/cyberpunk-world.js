@@ -149,7 +149,10 @@ function createCyberpunkCity(scene) {
     mesh(scene,new THREE.CylinderGeometry(.09,.14,7.2,8),darkMetal,[poleX,3.6,poleZ]);
     const arm=mesh(scene,new THREE.BoxGeometry(2.2,.11,.12),darkMetal,[poleX+1,6.9,poleZ]);
     mesh(scene,new THREE.BoxGeometry(.58,.12,.3),amber,[poleX+1.9,6.82,poleZ]);
-    const glow=new THREE.PointLight(0x38dfff,1.8,18,2); glow.position.set(poleX+1.9,6.55,poleZ); scene.add(glow);
+    // Keep a sparse set of real lights; the rest of the lamps use emissive meshes.
+    if ((((x+216)/48)+((z+216)/48))%2===0) {
+      const glow=new THREE.PointLight(0x38dfff,1.8,18,2); glow.position.set(poleX+1.9,6.55,poleZ); scene.add(glow);
+    }
   }
   const railGroup=new THREE.Group(); railGroup.name='elevated-maglev';
   mesh(railGroup,new THREE.BoxGeometry(520,.5,5.5),darkMetal,[0,14,54]);
