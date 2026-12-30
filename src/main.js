@@ -121,59 +121,125 @@ function updateSaveLabel(text = 'СОХРАНЕНО') {
 function saveGame() {
   try {
     const snapshot = saveSnapshot(state);
-    snapshot.searched = [...searchedIds].slice(0, 200);
-    snapshot.collected = [...collectedIds].slice(0, 200);
-    snapshot.campfires = campfires.map(f => ({ x: f.position.x, z: f.position.z, fuel: f.fuel })).slice(0, 24);
-    snapshot.tents = tents.map(t => ({ x: t.position.x, z: t.position.z })).slice(0, 24);
-    localStorage.setItem('lost-world-clean-v1', JSON.stringify(snapshot));
-    updateSaveLabel('СОХРАНЕНО');
-  } catch (error) { console.warn('Unable to save expedition', error); updateSaveLabel('ОШИБКА СОХРАНЕНИЯ'); }
+    snapshot.campaignStage = campaignStage;
+    snapshot.campaignFragments = campaignFragments;
+    snapshot.campaignEnding = campaignEnding;
+    snapshot.campaignComplete = campaignComplete;
+    localStorage.setItem('lost-world-neon-v1', JSON.stringify(snapshot));
+    updateSaveLabel('СИНХРОНИЗИРОВАНО');
+  } catch (error) { console.warn('Unable to save city progress', error); updateSaveLabel('ОШИБКА СОХРАНЕНИЯ'); }
 }
 function loadGame() {
   try {
-    const raw = localStorage.getItem('lost-world-clean-v1');
+    const raw = localStorage.getItem('lost-world-neon-v1');
     if (!raw) return false;
     const saved = JSON.parse(raw);
     if (!saved || saved.version !== 2) return false;
     state = createPlayerState(saved);
-    for (const id of saved.searched || []) if (typeof id === 'string') searchedIds.add(id);
-    for (const id of saved.collected || []) if (typeof id === 'string') collectedIds.add(id);
+    campaignStage = Math.max(0, Math.min(CAMPAIGN_STEPS.length, Math.floor(saved.campaignStage || 0)));
+    campaignFragments = Math.max(0, Math.floor(saved.campaignFragments || 0));
+    campaignEnding = typeof saved.campaignEnding === 'string' ? saved.campaignEnding : '';
+    campaignComplete = saved.campaignComplete === true;
     for (const id of state.discovered) discoveredSet.add(id);
-    for (const fire of saved.campfires || []) if (Number.isFinite(fire.x) && Number.isFinite(fire.z)) campfires.push(createCampfire(scene, fire.x, fire.z, fire.fuel));
-    for (const tent of saved.tents || []) if (Number.isFinite(tent.x) && Number.isFinite(tent.z)) tents.push(createTent(scene, tent.x, tent.z));
     applySavedWorldState();
     return true;
-  } catch (error) { console.warn('Saved expedition could not be restored', error); return false; }
+  } catch (error) { console.warn('Saved city campaign could not be restored', error); return false; }
+}
+function syncCampaignWorld() {
+  for (const item of world.interactables) {
+    const completed = item.stepIndex < campaignStage || campaignComplete;
+    item.used = completed;
+    item.mesh.visible = item.stepIndex === campaignStage && !campaignComplete;
+    item.panel.material.emissiveIntensity = item.mesh.visible ? 2.5 : .15;
+    item.beacon.intensity = item.mesh.visible ? 1.2 : .05;
+  }
 }
 function applySavedWorldState() {
-  for (const item of world.interactables) {
-    if (item.type === 'beacon' && (state.questBits & (1 << Number(item.id.split('-').at(-1))))) activateBeacon(item, false);
-    if (item.type === 'crate' && searchedIds.has(item.id)) { item.searched = true; item.mesh.visible = false; }
-    if (item.type === 'resource' && collectedIds.has(item.id)) { item.used = true; item.mesh.visible = false; }
-  }
   playerPosition.set(state.x, terrainHeight(state.x, state.z), state.z);
   playerFacing = Number.isFinite(state.yaw) ? state.yaw : Math.PI;
-}
-function activateBeacon(item, record = true) {
-  if (item.activated) return;
-  item.activated = true; item.lens.material.emissive.set(0x78c98a); item.lens.material.emissiveIntensity = 2.4;
-  item.point.color.set(0x84d89c); item.point.intensity = 4.5; item.point.distance = 14;
-  const bit = Number(item.id.split('-').at(-1));
-  applyQuestBit(state, bit);
-  if (record) journal('Восстановлен сигнальный маяк. Сигнал ' + questProgress(state) + ' из 3.', 'СВЯЗЬ');
-  updateMission(); saveGame();
+  syncCampaignWorld();
 }
 function updateMission() {
-  const count = questProgress(state), done = count >= 3;
-  $('missionName').textContent = done ? 'СВЯЗЬ ВОССТАНОВЛЕНА' : 'НОЧНОЙ СИГНАЛ';
-  $('missionText').textContent = done ? 'Вернись к сторожке и передай координаты спасательной группе.' : 'Найди три сигнальных маяка и восстанови связь со сторожкой.';
-  $('missionCount').textContent = count + ' / 3';
-  $('missionProgress').style.width = (count / 3 * 100) + '%';
-  if (done) $('missionDistance').textContent = 'ВОЗВРАЩАЙСЯ НА БАЗУ';
-  else { let nearest = Infinity; for (const item of world.interactables) if (item.type === 'beacon' && !item.activated) nearest = Math.min(nearest, distance2D(playerPosition, item.position)); $('missionDistance').textContent = Number.isFinite(nearest) ? 'БЛИЖАЙШИЙ МАЯК · ' + Math.round(nearest) + ' М' : 'МАЯКИ · ПОИСК'; }
+  const step = CAMPAIGN_STEPS[campaignStage];
+  const done = campaignComplete || campaignStage >= CAMPAIGN_STEPS.length;
+  $('missionName').textContent = done ? 'ПРОТОКОЛ ЗАВЕРШЁН' : step.chapter;
+  $('missionText').textContent = done ? (campaignEnding === 'publish' ? 'Архив открыт всему городу. История Нова-9 больше не принадлежит корпорации.' : 'Сеть восстановлена без корпоративного контроля. Город снова может помнить.') : step.title + ' — ' + step.district + '. ' + step.label + '.';
+  $('missionCount').textContent = Math.min(campaignStage, CAMPAIGN_STEPS.length) + ' / ' + CAMPAIGN_STEPS.length;
+  $('missionProgress').style.width = (Math.min(campaignStage, CAMPAIGN_STEPS.length) / CAMPAIGN_STEPS.length * 100) + '%';
+  if (done) $('missionDistance').textContent = 'КАМПАНИЯ ЗАВЕРШЕНА';
+  else $('missionDistance').textContent = 'ЦЕЛЬ · ' + Math.round(distance2D(playerPosition, step)) + ' М';
+  $('sectorLabel').textContent = done ? 'NOVA-9' : 'N-' + String(Math.floor(Math.abs(step.x + step.z) / 24) % 99).padStart(2,'0');
   const heading = ((cameraYaw * 180 / Math.PI) % 360 + 360) % 360;
   $('compassHeading').textContent = String(Math.round(heading)).padStart(3, '0') + '°';
   $('compassNeedle').style.transform = 'translateX(-50%) rotate(' + (-cameraYaw * 180 / Math.PI) + 'deg)';
+}
+function openCampaignDialog(step) {
+  pendingCampaignStep = step; dialogueOpen = true;
+  $('dialogKicker').textContent = step.chapter + ' / ' + step.district;
+  $('dialogTitle').textContent = step.title;
+  $('dialogText').textContent = step.story;
+  $('dialogChoices').innerHTML = '';
+  $('dialogContinue').classList.toggle('hidden', step.kind === 'choice');
+  $('dialogContinue').querySelector('span').textContent = 'ПРОДОЛЖИТЬ';
+  $('dialogScreen').classList.remove('hidden');
+  document.exitPointerLock?.();
+  if (step.kind === 'choice') {
+    const options = [
+      { id:'publish', title:'ОПУБЛИКОВАТЬ АРХИВ', description:'Открыть правду всему городу.' },
+      { id:'restore', title:'ВОССТАНОВИТЬ СЕТЬ', description:'Сохранить копии и вернуть сеть людям.' }
+    ];
+    for(const option of options){
+      const button=document.createElement('button'); button.className='dialog-choice'; button.type='button';
+      button.textContent=option.title+' — '+option.description;
+      button.addEventListener('click',()=>finishCampaign(option.id)); $('dialogChoices').appendChild(button);
+    }
+  }
+}
+function closeCampaignDialog() {
+  dialogueOpen=false; $('dialogScreen').classList.add('hidden'); pendingCampaignStep=null;
+  if(gameStarted&&!paused) canvas.requestPointerLock?.();
+}
+function completeCampaignStep(step) {
+  const active=world.interactables[campaignStage];
+  if(active){active.used=true;active.mesh.visible=false;}
+  if(step.kind==='scan') campaignFragments++;
+  campaignStage=Math.min(CAMPAIGN_STEPS.length,campaignStage+1);
+  syncCampaignWorld();
+  journal(step.journal||step.title,'СЮЖЕТ');
+  say(step.kind==='hack'?'ДОСТУП ОТКРЫТ · ДАННЫЕ СИНХРОНИЗИРОВАНЫ':'НОВАЯ ЗАПИСЬ В АРХИВЕ');
+  updateHUD(); saveGame();
+}
+function openCipher(step) {
+  pendingCampaignStep=step; cipherOpen=true;
+  $('cipherTitle').textContent=step.title;
+  $('cipherHint').textContent=step.story+'\n\nПОДСКАЗКА: '+step.hint;
+  $('cipherInput').value='';
+  $('cipherScreen').classList.remove('hidden');
+  document.exitPointerLock?.();
+  setTimeout(()=>$('cipherInput').focus(),80);
+}
+function closeCipher() {
+  cipherOpen=false; $('cipherScreen').classList.add('hidden'); pendingCampaignStep=null;
+  if(gameStarted&&!paused) canvas.requestPointerLock?.();
+}
+function verifyCipher() {
+  const step=pendingCampaignStep;
+  if(!step||!isCampaignCodeCorrect(step,$('cipherInput').value)){say('КОД НЕ ПРИНЯТ · ПРОВЕРЬ ПОДСКАЗКУ');$('cipherInput').value='';return;}
+  closeCipher(); completeCampaignStep(step);
+}
+function finishCampaign(ending) {
+  campaignEnding=ending; campaignComplete=true; campaignStage=CAMPAIGN_STEPS.length;
+  syncCampaignWorld(); saveGame(); updateMission();
+  dialogueOpen=true; pendingCampaignStep=null;
+  $('dialogKicker').textContent='NOVA-9 · ЭПИЛОГ';
+  $('dialogTitle').textContent=ending==='publish'?'ПРАВДА ВЫШЛА В СЕТЬ':'ГОРОД ВСПОМНИЛ СЕБЯ';
+  $('dialogText').textContent=ending==='publish'
+    ?'Архив разошёлся по каждому экрану Нова-9. Корпоративные вывески погасли одна за другой. Впервые за долгие годы дождь стал просто дождём. Мира исчезает из канала, оставив последнее сообщение: «Теперь это ваша история». Ты выходишь на улицу, где люди начинают рассказывать друг другу то, что помнили всегда.'
+    :'Ты отключаешь корпоративный контроль и передаёшь управление городским узлам. Архив возвращает людям их собственные воспоминания, а цифровые копии получают право уйти. Мира остаётся последним голосом системы: «Спасибо, что не выбрал за них». На горизонте включается утренний свет — не рекламный, настоящий.';
+  $('dialogChoices').innerHTML=''; $('dialogContinue').classList.remove('hidden');
+  $('dialogContinue').querySelector('span').textContent='ВЕРНУТЬСЯ В ГОРОД';
+  $('dialogScreen').classList.remove('hidden');
+  journal('Финал кампании: '+(ending==='publish'?'архив опубликован':'городская сеть восстановлена без контроля корпорации')+'.','ЭПИЛОГ');
 }
 function updateFlashlight(dt) {
   const active = state.flashlightOn && state.battery > 0;
