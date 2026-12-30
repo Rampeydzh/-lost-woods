@@ -30,14 +30,68 @@
 #inventoryItems{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0}.inventoryItem{padding:11px;background:#ffffff09;border:1px solid #ffffff19;font-size:11px;color:#dce7db}
 #inventoryButtons{display:flex;gap:10px;flex-wrap:wrap}#inventoryButtons button{flex:1;min-width:140px}
 @media(max-width:700px){#survivalPanel{left:12px;top:48px;width:170px;padding:7px 9px}#missionPanel{left:12px;top:135px;width:190px;padding:8px 10px}#status{right:12px;top:12px;font-size:10px}#help{left:12px;bottom:12px;font-size:10px}}
+
+/* FIELD OPERATIONS menu */
+#intro{background:radial-gradient(ellipse at 75% 45%,rgba(39,62,45,.40),transparent 40%),linear-gradient(112deg,rgba(3,8,6,.98),rgba(6,14,9,.94));text-align:left;overflow:auto;padding:20px}
+#panel.menuLayout{width:min(1180px,calc(100vw - 40px));max-height:calc(100vh - 40px);overflow:auto;padding:clamp(20px,3vw,38px);display:grid;grid-template-columns:minmax(0,1.22fr) minmax(280px,.78fr);gap:26px;text-align:left;border-color:#b8c6a62b;background:linear-gradient(140deg,rgba(17,28,20,.97),rgba(5,10,7,.97));}
+.menuMain{min-width:0;display:flex;flex-direction:column}
+#menuEyebrow{letter-spacing:3.5px;color:#a6b99f;margin-bottom:12px}
+#menuTitle{font-size:clamp(38px,5vw,64px);letter-spacing:clamp(3px,.7vw,8px);line-height:.98;text-align:left;margin-bottom:12px}
+#menuDescription{font-size:12px;line-height:1.7;max-width:660px;margin:0 0 18px;color:#b6c3b8}
+#missionBoard{margin:4px 0 12px}
+.missionBoardHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
+.missionBoardHead strong{font-size:11px;letter-spacing:2.4px;color:#e4eadf}
+.missionBoardHead span{font-size:9px;letter-spacing:1.8px;color:#8e9d8d}
+#missionGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.operationCard{min-width:0;min-height:86px;text-align:left;padding:10px 12px;border:1px solid #b2c3a52a;background:linear-gradient(135deg,#18251bdc,#0b120ddd);color:#dfe8dc;display:flex;flex-direction:column;align-items:flex-start;gap:4px;letter-spacing:0;position:relative;transition:background .18s,border-color .18s,transform .18s;overflow:hidden}
+.operationCard:hover{background:#26382a;border-color:#9eae91}
+.operationCard.active{border-color:#c8d8aa;background:linear-gradient(135deg,#334832ee,#132219f5);box-shadow:inset 3px 0 #d2dfad,0 0 22px #a8c78d18}
+.operationCard .opIndex{font-size:8px;letter-spacing:2px;color:#91a28e}
+.operationCard .opName{font:500 15px system-ui,Arial;letter-spacing:1px;color:#f0f3e9}
+.operationCard .opSummary{font-size:9px;line-height:1.45;color:#aab8a9}
+.operationCard .opTag{position:absolute;right:9px;top:10px;font-size:7px;letter-spacing:1px;color:#81917f;max-width:44%;text-align:right}
+#operationSummary{min-height:34px;padding:9px 11px;border-left:2px solid #b7c394;background:#dce8d908;color:#b9c7b8;font-size:10px;line-height:1.5}
+#menuActions{justify-content:flex-start;align-items:center;margin-top:auto;padding-top:13px;gap:8px}
+#menuActions button{min-width:0;padding:12px 15px;font-size:10px}
+#start{background:#dce6d9;color:#101713;min-width:198px}
+#characterPanel{min-height:480px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;overflow:hidden;border-left:1px solid #b8c8ad20;padding:18px 14px 8px;background:radial-gradient(ellipse at 50% 46%,#9fb99a18,transparent 58%)}
+#characterPanel:before{content:"";position:absolute;bottom:80px;width:76%;height:50px;border-radius:50%;background:#a6be9a22;filter:blur(24px)}
+#characterTop{position:absolute;top:8px;left:18px;right:18px;z-index:2}
+#characterTop span{display:block;font-size:8px;letter-spacing:3px;color:#a6b89d}
+#characterTop strong{display:block;font:500 22px system-ui,Arial;letter-spacing:1.5px;margin-top:8px;color:#eef2e9}
+#characterTop small{display:block;font-size:8px;letter-spacing:1.8px;color:#829382;margin-top:5px}
+#characterPreview{position:absolute;inset:76px 0 74px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#characterPreview canvas{display:block;width:100%;height:100%}
+#characterSpecs{position:relative;z-index:2;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:9px 12px;border-top:1px solid #d3e0cf20;padding:14px 10px 4px}
+#characterSpecs div{font-size:8px;letter-spacing:1.2px;color:#859585}
+#characterSpecs b{display:block;font-size:10px;font-weight:500;letter-spacing:.5px;color:#dfe8dc;margin-top:4px}
+#intro.pauseMode #missionBoard{display:none}
+#intro.pauseMode #characterPanel{opacity:.6}
+@media(max-width:820px){#panel.menuLayout{grid-template-columns:minmax(0,1.15fr) minmax(220px,.7fr);gap:12px;padding:20px}#characterPanel{min-height:420px}.operationCard{min-height:82px}}
+@media(max-width:650px){#intro{padding:8px}#panel.menuLayout{width:calc(100vw - 16px);max-height:calc(100vh - 16px);grid-template-columns:1fr;padding:17px;gap:15px}.menuMain{min-width:0}#menuTitle{font-size:38px}#missionGrid{grid-template-columns:1fr 1fr}.operationCard{min-height:82px;padding:8px}.operationCard .opName{font-size:12px}.operationCard .opTag{font-size:6px}#characterPanel{display:none}#menuActions{flex-wrap:wrap}#menuActions button{flex:1 1 42%}#start{flex:1 1 100%}}
 </style>
 </head>
 <body>
-<div id="intro"><div id="panel"><div id="menuEyebrow">A NIGHT IN THE WOODS · PC SURVIVAL</div><h1 id="menuTitle">LOST WOODS</h1><p id="menuDescription">Ночная смена. Лесная тропа давно заросла, а в темноте постоянно что-то движется. Найди три сигнальных столба и возвращайся в сторожку.</p><p>WASD — движение · мышь — обзор · Shift — бег · F — фонарь · E — действие · Ctrl — красться · C — костёр · X — топор · B — укрытие · Esc — пауза</p><div id="menuActions"><button id="start">ВОЙТИ В ЛЕС</button><button id="lobbyBtn" class="secondary">ЛОББИ · 2 ИГРОКА</button><button id="newGameBtn" class="secondary">НОВАЯ ИГРА</button><button id="settingsBtn" class="secondary">НАСТРОЙКИ</button><button id="mainMenuBtn" class="secondary" style="display:none">ГЛАВНОЕ МЕНЮ</button></div><div id="settingsPanel"><label for="qualitySelect"><span>Качество графики</span><select id="qualitySelect"><option value="ultra">УЛЬТРА</option><option value="epic">ЭПИК</option><option value="high">ВЫСОКОЕ</option></select></label><label for="mouseSensitivity"><span>Чувствительность мыши</span><input id="mouseSensitivity" type="range" min="0.5" max="2" step="0.1" value="1" style="width:135px;accent-color:#b8c7ad"></label><button id="fullscreenBtn" class="secondary" style="width:100%;margin-top:8px">ПОЛНЫЙ ЭКРАН</button><p style="font-size:11px;margin-bottom:0">Ультра использует максимальное разрешение рендера и эффекты. Изменения применяются сразу.</p><button id="settingsBack" class="secondary" style="width:100%;margin-top:14px">НАЗАД</button></div><p id="bootError" role="status" style="display:none;color:#ffb4a8;font-size:12px;max-width:440px;margin:14px auto 0"></p></div></div>
-
+<div id="intro"><div id="panel" class="menuLayout">
+ <section class="menuMain">
+  <div id="menuEyebrow">FIELD OPERATIONS · NORTHERN FOREST · PC BUILD</div>
+  <h1 id="menuTitle">PROJECT: LOST WORLD</h1>
+  <p id="menuDescription">Выбери операцию. В лесу тебя ждут заброшенные дома, реки, звери, тайники и следы неизвестных событий.</p>
+  <div id="missionBoard">
+   <div class="missionBoardHead"><strong>ВЫБОР ОПЕРАЦИИ</strong><span>6 ДОСТУПНЫХ ЗАДАНИЙ</span></div>
+   <div id="missionGrid"></div>
+   <div id="operationSummary">Выбери миссию, чтобы увидеть её задачу.</div>
+  </div>
+  <p id="small">WASD — движение · мышь — осмотр · SHIFT — бег · SPACE — прыжок<br>F — фонарь · E — действие · CTRL — красться · TAB — инвентарь · ESC — пауза</p>
+  <div id="menuActions"><button id="start">НАЧАТЬ ОПЕРАЦИЮ</button><button id="lobbyBtn" class="secondary">ЛОББИ · 2 ИГРОКА</button><button id="newGameBtn" class="secondary">НОВАЯ ИГРА</button><button id="settingsBtn" class="secondary">НАСТРОЙКИ</button><button id="mainMenuBtn" class="secondary" style="display:none">ГЛАВНОЕ МЕНЮ</button></div>
+  <div id="settingsPanel"><label for="qualitySelect"><span>Качество графики</span><select id="qualitySelect"><option value="ultra">УЛЬТРА</option><option value="epic">ЭПИК</option><option value="high">ВЫСОКОЕ</option></select></label><label for="mouseSensitivity"><span>Чувствительность мыши</span><input id="mouseSensitivity" type="range" min="0.5" max="2" step="0.1" value="1" style="width:135px;accent-color:#b8c7ad"></label><button id="fullscreenBtn" class="secondary" style="width:100%;margin-top:8px">ПОЛНЫЙ ЭКРАН</button><p style="font-size:11px;margin-bottom:0">Изменения применяются сразу.</p><button id="settingsBack" class="secondary" style="width:100%;margin-top:14px">НАЗАД</button></div>
+  <p id="bootError" role="status" style="display:none;color:#ffb4a8;font-size:12px;max-width:440px;margin:14px 0 0"></p>
+ </section>
+ <aside id="characterPanel"><div id="characterTop"><span>FIELD OPERATIVE / 07</span><strong>ЛЕСНОЙ РАЗВЕДЧИК</strong><small>ПОИСК · НАБЛЮДЕНИЕ · ЭВАКУАЦИЯ</small></div><div id="characterPreview"></div><div id="characterSpecs"><div>СНАРЯЖЕНИЕ<b>Полевой рюкзак</b></div><div>ОСВЕЩЕНИЕ<b>Ручной фонарь</b></div><div>СВЯЗЬ<b>Портативная рация</b></div><div>СТАТУС<b>Готов к выходу</b></div></div></aside>
+</div></div>
 <div id="lobbyPanel"><div id="lobbyCard"><div id="lobbyEyebrow">PRIVATE CO-OP · TWO PLAYERS</div><h2>ЛОББИ</h2><p>Создай комнату и отправь код другу. Подключиться смогут только те, кому ты передал код. Для соединения нужен интернет у обоих игроков.</p><div id="lobbyCode">------</div><div id="lobbyStatus" role="status">Соединение не создано</div><div id="lobbyButtons"><button id="lobbyHost">СОЗДАТЬ ЛОББИ</button><button id="lobbyCopy" class="secondary">КОПИРОВАТЬ КОД</button></div><p style="margin:18px 0 4px">Или введи код друга:</p><input id="lobbyJoinCode" maxlength="12" placeholder="КОД КОМНАТЫ" autocomplete="off"><button id="lobbyJoin" class="secondary" style="width:100%">ПОДКЛЮЧИТЬСЯ</button><button id="lobbyClose" class="secondary">ЗАКРЫТЬ</button></div></div><div id="hud"><div id="brand">LOST WOODS <span style="opacity:.5">/ NIGHT SHIFT</span></div><div id="status">ФОНАРЬ <span id="battery"><span id="charge"></span></span><div id="objective" style="margin-top:12px">СИГНАЛЫ: 0 / 3</div><div style="margin-top:5px;font-size:10px;letter-spacing:.6px;opacity:.72">НАЙДИ 3 СИГНАЛЬНЫХ СТОЛБА И ВЕРНИСЬ В СТОРОЖКУ</div><div id="resources" style="margin-top:8px;font-size:10px;opacity:.8">ДЕРЕВО: 0 · ТРАВЫ: 0 · ГРИБЫ: 0</div></div><div id="dot"></div><div id="message"></div><div id="doorPrompt" style="position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);font-size:11px;letter-spacing:2px;color:#f1dfb8;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .2s">СТОРОЖКА · E — ОТКРЫТЬ ДВЕРЬ</div><div id="actionPrompt" style="position:absolute;left:50%;bottom:34px;transform:translateX(-50%);font-size:11px;letter-spacing:2px;color:#e6eddf;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .15s;white-space:nowrap"></div><div id="help">W A S D — идти · SPACE — прыжок<br>SHIFT — бежать · F — фонарь · E — действие<br>TAB — инвентарь · Ctrl — красться · ESC — меню</div>
 <div id="survivalPanel"><div class="meterRow"><span>ЗДОРОВЬЕ</span><span id="healthValue">100</span></div><div class="meter"><div id="healthFill" class="meterFill"></div></div><div class="meterRow"><span>ГОЛОД</span><span id="hungerValue">100</span></div><div class="meter"><div id="hungerFill" class="meterFill"></div></div></div>
-<div id="missionPanel"><strong>ДОСЬЕ №01 · КАРТОФЕЛЬНОЕ ДОСЬЕ</strong><div id="missionObjective">Осмотрись у лесной тропы: кто-то утащил картофель.</div></div>
+<div id="missionPanel"><strong id="missionTitle">ОПЕРАЦИЯ · НОЧНОЕ ДЕЖУРСТВО</strong><div id="missionObjective">Активируй три сигнальных столба и вернись в сторожку.</div></div>
 </div>
 <div id="inventoryOverlay"><div id="inventoryCard"><h2>ИНВЕНТАРЬ</h2><p>Собранные предметы и припасы экспедиции.</p><div id="inventoryItems"></div><div id="inventoryButtons"><button id="eatBerriesBtn">СЪЕСТЬ ЯГОДЫ</button><button id="closeInventoryBtn" class="secondary">ЗАКРЫТЬ · TAB</button></div></div></div>
 <script>
@@ -390,7 +444,95 @@ document.getElementById('eatBerriesBtn').addEventListener('click',eatBerries);
 document.getElementById('closeInventoryBtn').addEventListener('click',()=>toggleInventory(false));
 let missionStage=0,missionTracksFound=0,foxMoving=false,foxTarget=null;
 const missionTracks=[];
-function updateMissionHud(){const lines=['Осмотри разорванный мешок у тропы.','Найди три следа лисы: '+missionTracksFound+'/3.','Лиса прячется впереди. Иди через кусты.','Следуй за лисой и осмотри то, что она оставила.','ДОСЬЕ СОБРАНО. Найден странный металлический жетон.'];document.getElementById('missionObjective').textContent=lines[Math.max(0,Math.min(4,missionStage))]}
+
+let activeOperationId='night-shift',operationComplete=false;
+const operations=[
+ {id:'night-shift',name:'НОЧНОЕ ДЕЖУРСТВО',tag:'ОСНОВНАЯ ИСТОРИЯ',summary:'Восстановить три сигнальных столба.',description:'Три сигнальных столба перестали передавать данные. Найди их в лесу, активируй и вернись в сторожку.',type:'signals'},
+ {id:'potato-dossier',name:'КАРТОФЕЛЬНОЕ ДОСЬЕ',tag:'СЮЖЕТНОЕ ДЕЛО',summary:'Найти следы лисы и странный жетон.',description:'Кто-то утащил картофель. Осмотри пустой мешок, найди три следа лисы, проследи за ней и изучи оставленный предмет.',type:'dossier'},
+ {id:'supply-run',name:'АВАРИЙНЫЙ ЗАПАС',tag:'СНАБЖЕНИЕ',summary:'Найти три контейнера с припасами.',description:'После шторма оборудование оказалось разбросано по лесу. Найди три аварийных контейнера, осмотри каждый и вернись на базу.',type:'targets',targets:[{x:31,z:27,label:'Контейнер на южной просеке',kind:'crate'},{x:-52,z:12,label:'Контейнер у скального выступа',kind:'crate'},{x:64,z:-28,label:'Контейнер возле старой тропы',kind:'crate'}]},
+ {id:'missing-ranger',name:'ПРОПАВШИЙ РЕЙНДЖЕР',tag:'ПОИСКОВАЯ ОПЕРАЦИЯ',summary:'Осмотреть три оставленные вещи.',description:'Лесник не вернулся с обхода. Найди его рюкзак, полевой журнал и последнюю точку радиосвязи. После осмотра возвращайся в сторожку.',type:'targets',targets:[{x:34,z:-54,label:'Оставленный рюкзак',kind:'pack'},{x:-61,z:-20,label:'Полевой журнал',kind:'document'},{x:58,z:74,label:'Последняя радиопередача',kind:'radio'}]},
+ {id:'old-crossing',name:'СТАРАЯ ПЕРЕПРАВА',tag:'ИССЛЕДОВАНИЕ',summary:'Осмотреть три отметки у реки.',description:'Старая переправа выглядит повреждённой. Осмотри следы и оставленные отметки на обоих берегах, затем возвращайся на базу.',type:'targets',targets:[{x:-58,z:riverCenterZ(-58)+riverHalfWidth(-58)+6,label:'Следы на западном берегу',kind:'tracks'},{x:3,z:riverCenterZ(3)-riverHalfWidth(3)-6,label:'Повреждённая отметка',kind:'document'},{x:59,z:riverCenterZ(59)+riverHalfWidth(59)+6,label:'Метка у восточного берега',kind:'tracks'}]},
+ {id:'forest-survey',name:'РАЗВЕДКА СЕКТОРА',tag:'КАРТОГРАФИЯ',summary:'Проверить четыре точки леса.',description:'Нужно обновить карту северного сектора. Найди четыре полевые метки по сторонам леса, осмотри их и вернись в сторожку.',type:'targets',targets:[{x:-105,z:-78,label:'Северо-западная метка',kind:'marker'},{x:112,z:-72,label:'Северо-восточная метка',kind:'marker'},{x:-96,z:104,label:'Юго-западная метка',kind:'marker'},{x:108,z:112,label:'Юго-восточная метка',kind:'marker'}]}
+];
+const operationProgress=Object.create(null);
+for(const op of operations)if(op.targets)operationProgress[op.id]=[];
+const operationMarkers=[];
+function createOperationMarker(op,target,index){
+ const group=new THREE.Group(),groundY=terrainHeight(target.x,target.z);group.position.set(target.x,groundY,target.z);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.76,.045,7,32),new THREE.MeshBasicMaterial({color:0x9bc28f,transparent:true,opacity:.92}));ring.rotation.x=Math.PI/2;ring.position.y=.11;group.add(ring);
+ const light=new THREE.PointLight(0x8acb8c,1.15,5);light.position.y=1.25;group.add(light);
+ const dark=new THREE.MeshStandardMaterial({color:0x202a22,roughness:.95}),wood=new THREE.MeshStandardMaterial({color:0x6c5840,roughness:1}),metal=new THREE.MeshStandardMaterial({color:0x78847b,metalness:.55,roughness:.5}),paper=new THREE.MeshStandardMaterial({color:0xb8b39c,roughness:1});
+ if(target.kind==='crate'||target.kind==='pack'){
+  const base=new THREE.Mesh(new THREE.BoxGeometry(.88,.62,.68),target.kind==='pack'?dark:wood);base.position.y=.45;base.castShadow=true;group.add(base);
+  for(const x of [-.3,.3]){const brace=new THREE.Mesh(new THREE.BoxGeometry(.075,.67,.72),dark);brace.position.set(x,.45,0);group.add(brace)}
+  const latch=new THREE.Mesh(new THREE.BoxGeometry(.14,.18,.06),metal);latch.position.set(0,.45,-.36);group.add(latch);
+  if(target.kind==='pack'){const flap=new THREE.Mesh(new THREE.BoxGeometry(.42,.28,.08),wood);flap.position.set(0,.74,-.34);group.add(flap)}
+ }else if(target.kind==='radio'){
+  const body=new THREE.Mesh(new THREE.BoxGeometry(.62,.42,.38),dark);body.position.y=.38;group.add(body);
+  const face=new THREE.Mesh(new THREE.BoxGeometry(.4,.22,.03),metal);face.position.set(0,.4,-.21);group.add(face);
+  const antenna=new THREE.Mesh(new THREE.CylinderGeometry(.018,.027,.72,6),metal);antenna.position.set(.2,.91,.08);antenna.rotation.z=-.16;group.add(antenna);
+  const signal=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),new THREE.MeshBasicMaterial({color:0x9fe4a4}));signal.position.set(-.13,.44,-.24);group.add(signal);
+ }else if(target.kind==='document'){
+  const cover=new THREE.Mesh(new THREE.BoxGeometry(.58,.09,.72),dark);cover.position.y=.18;cover.rotation.y=.16;group.add(cover);
+  const pages=new THREE.Mesh(new THREE.BoxGeometry(.51,.035,.64),paper);pages.position.set(0,.235,0);pages.rotation.y=.16;group.add(pages);
+  for(let i=0;i<3;i++){const line=new THREE.Mesh(new THREE.BoxGeometry(.34,.008,.018),dark);line.position.set(0,.26,-.18+i*.13);line.rotation.y=.16;group.add(line)}
+ }else if(target.kind==='tracks'){
+  for(let i=0;i<4;i++){const mark=new THREE.Mesh(new THREE.SphereGeometry(.12,7,6),dark);mark.scale.set(.9,.14,1.5);mark.position.set((i%2)*.28-.14,.035,Math.floor(i/2)*.38-.2);group.add(mark)}
+  const stake=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,.72,7),wood);stake.position.set(.52,.36,.1);group.add(stake);
+  const tag=new THREE.Mesh(new THREE.BoxGeometry(.38,.22,.05),metal);tag.position.set(.52,.63,.1);group.add(tag);
+ }else{
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,1.25,7),wood);pole.position.y=.63;group.add(pole);
+  const flag=new THREE.Mesh(new THREE.BoxGeometry(.45,.26,.045),new THREE.MeshStandardMaterial({color:0x90a77c,roughness:.8}));flag.position.set(.22,1.05,0);group.add(flag);
+ }
+ group.visible=false;scene.add(group);operationMarkers.push({operationId:op.id,index,target,group,done:false});
+}
+for(const op of operations)if(op.targets)op.targets.forEach((target,index)=>createOperationMarker(op,target,index));
+function countOperationTargets(id){return (operationProgress[id]||[]).length}
+function syncOperationMarkers(){
+ for(const marker of operationMarkers){const saved=operationProgress[marker.operationId]||[];marker.done=saved.includes(marker.index);marker.group.visible=marker.operationId===activeOperationId&&!marker.done}
+ const dossier=activeOperationId==='potato-dossier';
+ potatoBag.visible=dossier&&missionStage===0;
+ missionTracks.forEach(track=>{track.mesh.visible=dossier&&missionStage===1&&!track.found});
+ dossierFox.visible=dossier&&missionStage===2;
+ dossierToken.visible=dossier&&missionStage===3;
+}
+function updateOperationHud(){
+ const op=operations.find(item=>item.id===activeOperationId)||operations[0],title=document.getElementById('missionTitle'),objective=document.getElementById('missionObjective'),top=document.getElementById('objective');
+ title.textContent='ОПЕРАЦИЯ · '+op.name;
+ if(op.type==='signals'){
+  top.textContent='СИГНАЛЫ: '+signals+' / 3';
+  objective.textContent=operationComplete?'ОПЕРАЦИЯ ВЫПОЛНЕНА. Отличная работа.':signals>=3?'Все сигналы восстановлены. Вернись в сторожку.':'Активируй сигнальные столбы: '+signals+'/3. После этого возвращайся в сторожку.';
+ }else{
+  const total=op.targets.length,done=countOperationTargets(op.id);top.textContent='ЦЕЛИ: '+done+' / '+total;
+  objective.textContent=operationComplete?'ОПЕРАЦИЯ ВЫПОЛНЕНА. Отличная работа.':done>=total?'Все объекты проверены. Вернись в сторожку.':'Осмотри объекты: '+done+' / '+total+'. '+op.summary;
+ }
+ const summary=document.getElementById('operationSummary');if(summary)summary.textContent=op.description;
+}
+function renderOperations(){
+ const grid=document.getElementById('missionGrid');if(!grid)return;
+ grid.innerHTML=operations.map((op,index)=>'<button type="button" class="operationCard '+(op.id===activeOperationId?'active':'')+'" data-operation="'+op.id+'"><span class="opIndex">ОПЕРАЦИЯ 0'+(index+1)+'</span><span class="opTag">'+op.tag+'</span><span class="opName">'+op.name+'</span><span class="opSummary">'+op.summary+'</span></button>').join('');
+ grid.querySelectorAll('.operationCard').forEach(button=>button.addEventListener('click',()=>chooseOperation(button.dataset.operation)));
+}
+function chooseOperation(id){
+ const op=operations.find(item=>item.id===id);if(!op)return;
+ activeOperationId=id;operationComplete=false;
+ if(id==='night-shift'){
+  signals=0;posts.forEach(post=>{post.active=false;post.lamp.material.color.set(0x426c5a);post.pl.color.set(0x5c9874);post.pl.intensity=.45});
+ }else if(id==='potato-dossier'){resetDossier()}
+ else operationProgress[id]=[];
+ syncOperationMarkers();updateMissionHud();renderOperations();
+ document.getElementById('menuDescription').textContent=op.description;
+ if(document.getElementById('objective'))document.getElementById('objective').textContent=op.type==='signals'?'СИГНАЛЫ: 0 / 3':'ЦЕЛИ: 0 / '+(op.targets?.length||4);
+ saveGame();
+}
+function updateMissionHud(){
+ if(activeOperationId!=='potato-dossier'){updateOperationHud();return}
+ const lines=['Осмотри разорванный мешок у тропы.','Найди три следа лисы: '+missionTracksFound+'/3.','Лиса прячется впереди. Иди через кусты.','Следуй за лисой и осмотри то, что она оставила.','ДОСЬЕ СОБРАНО. Найден странный металлический жетон.'];
+ document.getElementById('missionTitle').textContent='ДОСЬЕ №01 · КАРТОФЕЛЬНОЕ ДОСЬЕ';
+ document.getElementById('missionObjective').textContent=lines[Math.max(0,Math.min(4,missionStage))];
+ document.getElementById('objective').textContent='ДОСЬЕ: '+missionStage+' / 4';
+}
+
 function createPotatoBag(){const g=new THREE.Group(),fabric=new THREE.MeshStandardMaterial({color:0x756043,roughness:1}),stitch=new THREE.MeshStandardMaterial({color:0x352b20,roughness:1}),potato=new THREE.MeshStandardMaterial({color:0x96764b,roughness:1});const sack=new THREE.Mesh(new THREE.SphereGeometry(.48,12,9),fabric);sack.scale.set(1,.82,.75);sack.position.y=.42;g.add(sack);const tie=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,.18,9),stitch);tie.position.set(0,.84,0);g.add(tie);for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),potato);p.scale.set(1.15,.7,.85);p.position.set((i-2)*.23,.13+(i%2)*.06,.42+((i%3)-1)*.13);g.add(p)}g.position.set(5.2,terrainHeight(5.2,7),7);scene.add(g);return g}
 function createMissionTrack(x,z,index){const g=new THREE.Group(),dark=new THREE.MeshStandardMaterial({color:0x302920,roughness:1}),brown=new THREE.MeshStandardMaterial({color:0x99764d,roughness:1});const pad=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),dark);pad.scale.set(1.3,.13,.85);g.add(pad);for(let i=0;i<3;i++){const toe=new THREE.Mesh(new THREE.SphereGeometry(.075,7,5),brown);toe.position.set((i-1)*.13,.04,-.17);g.add(toe)}g.position.set(x,terrainHeight(x,z)+.035,z);g.rotation.y=index*.9;scene.add(g);missionTracks.push({mesh:g,x,z,found:false})}
 function createMissionFox(){const g=new THREE.Group(),orange=new THREE.MeshStandardMaterial({color:0xb95f2e,roughness:.88}),cream=new THREE.MeshStandardMaterial({color:0xe3d2b3,roughness:.95}),black=new THREE.MeshStandardMaterial({color:0x211c19,roughness:.8}),eye=new THREE.MeshStandardMaterial({color:0xd4c18b,emissive:0x33240d,roughness:.3});const torso=new THREE.Mesh(new THREE.SphereGeometry(.55,14,10),orange);torso.scale.set(.8,.72,1.35);torso.position.set(0,.78,0);g.add(torso);const chest=new THREE.Mesh(new THREE.SphereGeometry(.33,10,8),cream);chest.scale.set(.85,1.2,.8);chest.position.set(0,.78,-.43);g.add(chest);const head=new THREE.Group();head.position.set(0,1.22,-.62);g.add(head);const skull=new THREE.Mesh(new THREE.SphereGeometry(.34,12,9),orange);skull.scale.set(1,.92,1.08);head.add(skull);const muzzle=new THREE.Mesh(new THREE.ConeGeometry(.16,.43,9),cream);muzzle.rotation.x=-Math.PI/2;muzzle.position.set(0,-.1,-.37);head.add(muzzle);const nose=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),black);nose.position.set(0,-.08,-.57);head.add(nose);for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.13,.42,7),orange);ear.position.set(side*.2,.34,-.02);ear.rotation.z=side*-.22;head.add(ear);const e=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),eye);e.position.set(side*.21,.045,-.27);head.add(e)}const tail=new THREE.Group();tail.position.set(0,.93,.55);g.add(tail);const tailMesh=new THREE.Mesh(new THREE.ConeGeometry(.24,1.05,9),orange);tailMesh.rotation.x=Math.PI/2;tailMesh.position.z=.48;tail.add(tailMesh);const tip=new THREE.Mesh(new THREE.SphereGeometry(.2,9,7),cream);tip.position.set(0,0,.98);tail.add(tip);const legs=[];for(const x of [-.29,.29])for(const z of [-.52,.52]){const leg=new THREE.Group();leg.position.set(x,.62,z);const limb=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.48,7),orange);limb.position.y=-.22;leg.add(limb);const paw=new THREE.Mesh(new THREE.SphereGeometry(.105,7,5),black);paw.scale.set(1,.55,1.25);paw.position.set(0,-.45,-.02);leg.add(paw);g.add(leg);legs.push(leg)}g.visible=false;g.userData={head,tail,legs,phase:Math.random()*6};scene.add(g);return g}
@@ -398,7 +540,7 @@ function createDossierToken(){const g=new THREE.Group(),metal=new THREE.MeshStan
 const potatoBag=createPotatoBag();createMissionTrack(9.1,4.8,0);createMissionTrack(14,-1,1);createMissionTrack(18,4,2);const dossierFox=createMissionFox(),dossierToken=createDossierToken();missionTracks.forEach(q=>q.mesh.visible=false);
 function resetDossier(){missionStage=0;missionTracksFound=0;foxMoving=false;dossierFox.visible=false;dossierToken.visible=false;potatoBag.visible=true;missionTracks.forEach(q=>{q.found=false;q.mesh.visible=true});updateMissionHud()}
 function applyDossierSave(stage,found){const p=clampMissionProgress(Number(stage),Number(found));missionStage=p.stage;missionTracksFound=p.clues;potatoBag.visible=missionStage===0;missionTracks.forEach((q,i)=>{q.found=i<missionTracksFound;q.mesh.visible=missionStage===1&&!q.found});dossierFox.visible=missionStage===2;dossierToken.visible=missionStage===3;foxMoving=false;if(missionStage===2){dossierFox.position.set(20,terrainHeight(20,-7),-7);dossierFox.rotation.y=Math.PI}if(missionStage===3)dossierToken.position.set(32,terrainHeight(32,-20)+.25,-20);updateMissionHud()}
-updateMissionHud();
+renderOperations();syncOperationMarkers();updateMissionHud();
 function say(t){message.textContent=t;message.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>message.style.opacity=0,2300)}
 // Shared swept-circle collision prevents wall clipping and spawn-inside recovery.
 const worldColliders=[{minX:-1,maxX:1.05,minZ:-43.9,maxZ:-43.5},{minX:2.95,maxX:5,minZ:-43.9,maxZ:-43.5},{minX:-1,maxX:5,minZ:-48.5,maxZ:-48.1},{minX:-1,maxX:-.65,minZ:-48.1,maxZ:-43.9},{minX:4.65,maxX:5,minZ:-48.1,maxZ:-43.9},{minX:-.25,maxX:1.35,minZ:-48.05,maxZ:-45.55},{minX:2.85,maxX:4.05,minZ:-47.75,maxZ:-46.7},{minX:2.95,maxX:3.95,minZ:-45.75,maxZ:-45.05}];
@@ -673,6 +815,24 @@ const animal=creatures.deer.root,deerLegs=creatures.deer.legs.upper,deerLowerLeg
 animal.position.set(-13,terrainHeight(-13,-23),-23);animal.visible=false;scene.add(animal);let deerTimer=4,deerVisible=false,deerState='hidden',deerStateTimer=0,firstDeerEncounter=true;
 const wolf=creatures.wolf.root,wolfLegs=creatures.wolf.legs.upper,wolfLowerLegs=creatures.wolf.legs.lower,wolfHead=creatures.wolf.head;
 wolf.position.set(0,terrainHeight(0,0),0);wolf.visible=false;scene.add(wolf);const playerBody=createPlayerBody();playerBody.group.position.set(player.x,terrainHeight(player.x,player.z),player.z);scene.add(playerBody.group);let wolfTimer=22,wolfState='hidden',wolfStateTimer=0;
+
+const characterPreview=document.getElementById('characterPreview');
+const previewRenderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
+previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));previewRenderer.setSize(420,560,false);previewRenderer.outputColorSpace=THREE.SRGBColorSpace;previewRenderer.toneMapping=THREE.ACESFilmicToneMapping;previewRenderer.toneMappingExposure=1.1;characterPreview.appendChild(previewRenderer.domElement);
+const previewScene=new THREE.Scene();previewScene.add(new THREE.HemisphereLight(0xcbd8c7,0x263327,2.1));
+const previewKey=new THREE.DirectionalLight(0xe2eadb,3.2);previewKey.position.set(3,6,-4);previewScene.add(previewKey);const previewRim=new THREE.DirectionalLight(0x789578,2.1);previewRim.position.set(-4,3,3);previewScene.add(previewRim);
+const previewCamera=new THREE.PerspectiveCamera(32,420/560,.1,30);previewCamera.position.set(2.2,2.25,-6.1);previewCamera.lookAt(0,1.05,0);
+const previewOperative=playerBody.group.clone(true);previewOperative.position.set(0,0,0);previewOperative.rotation.y=.08;previewOperative.scale.setScalar(1.32);previewOperative.traverse(object=>{if(object.isMesh){object.visible=true;object.castShadow=false;object.receiveShadow=false}});
+const previewSkin=new THREE.MeshStandardMaterial({color:0xb98c6e,roughness:.86}),previewHood=new THREE.MeshStandardMaterial({color:0x3a463b,roughness:.95}),previewDark=new THREE.MeshStandardMaterial({color:0x222b25,roughness:.92});
+const previewHead=new THREE.Mesh(new THREE.SphereGeometry(.145,16,12),previewSkin);previewHead.position.set(0,1.87,0);previewOperative.add(previewHead);
+const hood=new THREE.Mesh(new THREE.SphereGeometry(.18,14,10),previewHood);hood.scale.set(1.08,.72,1.05);hood.position.set(0,1.94,.025);previewOperative.add(hood);
+const cap=new THREE.Mesh(new THREE.BoxGeometry(.33,.07,.26),previewDark);cap.position.set(0,2.055,-.015);previewOperative.add(cap);
+const pack=new THREE.Mesh(new THREE.BoxGeometry(.38,.48,.2),new THREE.MeshStandardMaterial({color:0x344438,roughness:1}));pack.position.set(0,1.31,.16);previewOperative.add(pack);
+const previewGround=new THREE.Mesh(new THREE.CircleGeometry(1.05,40),new THREE.MeshBasicMaterial({color:0x9bb295,transparent:true,opacity:.14}));previewGround.rotation.x=-Math.PI/2;previewGround.position.y=.015;previewScene.add(previewGround);previewScene.add(previewOperative);
+function renderCharacterPreview(){if(document.getElementById('intro').style.display==='none')return;const t=performance.now()*.00022;previewOperative.rotation.y=.08+Math.sin(t)*.12;previewOperative.position.y=Math.sin(t*4)*.012;previewRenderer.render(previewScene,previewCamera)}
+function resizeCharacterPreview(){const w=Math.max(1,characterPreview.clientWidth),h=Math.max(1,characterPreview.clientHeight);previewCamera.aspect=w/h;previewCamera.updateProjectionMatrix();previewRenderer.setSize(w,h,false)}
+new ResizeObserver(resizeCharacterPreview).observe(characterPreview);resizeCharacterPreview();
+
 function setPointer(){try{const pr=renderer.domElement.requestPointerLock?.();if(pr&&pr.catch)pr.catch(error=>{locked=false;console.warn('Pointer lock denied; drag-to-look fallback remains active:',error)})}catch(error){locked=false;console.warn('Pointer lock unavailable; drag-to-look fallback remains active:',error)}}renderer.domElement.addEventListener('click',()=>{if(gameStarted&&!locked)setPointer()});document.addEventListener('pointerlockerror',()=>{});
 let menuIsPause=false;
 let forestAudio=null,birdCallTimer=0;
@@ -717,12 +877,15 @@ function playDistantHowl(){
 
 function showMenu(paused=false){
  menuIsPause=paused;
+ document.getElementById('intro').classList.toggle('pauseMode',paused);
+ document.getElementById('missionBoard').style.display=paused?'none':'block';
  gameStarted=false;
  document.exitPointerLock?.();
  document.getElementById('intro').style.display='grid';
- document.getElementById('menuTitle').textContent=paused?'ПАУЗА':'LOST WOODS';
- document.getElementById('menuDescription').textContent=paused?'Передохни. Твой прогресс автоматически сохранён.':'Ночная смена. Лесная тропа давно заросла, а в темноте постоянно что-то движется. Найди три сигнальных столба и возвращайся в сторожку.';
- document.getElementById('start').textContent=paused?'ПРОДОЛЖИТЬ':'ВОЙТИ В ЛЕС';
+ document.getElementById('menuTitle').textContent=paused?'ПАУЗА':'PROJECT: LOST WORLD';
+ const selected=operations.find(op=>op.id===activeOperationId)||operations[0];
+ document.getElementById('menuDescription').textContent=paused?'Передохни. Твой прогресс автоматически сохранён.':selected.description;
+ document.getElementById('start').textContent=paused?'ПРОДОЛЖИТЬ':'НАЧАТЬ ОПЕРАЦИЮ';
  document.getElementById('mainMenuBtn').style.display=paused?'inline-block':'none';
  document.getElementById('newGameBtn').style.display=paused?'none':'inline-block';
  document.getElementById('settingsPanel').style.display='none';
@@ -779,10 +942,10 @@ document.addEventListener('keyup',e=>{keys[e.code]=false},true);
 const clearInputState=()=>{for(const code of Object.keys(keys))keys[code]=false;dragging=false};
 window.addEventListener('blur',clearInputState);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInputState()});
-function saveGame(){try{localStorage.setItem('lost-woods-save-v1',JSON.stringify({version:1,player:{x:player.x,y:player.y,z:player.z},yaw,pitch,charge,lightOn,signals,posts:posts.map(q=>q.active),cabinDoorOpen,health:survival.health,hunger:survival.hunger,missionStage,missionTracksFound,savedAt:Date.now()}))}catch(error){console.warn('Save unavailable:',error)}}
-function loadGame(){try{const raw=localStorage.getItem('lost-woods-save-v1');if(!raw)return;const data=JSON.parse(raw);if(!data||data.version>1)return;if(data.player&&Number.isFinite(data.player.x)&&Number.isFinite(data.player.z)){player.set(data.player.x,playerGroundHeight(data.player.x,data.player.z)+1.7,data.player.z)}if(Number.isFinite(data.yaw))yaw=data.yaw;if(Number.isFinite(data.pitch))pitch=Math.max(-1.45,Math.min(1.45,data.pitch));if(Number.isFinite(data.charge))charge=Math.max(0,Math.min(100,data.charge));if(Number.isFinite(data.health))survival.health=Math.max(0,Math.min(100,data.health));if(Number.isFinite(data.hunger))survival.hunger=Math.max(0,Math.min(100,data.hunger));applyDossierSave(data.missionStage,data.missionTracksFound);updateSurvivalHud();setCabinDoor(data.cabinDoorOpen===true);openDoor.rotation.y=openDoor.userData.targetY;lightOn=data.lightOn!==false&&charge>0;if(Array.isArray(data.posts)){data.posts.forEach((active,i)=>{if(active&&posts[i]){posts[i].active=true;posts[i].lamp.material.color.set(0xb8d99a);posts[i].pl.color.set(0x8fcf91);posts[i].pl.intensity=2.5;signals++}})}else if(Number.isFinite(data.signals)){signals=Math.max(0,Math.min(3,data.signals));posts.forEach((q,i)=>{if(i<signals){q.active=true;q.lamp.material.color.set(0xb8d99a);q.pl.color.set(0x8fcf91);q.pl.intensity=2.5}})}document.getElementById('objective').textContent='СИГНАЛЫ: '+signals+' / 3';document.getElementById('charge').style.width=charge+'%';flashlight.visible=lightOn;if(signals>0)say('СОХРАНЁННЫЙ ПРОГРЕСС ВОССТАНОВЛЕН')}catch(error){console.warn('Save data could not be loaded:',error)}}
+function saveGame(){try{localStorage.setItem('lost-woods-save-v1',JSON.stringify({version:1,player:{x:player.x,y:player.y,z:player.z},yaw,pitch,charge,lightOn,signals,posts:posts.map(q=>q.active),cabinDoorOpen,health:survival.health,hunger:survival.hunger,missionStage,missionTracksFound,operationId:activeOperationId,operationProgress,operationComplete,savedAt:Date.now()}))}catch(error){console.warn('Save unavailable:',error)}}
+function loadGame(){try{const raw=localStorage.getItem('lost-woods-save-v1');if(!raw)return;const data=JSON.parse(raw);if(!data||data.version>1)return;if(data.player&&Number.isFinite(data.player.x)&&Number.isFinite(data.player.z)){player.set(data.player.x,playerGroundHeight(data.player.x,data.player.z)+1.7,data.player.z)}if(Number.isFinite(data.yaw))yaw=data.yaw;if(Number.isFinite(data.pitch))pitch=Math.max(-1.45,Math.min(1.45,data.pitch));if(Number.isFinite(data.charge))charge=Math.max(0,Math.min(100,data.charge));if(Number.isFinite(data.health))survival.health=Math.max(0,Math.min(100,data.health));if(Number.isFinite(data.hunger))survival.hunger=Math.max(0,Math.min(100,data.hunger));applyDossierSave(data.missionStage,data.missionTracksFound);if(typeof data.operationId==='string'&&operations.some(op=>op.id===data.operationId))activeOperationId=data.operationId;if(data.operationProgress&&typeof data.operationProgress==='object'){for(const op of operations)if(op.targets&&Array.isArray(data.operationProgress[op.id]))operationProgress[op.id]=data.operationProgress[op.id].filter(index=>Number.isInteger(index)&&index>=0&&index<op.targets.length)}operationComplete=data.operationComplete===true;syncOperationMarkers();updateMissionHud();renderOperations();updateSurvivalHud();setCabinDoor(data.cabinDoorOpen===true);openDoor.rotation.y=openDoor.userData.targetY;lightOn=data.lightOn!==false&&charge>0;if(Array.isArray(data.posts)){data.posts.forEach((active,i)=>{if(active&&posts[i]){posts[i].active=true;posts[i].lamp.material.color.set(0xb8d99a);posts[i].pl.color.set(0x8fcf91);posts[i].pl.intensity=2.5;signals++}})}else if(Number.isFinite(data.signals)){signals=Math.max(0,Math.min(3,data.signals));posts.forEach((q,i)=>{if(i<signals){q.active=true;q.lamp.material.color.set(0xb8d99a);q.pl.color.set(0x8fcf91);q.pl.intensity=2.5}})}document.getElementById('objective').textContent='СИГНАЛЫ: '+signals+' / 3';document.getElementById('charge').style.width=charge+'%';flashlight.visible=lightOn;if(signals>0)say('СОХРАНЁННЫЙ ПРОГРЕСС ВОССТАНОВЛЕН')}catch(error){console.warn('Save data could not be loaded:',error)}}
 function resetGameProgress(){
- player.set(0,terrainHeight(0,8)+1.7,8);yaw=0;pitch=0;charge=100;lightOn=true;survival.health=100;survival.hunger=100;jumpVelocity=0;onGround=true;resetDossier();signals=0;setCabinDoor(false);openDoor.rotation.y=0;
+ player.set(0,terrainHeight(0,8)+1.7,8);yaw=0;pitch=0;charge=100;lightOn=true;survival.health=100;survival.hunger=100;jumpVelocity=0;onGround=true;resetDossier();signals=0;operationComplete=false;for(const op of operations)if(op.targets)operationProgress[op.id]=[];if(activeOperationId==='night-shift')posts.forEach(post=>{post.active=false;post.lamp.material.color.set(0x426c5a);post.pl.color.set(0x5c9874);post.pl.intensity=.45});syncOperationMarkers();updateMissionHud();setCabinDoor(false);openDoor.rotation.y=0;
  posts.forEach(q=>{q.active=false;q.lamp.material.color.set(0x426c5a);q.pl.color.set(0x5c9874);q.pl.intensity=.45});
  document.getElementById('objective').textContent='СИГНАЛЫ: 0 / 3';
  document.getElementById('charge').style.width='100%';
@@ -792,12 +955,20 @@ function resetGameProgress(){
 }
 document.getElementById('newGameBtn').addEventListener('click',()=>{resetGameProgress();document.getElementById('start').click()});
 function interact(){
- if(missionStage===0&&Math.hypot(player.x-potatoBag.position.x,player.z-potatoBag.position.z)<3.4){potatoBag.visible=false;missionStage=1;missionTracks.forEach(q=>q.mesh.visible=true);updateMissionHud();say('ПУСТОЙ МЕШОК... КТО-ТО УКРАЛ КАРТОФЕЛЬ. ИЩИ СЛЕДЫ.');saveGame();return}
- if(missionStage===1){const track=missionTracks.find(q=>!q.found&&Math.hypot(player.x-q.x,player.z-q.z)<2.6);if(track){track.found=true;track.mesh.visible=false;missionTracksFound++;updateMissionHud();say('НАЙДЕН СЛЕД ЛИСЫ · '+missionTracksFound+'/3');if(missionTracksFound===3){missionStage=2;dossierFox.visible=true;dossierFox.position.set(20,terrainHeight(20,-7),-7);dossierFox.rotation.y=Math.PI;updateMissionHud();say('В КУСТАХ ЧТО-ТО ШЕВЕЛИТСЯ...')}saveGame();return}}
- if(missionStage===3&&dossierToken.visible&&Math.hypot(player.x-dossierToken.position.x,player.z-dossierToken.position.z)<3){dossierToken.visible=false;missionStage=4;collectedBerries+=4;updateResourceHud();updateMissionHud();say('КАРТОФЕЛЬНОЕ ДОСЬЕ СОБРАНО · НАЙДЕН МЕТАЛЛИЧЕСКИЙ ЖЕТОН');saveGame();return}
- let nearestPost=null,postDistance=3.2;
- for(const q of posts){const d=q.p.position.distanceTo(player);if(d<postDistance&&!q.active){nearestPost=q;postDistance=d}}
- if(nearestPost){nearestPost.active=true;nearestPost.lamp.material.color.set(0xb8d99a);nearestPost.pl.color.set(0x8fcf91);nearestPost.pl.intensity=2.5;signals++;document.getElementById('objective').textContent='СИГНАЛЫ: '+signals+' / 3';say('СИГНАЛ ВОССТАНОВЛЕН');if(signals===3)say('ВСЕ СИГНАЛЫ АКТИВНЫ. ВЕРНИСЬ К СТОРОЖКЕ.');saveGame();return}
+ if(activeOperationId==='potato-dossier'){
+  if(missionStage===0&&Math.hypot(player.x-potatoBag.position.x,player.z-potatoBag.position.z)<3.4){potatoBag.visible=false;missionStage=1;missionTracks.forEach(q=>q.mesh.visible=true);updateMissionHud();say('ПУСТОЙ МЕШОК... КТО-ТО УКРАЛ КАРТОФЕЛЬ. ИЩИ СЛЕДЫ.');saveGame();return}
+  if(missionStage===1){const track=missionTracks.find(q=>!q.found&&Math.hypot(player.x-q.x,player.z-q.z)<2.6);if(track){track.found=true;track.mesh.visible=false;missionTracksFound++;updateMissionHud();say('НАЙДЕН СЛЕД ЛИСЫ · '+missionTracksFound+'/3');if(missionTracksFound===3){missionStage=2;dossierFox.visible=true;dossierFox.position.set(20,terrainHeight(20,-7),-7);dossierFox.rotation.y=Math.PI;updateMissionHud();say('В КУСТАХ ЧТО-ТО ШЕВЕЛИТСЯ...')}saveGame();return}}
+  if(missionStage===3&&dossierToken.visible&&Math.hypot(player.x-dossierToken.position.x,player.z-dossierToken.position.z)<3){dossierToken.visible=false;missionStage=4;collectedBerries+=4;updateResourceHud();updateMissionHud();say('КАРТОФЕЛЬНОЕ ДОСЬЕ СОБРАНО · НАЙДЕН МЕТАЛЛИЧЕСКИЙ ЖЕТОН');saveGame();return}
+ }
+ if(activeOperationId!=='night-shift'&&activeOperationId!=='potato-dossier'){
+  const marker=operationMarkers.find(item=>item.operationId===activeOperationId&&!operationProgress[activeOperationId].includes(item.index)&&Math.hypot(player.x-item.target.x,player.z-item.target.z)<3.4);
+  if(marker){operationProgress[activeOperationId].push(marker.index);marker.group.visible=false;updateMissionHud();const op=operations.find(item=>item.id===activeOperationId);if(countOperationTargets(activeOperationId)>=op.targets.length)say('ВСЕ ОБЪЕКТЫ ПРОВЕРЕНЫ · ВЕРНИСЬ В СТОРОЖКУ');else say('ОБЪЕКТ ПРОВЕРЕН · '+countOperationTargets(activeOperationId)+' / '+op.targets.length);saveGame();return}
+ }
+ if(activeOperationId==='night-shift'){
+  let nearestPost=null,postDistance=3.2;
+  for(const q of posts){const d=q.p.position.distanceTo(player);if(d<postDistance&&!q.active){nearestPost=q;postDistance=d}}
+  if(nearestPost){nearestPost.active=true;nearestPost.lamp.material.color.set(0xb8d99a);nearestPost.pl.color.set(0x8fcf91);nearestPost.pl.intensity=2.5;signals++;document.getElementById('objective').textContent='СИГНАЛЫ: '+signals+' / 3';updateMissionHud();say('СИГНАЛ ВОССТАНОВЛЕН');if(signals===3)say('ВСЕ СИГНАЛЫ АКТИВНЫ. ВЕРНИСЬ К СТОРОЖКЕ.');saveGame();return}
+ }
  const insideCabin=Math.abs(player.x-2)<2.15&&player.z>-47.8&&player.z<-44.15;
  const nearDoor=Math.abs(player.x-2)<1.8&&player.z>=-44.8&&player.z<-42.5;
  if(insideCabin){charge=100;lightOn=true;flashlight.visible=true;syncFlashlightQuality();say('ТЫ В СТОРОЖКЕ. ФОНАРЬ ПОЛНОСТЬЮ ЗАРЯЖЕН.');saveGame();return}
@@ -837,11 +1008,16 @@ function interact(){
  }
  if(wolf.visible&&Math.hypot(wolf.position.x-player.x,wolf.position.z-player.z)<6){say('ВОЛК РЫЧИТ. НЕ ПОДХОДИ БЛИЖЕ.');return}
  if(deerVisible&&Math.hypot(animal.position.x-player.x,animal.position.z-player.z)<18){say('ОЛЕНЬ ЗАМЕР И ПРИСЛУШИВАЕТСЯ К ТВОИМ ШАГАМ.');return}
- if(player.distanceTo(new THREE.Vector3(2,terrainHeight(2,-46)+1.7,-46))<6&&signals===3){say('ВСЕ СИГНАЛЫ АКТИВНЫ. СМЕНА ЗАВЕРШЕНА.');return}
+ if(activeOperationId==='night-shift'&&player.distanceTo(new THREE.Vector3(2,terrainHeight(2,-46)+1.7,-46))<6&&signals===3){operationComplete=true;updateMissionHud();say('НОЧНОЕ ДЕЖУРСТВО ВЫПОЛНЕНО · СМЕНА ЗАВЕРШЕНА');saveGame();return}
  say('ЗДЕСЬ НЕТ НИЧЕГО. ПОПРОБУЙ ОСМОТРЕТЬСЯ ВОКРУГ.');
 }
 function updateInteractionHint(){
  const el=document.getElementById('actionPrompt');if(!el)return;let hint='';
+ if(activeOperationId!=='potato-dossier'){
+  const op=operations.find(item=>item.id===activeOperationId);
+  const ready=op?.type==='signals'?signals>=3:countOperationTargets(activeOperationId)>=(op?.targets?.length||999);
+  if(ready&&!operationComplete&&Math.hypot(player.x-2,player.z+46)<6){operationComplete=true;updateMissionHud();say('ОПЕРАЦИЯ ВЫПОЛНЕНА · ВОЗВРАЩАЙСЯ К ВЫБОРУ ЗАДАНИЙ');saveGame()}
+ }
  const insideCabin=Math.abs(player.x-2)<2.15&&player.z>-47.8&&player.z<-44.15,nearDoor=Math.abs(player.x-2)<1.8&&player.z>=-44.8&&player.z<-42.5;
  if(insideCabin)hint='E — ОТДОХНУТЬ И ЗАРЯДИТЬ ФОНАРЬ';
  else if(nearDoor)hint=cabinDoorOpen?'E — ЗАКРЫТЬ ДВЕРЬ':'E — ОТКРЫТЬ ДВЕРЬ';
@@ -856,9 +1032,11 @@ function updateInteractionHint(){
  else if(worldLoot.some(q=>q.active&&Math.hypot(q.wx-player.x,q.wz-player.z)<3.2))hint='E — СОБРАТЬ РЕСУРСЫ';
  else if(deerVisible&&Math.hypot(animal.position.x-player.x,animal.position.z-player.z)<18)hint='ОЛЕНЬ · НЕ ШУМИ';
  else if(wolf.visible&&Math.hypot(wolf.position.x-player.x,wolf.position.z-player.z)<12)hint='ВОЛК РЯДОМ · НЕ ПРИБЛИЖАЙСЯ';
- if(missionStage===0&&Math.hypot(player.x-potatoBag.position.x,player.z-potatoBag.position.z)<3.4)hint='E — ОСМОТРЕТЬ МЕШОК С КАРТОШКОЙ';
- else if(missionStage===1&&missionTracks.some(q=>!q.found&&Math.hypot(player.x-q.x,player.z-q.z)<2.6))hint='E — ИЗУЧИТЬ СЛЕД ЛИСЫ';
- else if(missionStage===3&&Math.hypot(player.x-dossierToken.position.x,player.z-dossierToken.position.z)<3)hint='E — ОСМОТРЕТЬ МЕТАЛЛИЧЕСКИЙ ЖЕТОН';
+ if(activeOperationId==='potato-dossier'&&missionStage===0&&Math.hypot(player.x-potatoBag.position.x,player.z-potatoBag.position.z)<3.4)hint='E — ОСМОТРЕТЬ МЕШОК С КАРТОШКОЙ';
+ else if(activeOperationId==='potato-dossier'&&missionStage===1&&missionTracks.some(q=>!q.found&&Math.hypot(player.x-q.x,player.z-q.z)<2.6))hint='E — ИЗУЧИТЬ СЛЕД ЛИСЫ';
+ else if(activeOperationId==='potato-dossier'&&missionStage===3&&Math.hypot(player.x-dossierToken.position.x,player.z-dossierToken.position.z)<3)hint='E — ОСМОТРЕТЬ МЕТАЛЛИЧЕСКИЙ ЖЕТОН';
+ else if(activeOperationId!=='night-shift'&&activeOperationId!=='potato-dossier'){const marker=operationMarkers.find(item=>item.operationId===activeOperationId&&!operationProgress[activeOperationId].includes(item.index)&&Math.hypot(player.x-item.target.x,player.z-item.target.z)<3.4);if(marker)hint='E — ОСМОТРЕТЬ: '+marker.target.label.toUpperCase();else if(countOperationTargets(activeOperationId)>=(operations.find(item=>item.id===activeOperationId)?.targets?.length||999))hint='ЦЕЛИ СОБРАНЫ · ВЕРНИСЬ В СТОРОЖКУ'}
+ else if(activeOperationId==='night-shift'&&signals>=3)hint='ВСЕ МАЯКИ АКТИВНЫ · ВЕРНИСЬ В СТОРОЖКУ';
  el.textContent=hint;el.style.opacity=gameStarted&&hint?1:0;
 }
 
@@ -908,7 +1086,7 @@ if(wolf.visible){
 
 }
 function updateDossier(dt,t){if(missionStage!==2||!dossierFox.visible)return;const distance=Math.hypot(player.x-dossierFox.position.x,player.z-dossierFox.position.z);dossierFox.userData.head.rotation.y=Math.sin(t*1.7+dossierFox.userData.phase)*.14;dossierFox.userData.tail.rotation.x=Math.sin(t*4+dossierFox.userData.phase)*.16;if(!foxMoving&&distance<10){foxMoving=true;foxTarget=new THREE.Vector3(32,terrainHeight(32,-20),-20);say('РЕЗКИЙ ШОРОХ! ЛИСА ВЫСКОЧИЛА И УБЕЖАЛА В КУСТЫ!');playFoxReveal()}if(foxMoving&&foxTarget){const dx=foxTarget.x-dossierFox.position.x,dz=foxTarget.z-dossierFox.position.z,d=Math.hypot(dx,dz),step=Math.min(d,dt*5.8);if(d>.05){dossierFox.position.x+=dx/d*step;dossierFox.position.z+=dz/d*step;dossierFox.position.y=terrainHeight(dossierFox.position.x,dossierFox.position.z);dossierFox.rotation.y=Math.atan2(-dx,-dz)}dossierFox.userData.legs.forEach((leg,i)=>{leg.rotation.x=Math.sin(t*13+i*Math.PI)*.55});dossierFox.position.y+=Math.abs(Math.sin(t*13))*.035;if(d<.6){foxMoving=false;dossierFox.visible=false;dossierToken.visible=true;dossierToken.position.set(32,terrainHeight(32,-20)+.25,-20);missionStage=3;updateMissionHud();say('ЛИСА ИСЧЕЗЛА. В ТРАВЕ ЧТО-ТО ПОБЛЁСКИВАЕТ...');saveGame()}}else{dossierFox.userData.legs.forEach((leg,i)=>{leg.rotation.x=Math.sin(t*.9+i*Math.PI)*.025});dossierFox.rotation.y+=Math.sin(t*.7+dossierFox.userData.phase)*dt*.025}}
-function animate(){requestAnimationFrame(animate);try{try{updateWorldStreaming()}catch(e){if(!window.__streamWarned){window.__streamWarned=true;console.warn('World streaming error',e)}}const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;const inCabin=Math.abs(player.x-2)<2.15&&player.z>-47.8&&player.z<-44.15;const nearCabinDoor=Math.abs(player.x-2)<2.2&&player.z>-44.9&&player.z<-42.4;const doorPrompt=document.getElementById('doorPrompt');doorPrompt.textContent=inCabin?'СТОРОЖКА · E — ОТДОХНУТЬ':(cabinDoorOpen?'СТОРОЖКА · E — ЗАКРЫТЬ ДВЕРЬ':'СТОРОЖКА · E — ОТКРЫТЬ ДВЕРЬ');doorPrompt.style.opacity=gameStarted&&(inCabin||nearCabinDoor)?1:0;openDoor.rotation.y+=(openDoor.userData.targetY-openDoor.rotation.y)*Math.min(1,dt*5);for(const h of worldHouses)h.door.rotation.y+=(h.door.userData.targetY-h.door.rotation.y)*Math.min(1,dt*5);hearthGlow.intensity=1.0+Math.sin(t*4.2)*.16+Math.sin(t*7.1)*.08;ember.scale.setScalar(.9+Math.sin(t*5.4)*.12);for(const chunk of renderChunks){const dx=chunk.position.x-player.x,dz=chunk.position.z-player.z;chunk.visible=dx*dx+dz*dz<chunk.userData.maxDrawDistance*chunk.userData.maxDrawDistance;}if(!gameStarted){if(keys.ArrowLeft)yaw+=dt*1.7;if(keys.ArrowRight)yaw-=dt*1.7;if(keys.ArrowUp)pitch=Math.min(1.45,pitch+dt*1.3);if(keys.ArrowDown)pitch=Math.max(-1.45,pitch-dt*1.3);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch}if(gameStarted&&!inventoryOpen){saveClock+=dt;if(saveClock>=8){saveClock=0;saveGame()}camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const move=new THREE.Vector3();if(keys.ArrowLeft)yaw+=dt*1.7;if(keys.ArrowRight)yaw-=dt*1.7;if(keys.ArrowUp)pitch=Math.min(1.45,pitch+dt*1.3);if(keys.ArrowDown)pitch=Math.max(-1.45,pitch-dt*1.3);if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);const fwdIn=(keys.KeyW?1:0)-(keys.KeyS?1:0),strafeIn=(keys.KeyD?1:0)-(keys.KeyA?1:0),oldPX=player.x,oldPZ=player.z;if(move.lengthSq()>0){move.normalize().multiplyScalar(((keys.ControlLeft||keys.ControlRight)?2.0:((keys.ShiftLeft||keys.ShiftRight)?7.2:4.1))*dt);movePlayerWithCollisions(move)}const floorEyeY=playerGroundHeight(player.x,player.z)+1.7;const jump=stepJump({y:player.y,velocity:jumpVelocity,grounded:onGround},dt,floorEyeY,jumpQueued);jumpQueued=false;player.y=jump.y;jumpVelocity=jump.velocity;onGround=jump.grounded;camera.position.copy(player);tickSurvival(survival,dt,bodySprint);if(survival.health<=0){survival.health=100;survival.hunger=40;player.set(0,terrainHeight(0,8)+1.7,8);jumpVelocity=0;onGround=true;say('ТЫ ОТДОХНУЛ В СТОРОЖКЕ И ВОССТАНОВИЛСЯ')}updateSurvivalHud();camera.position.y-=(keys.ControlLeft||keys.ControlRight)?.58:0;bodySpeed=dt>0?Math.hypot(player.x-oldPX,player.z-oldPZ)/dt:0;playerVelX=dt>0?(player.x-oldPX)/dt:0;playerVelZ=dt>0?(player.z-oldPZ)/dt:0;bodyStrafe=strafeIn;bodySprint=!!(keys.ShiftLeft||keys.ShiftRight)&&fwdIn>0&&bodySpeed>4.5;bobAmp+=(((bodySpeed>.3)?1:0)-bobAmp)*Math.min(1,dt*6);if(bodySpeed>.3)bobPhase+=dt*bodySpeed*2.05;crouchSmooth+=(((keys.ControlLeft||keys.ControlRight)?1:0)-crouchSmooth)*Math.min(1,dt*7);camera.position.y+=Math.abs(Math.sin(bobPhase))*.04*bobAmp*(bodySprint?1.4:1);cameraRoll+=(strafeIn*-.016-cameraRoll)*Math.min(1,dt*6);camera.rotation.z=cameraRoll;const targetFov=bodySprint?74:68;fovCurrent+=(targetFov-fovCurrent)*Math.min(1,dt*5);if(Math.abs(camera.fov-fovCurrent)>.02){camera.fov=fovCurrent;camera.updateProjectionMatrix()}updateInteractionHint();axeSwingTimer=Math.max(0,axeSwingTimer-dt);if(hasAxe){const swing=axeSwingTimer>0?Math.sin((.32-axeSwingTimer)/.32*Math.PI):0;axeView.rotation.x=-.16+swing*.92;axeView.rotation.z=-.2+swing*.28}if(lightOn){charge=Math.max(0,charge-dt*.65);if(charge===0){lightOn=false;flashlight.visible=false;syncFlashlightQuality();say('ФОНАРЬ РАЗРЯЖЕН')}}else charge=Math.min(100,charge+dt*.13);document.getElementById('charge').style.width=charge+'%';const sh=grassMat.userData.shader;if(sh){sh.uniforms.uTime.value=t;sh.uniforms.uPlayer.value.copy(player);sh.uniforms.uPlayerVel.value.set(playerVelX,0,playerVelZ)}for(const b of bushes){if(!b.g.visible)continue;if(b.berryReadyAt&&t>b.berryReadyAt){for(const berry of b.berries)berry.visible=true;b.berryReadyAt=0}const d=Math.hypot(player.x-b.x,player.z-b.z);b.g.rotation.z=Math.sin(t*1.4+b.phase)*.025+(d<2?Math.sign(b.x-player.x)*.18*(1-d/2):0);b.g.rotation.x=Math.cos(t*1.1+b.phase)*.018}try{updateWildlife(dt,t)}catch(wildlifeError){wildlifeFaulted=true;animal.visible=false;wolf.visible=false;deerVisible=false;console.error('Wildlife simulation disabled after an error:',wildlifeError);say('СБОЙ АНИМАЦИИ ЖИВОТНЫХ — ИГРА ПРОДОЛЖАЕТСЯ')}
+function animate(){requestAnimationFrame(animate);renderCharacterPreview();try{try{updateWorldStreaming()}catch(e){if(!window.__streamWarned){window.__streamWarned=true;console.warn('World streaming error',e)}}const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;const inCabin=Math.abs(player.x-2)<2.15&&player.z>-47.8&&player.z<-44.15;const nearCabinDoor=Math.abs(player.x-2)<2.2&&player.z>-44.9&&player.z<-42.4;const doorPrompt=document.getElementById('doorPrompt');doorPrompt.textContent=inCabin?'СТОРОЖКА · E — ОТДОХНУТЬ':(cabinDoorOpen?'СТОРОЖКА · E — ЗАКРЫТЬ ДВЕРЬ':'СТОРОЖКА · E — ОТКРЫТЬ ДВЕРЬ');doorPrompt.style.opacity=gameStarted&&(inCabin||nearCabinDoor)?1:0;openDoor.rotation.y+=(openDoor.userData.targetY-openDoor.rotation.y)*Math.min(1,dt*5);for(const h of worldHouses)h.door.rotation.y+=(h.door.userData.targetY-h.door.rotation.y)*Math.min(1,dt*5);hearthGlow.intensity=1.0+Math.sin(t*4.2)*.16+Math.sin(t*7.1)*.08;ember.scale.setScalar(.9+Math.sin(t*5.4)*.12);for(const chunk of renderChunks){const dx=chunk.position.x-player.x,dz=chunk.position.z-player.z;chunk.visible=dx*dx+dz*dz<chunk.userData.maxDrawDistance*chunk.userData.maxDrawDistance;}if(!gameStarted){if(keys.ArrowLeft)yaw+=dt*1.7;if(keys.ArrowRight)yaw-=dt*1.7;if(keys.ArrowUp)pitch=Math.min(1.45,pitch+dt*1.3);if(keys.ArrowDown)pitch=Math.max(-1.45,pitch-dt*1.3);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch}if(gameStarted&&!inventoryOpen){saveClock+=dt;if(saveClock>=8){saveClock=0;saveGame()}camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const move=new THREE.Vector3();if(keys.ArrowLeft)yaw+=dt*1.7;if(keys.ArrowRight)yaw-=dt*1.7;if(keys.ArrowUp)pitch=Math.min(1.45,pitch+dt*1.3);if(keys.ArrowDown)pitch=Math.max(-1.45,pitch-dt*1.3);if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);const fwdIn=(keys.KeyW?1:0)-(keys.KeyS?1:0),strafeIn=(keys.KeyD?1:0)-(keys.KeyA?1:0),oldPX=player.x,oldPZ=player.z;if(move.lengthSq()>0){move.normalize().multiplyScalar(((keys.ControlLeft||keys.ControlRight)?2.0:((keys.ShiftLeft||keys.ShiftRight)?7.2:4.1))*dt);movePlayerWithCollisions(move)}const floorEyeY=playerGroundHeight(player.x,player.z)+1.7;const jump=stepJump({y:player.y,velocity:jumpVelocity,grounded:onGround},dt,floorEyeY,jumpQueued);jumpQueued=false;player.y=jump.y;jumpVelocity=jump.velocity;onGround=jump.grounded;camera.position.copy(player);tickSurvival(survival,dt,bodySprint);if(survival.health<=0){survival.health=100;survival.hunger=40;player.set(0,terrainHeight(0,8)+1.7,8);jumpVelocity=0;onGround=true;say('ТЫ ОТДОХНУЛ В СТОРОЖКЕ И ВОССТАНОВИЛСЯ')}updateSurvivalHud();camera.position.y-=(keys.ControlLeft||keys.ControlRight)?.58:0;bodySpeed=dt>0?Math.hypot(player.x-oldPX,player.z-oldPZ)/dt:0;playerVelX=dt>0?(player.x-oldPX)/dt:0;playerVelZ=dt>0?(player.z-oldPZ)/dt:0;bodyStrafe=strafeIn;bodySprint=!!(keys.ShiftLeft||keys.ShiftRight)&&fwdIn>0&&bodySpeed>4.5;bobAmp+=(((bodySpeed>.3)?1:0)-bobAmp)*Math.min(1,dt*6);if(bodySpeed>.3)bobPhase+=dt*bodySpeed*2.05;crouchSmooth+=(((keys.ControlLeft||keys.ControlRight)?1:0)-crouchSmooth)*Math.min(1,dt*7);camera.position.y+=Math.abs(Math.sin(bobPhase))*.04*bobAmp*(bodySprint?1.4:1);cameraRoll+=(strafeIn*-.016-cameraRoll)*Math.min(1,dt*6);camera.rotation.z=cameraRoll;const targetFov=bodySprint?74:68;fovCurrent+=(targetFov-fovCurrent)*Math.min(1,dt*5);if(Math.abs(camera.fov-fovCurrent)>.02){camera.fov=fovCurrent;camera.updateProjectionMatrix()}updateInteractionHint();axeSwingTimer=Math.max(0,axeSwingTimer-dt);if(hasAxe){const swing=axeSwingTimer>0?Math.sin((.32-axeSwingTimer)/.32*Math.PI):0;axeView.rotation.x=-.16+swing*.92;axeView.rotation.z=-.2+swing*.28}if(lightOn){charge=Math.max(0,charge-dt*.65);if(charge===0){lightOn=false;flashlight.visible=false;syncFlashlightQuality();say('ФОНАРЬ РАЗРЯЖЕН')}}else charge=Math.min(100,charge+dt*.13);document.getElementById('charge').style.width=charge+'%';const sh=grassMat.userData.shader;if(sh){sh.uniforms.uTime.value=t;sh.uniforms.uPlayer.value.copy(player);sh.uniforms.uPlayerVel.value.set(playerVelX,0,playerVelZ)}for(const b of bushes){if(!b.g.visible)continue;if(b.berryReadyAt&&t>b.berryReadyAt){for(const berry of b.berries)berry.visible=true;b.berryReadyAt=0}const d=Math.hypot(player.x-b.x,player.z-b.z);b.g.rotation.z=Math.sin(t*1.4+b.phase)*.025+(d<2?Math.sign(b.x-player.x)*.18*(1-d/2):0);b.g.rotation.x=Math.cos(t*1.1+b.phase)*.018}try{updateWildlife(dt,t)}catch(wildlifeError){wildlifeFaulted=true;animal.visible=false;wolf.visible=false;deerVisible=false;console.error('Wildlife simulation disabled after an error:',wildlifeError);say('СБОЙ АНИМАЦИИ ЖИВОТНЫХ — ИГРА ПРОДОЛЖАЕТСЯ')}
 try{updateDossier(dt,t)}catch(dossierError){console.warn('Dossier update paused:',dossierError)}
 for(const fire of campfires){fire.light.intensity=2.4+Math.sin(t*7+fire.phase)*.45;fire.flame.scale.y=.85+Math.sin(t*9+fire.phase)*.18}
 
