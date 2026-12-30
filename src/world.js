@@ -125,6 +125,60 @@ transformed.z += windB * .025 * max(position.y + .4, 0.0);
     material.userData.shader = shader;
   };
 }
+
+function splitInstancedIntoChunks(scene, source, chunkSize = 48) {
+  if (!source || !source.count) return [];
+  const buckets = new Map();
+  const matrix = new THREE.Matrix4();
+  const position = new THREE.Vector3();
+  const quaternion = new THREE.Quaternion();
+  const scale = new THREE.Vector3();
+  const tint = new THREE.Color();
+  for (let i = 0; i < source.count; i++) {
+    source.getMatrixAt(i, matrix);
+    matrix.decompose(position, quaternion, scale);
+    if (position.y < -50) continue;
+    const cx = Math.floor(position.x / chunkSize);
+    const cz = Math.floor(position.z / chunkSize);
+    const key = cx + ':' + cz;
+    let bucket = buckets.get(key);
+    if (!bucket) {
+      bucket = { cx, cz, matrices: [], colors: [] };
+      buckets.set(key, bucket);
+    }
+    bucket.matrices.push(matrix.clone());
+    if (source.instanceColor) {
+      source.getColorAt(i, tint);
+      bucket.colors.push(tint.clone());
+    }
+  }
+  const chunks = [];
+  for (const bucket of buckets.values()) {
+    if (!bucket.matrices.length) continue;
+    const chunk = new THREE.InstancedMesh(source.geometry, source.material, bucket.matrices.length);
+    chunk.name = (source.name || 'forest') + '-sector-' + bucket.cx + '-' + bucket.cz;
+    chunk.castShadow = source.castShadow;
+    chunk.receiveShadow = source.receiveShadow;
+    chunk.frustumCulled = true;
+    for (let i = 0; i < bucket.matrices.length; i++) {
+      chunk.setMatrixAt(i, bucket.matrices[i]);
+      if (bucket.colors.length) chunk.setColorAt(i, bucket.colors[i]);
+    }
+    chunk.instanceMatrix.needsUpdate = true;
+    if (chunk.instanceColor) chunk.instanceColor.needsUpdate = true;
+    chunk.computeBoundingSphere();
+    scene.add(chunk);
+    chunks.push({
+      mesh: chunk,
+      x: (bucket.cx + .5) * chunkSize,
+      z: (bucket.cz + .5) * chunkSize,
+      radius: chunk.boundingSphere ? chunk.boundingSphere.radius : chunkSize * .72,
+    });
+  }
+  scene.remove(source);
+  return chunks;
+}
+
 function createTrees(scene) {
   const random = randSeed(98312), trees = [];
   const trunkGeo = new THREE.CylinderGeometry(.17, .38, 6.1, 10, 4);
@@ -192,7 +246,11 @@ function createTrees(scene) {
   }
   branches.count = branchCount; branches.instanceMatrix.needsUpdate = true; branches.castShadow = true; branches.receiveShadow = true; branches.computeBoundingSphere(); scene.add(branches);
   roots.count = rootCount; roots.instanceMatrix.needsUpdate = true; roots.castShadow = true; roots.receiveShadow = true; roots.computeBoundingSphere(); scene.add(roots);
-  return { trees, leafMat, count, branches, roots };
+  const streamChunks = [];
+  for (const instanced of [trunks, crownsA, crownsB, crownsC, branches, roots]) {
+    streamChunks.push(...splitInstancedIntoChunks(scene, instanced));
+  }
+  return { trees, leafMat, count, branches, roots, streamChunks };
 }
 
 function createGroundCover(scene) {
@@ -229,7 +287,11 @@ function createGroundCover(scene) {
     dummy.updateMatrix(); bushes.setMatrixAt(bushCount++, dummy.matrix);
   }
   bushes.count = bushCount; bushes.instanceMatrix.needsUpdate = true; bushes.castShadow = true; bushes.receiveShadow = true; scene.add(bushes);
-  return { grass, grassMat, bushes };
+  const streamChunks = [
+    ...splitInstancedIntoChunks(scene, grass),
+    ...splitInstancedIntoChunks(scene, bushes),
+  ];
+  return { grass, grassMat, bushes, streamChunks };
 }
 
 function createRocks(scene) {
@@ -248,7 +310,8 @@ function createRocks(scene) {
     obstacles.push({ x, z, radius: Math.max(dummy.scale.x, dummy.scale.z) * .72 }); count++;
   }
   rocks.count = count; rocks.instanceMatrix.needsUpdate = true; rocks.castShadow = true; rocks.receiveShadow = true; rocks.computeBoundingSphere(); scene.add(rocks);
-  return { rocks, rockPositions: obstacles };
+  const streamChunks = splitInstancedIntoChunks(scene, rocks);
+  return { rocks, rockPositions: obstacles, streamChunks };
 }
 
 function createRiver(scene) {
@@ -478,5 +541,5 @@ export function createForestWorld(scene) {
     interactables.push(createCollectible(scene, random() > .44 ? 'herbs' : 'berries', x, z, resourceIndex++));
   }
   const rain = createRain(scene);
-  return { ...ground, ...trees, ...cover, ...rockWorld, river, cabin, interactables, rain, signalPoints };
+  return { ...ground, ...trees, ...cover, ...rockWorld, streamChunks: [...trees.streamChunks, ...cover.streamChunks, ...rockWorld.streamChunks], river, cabin, interactables, rain, signalPoints };
 }
