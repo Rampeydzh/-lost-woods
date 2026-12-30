@@ -639,7 +639,7 @@ function bindUI() {
     if (!pointerLocked && !dragging) return;
     const dx = pointerLocked ? e.movementX : e.movementX || 0, dy = pointerLocked ? e.movementY : e.movementY || 0;
     cameraYaw -= dx * .0021 * mouseSensitivity;
-    cameraPitch = clamp(cameraPitch - dy * .0017 * mouseSensitivity, -.62, .62);
+    cameraPitch = clamp(cameraPitch + dy * .0017 * mouseSensitivity, -.62, .62);
   });
   document.addEventListener('keydown', e => {
     keys[e.code] = true;
