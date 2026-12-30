@@ -30,7 +30,15 @@ const world = readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
 for (const marker of ['InstancedMesh', 'function createGround(scene)', 'function createRiver(scene)', 'function createCabin(scene', 'function createSignal', 'export function createRain', 'export function createCampfire', 'export function createTent']) {
   if (!world.includes(marker)) throw new Error('World pipeline missing: ' + marker);
 }
-for (const path of ['../src/main.js', '../src/world.js', '../src/character.js', '../src/core.js']) {
+const wildlife = readFileSync(new URL('../src/wildlife.js', import.meta.url), 'utf8');
+for (const marker of ['createDeer()', 'createFox()', 'createWolf()', 'export function createWildlife', 'fleeRadius', 'AnimationMixer']) {
+  if (!wildlife.includes(marker)) throw new Error('Wildlife system missing: ' + marker);
+}
+for (const marker of ['resolveWorldCollision', 'resolveCabinCollision', 'nearestInteractable', 'updateSurvival', 'updateFlashlight']) {
+  if (!main.includes(marker)) throw new Error('Gameplay loop missing: ' + marker);
+}
+if (!character.includes('raw.githubusercontent.com/mrdoob/three.js/r172/examples/models/gltf/Soldier.glb')) throw new Error('Pinned human model URL missing');
+for (const path of ['../src/main.js', '../src/world.js', '../src/character.js', '../src/core.js', '../src/wildlife.js']) {
   const source = readFileSync(new URL(path, import.meta.url), 'utf8');
   const check = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: source, encoding: 'utf8' });
   if (check.status !== 0) {
