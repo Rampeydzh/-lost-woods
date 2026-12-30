@@ -36,7 +36,7 @@ npm run build
 
 ## New foundation
 
-- Full-body animated human loaded from a CC0 GLB character asset, with an articulated fallback if the external model cannot load.
+- Full-body animated human using the Soldier GLB from the Three.js examples (MIT), with an articulated fallback if the external model cannot load.
 - Third-person follow camera and camera-relative movement.
 - Hand-mounted flashlight with a shadow-casting SpotLight, visible beam, dust and rechargeable battery.
 - Rebuilt procedural forest: sculpted terrain, instanced trees, foliage, rocks, grass, flowing river, cabin and rain.
@@ -45,4 +45,4 @@ npm run build
 - Crafting: medical kits, campfires and tents.
 - Save/load, field journal, map and compact HUD.
 
-The optional external character model is "Casual Walker" by tevy, CC0 1.0. If the model cannot load, the game uses its included articulated fallback character.
+The game loads the official Three.js Soldier GLB, which includes Idle, Walk and Run clips. If the model cannot load, the game uses its included articulated fallback character.
