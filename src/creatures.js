@@ -479,10 +479,102 @@ function createWolf(texture) {
   return { root, legs, head, tail, neck, ears, jaw, teeth };
 }
 
-export function createForestAnimals(deerTexture, wolfTexture) {
-  const deer = createDeer(deerTexture), wolf = createWolf(wolfTexture);
-  // Wildlife never enters the costly dynamic shadow pass; keep its surfaces frustum-culled.
-  for (const creature of [deer, wolf]) {
+
+function createFox(texture) {
+  const root = new THREE.Group(); root.name = 'fox';
+  const tex = texture || makeFurTexture('#b86632', 'rgba(66,30,14,.32)', 'rgba(242,180,112,.28)');
+  const orange = furMaterial(tex, 0xc87339, 0xa45a2e, .96);
+  const orangeVC = furMaterial(tex, 0xc87339, 0xa45a2e, .96, true);
+  const cream = furMaterial(tex, 0xe6d7bc, 0xd1bea0, 1);
+  const darkFur = furMaterial(tex, 0x302b27, 0x28231e, 1);
+  const nose = new THREE.MeshPhysicalMaterial({ color: 0x211c19, roughness: .22, clearcoat: .9 });
+  const mouth = new THREE.MeshStandardMaterial({ color: 0x30251d, roughness: .82 });
+  const innerEar = new THREE.MeshStandardMaterial({ color: 0x9b655b, roughness: .92 });
+  const eyes = {
+    socket: new THREE.MeshStandardMaterial({ color: 0x3d2b20, roughness: .9 }), lid: orange,
+    eyeball: new THREE.MeshPhysicalMaterial({ color: 0x392316, roughness: .08, clearcoat: 1 }),
+    iris: new THREE.MeshPhysicalMaterial({ color: 0xc18a37, roughness: .16, clearcoat: 1 }),
+    pupil: new THREE.MeshStandardMaterial({ color: 0x100d0b, roughness: .25 }),
+    glint: new THREE.MeshBasicMaterial({ color: 0xf7f0df }),
+  };
+  const coat = a => Math.sin(a) > 0
+    ? mix3([1, 1, 1], [.84, .76, .68], Math.pow(Math.sin(a), 1.6) * .48)
+    : mix3([1, 1, 1], [1.10, 1.04, .94], Math.pow(-Math.sin(a), 1.25) * .34);
+
+  const body = loftAlongCurve(
+    [[0,.70,.70],[0,.68,.48],[0,.67,.18],[0,.68,-.12],[0,.73,-.39],[0,.79,-.54]],
+    [[.025,.03],[.15,.16],[.225,.22],[.22,.21],[.16,.17],[.065,.08]],
+    orangeVC, { segments: 58, radialSegs: 28, colorFn: coat, uvV: 2.2 });
+  root.add(body);
+  addFurShells(root, body, 3, .027, new THREE.Color(0xa95c2d), new THREE.Color(0xe9a56b));
+  root.add(loftAlongCurve(
+    [[0,.53,.36],[0,.49,.10],[0,.50,-.16],[0,.62,-.40]],
+    [[.045,.045],[.12,.075],[.14,.10],[.08,.06]], cream, { segments: 32, radialSegs: 20, uvV: 1.3 }));
+  root.add(loftAlongCurve(
+    [[0,.58,-.38],[0,.70,-.52],[0,.88,-.61],[0,1.00,-.64]],
+    [[.16,.16],[.17,.17],[.13,.14],[.08,.09]], orange, { segments: 34, radialSegs: 22, uvV: 1.2 }));
+  root.add(loftAlongCurve(
+    [[0,.57,-.47],[0,.69,-.55],[0,.84,-.63]],
+    [[.105,.07],[.105,.075],[.065,.05]], cream, { segments: 20, radialSegs: 18, uvV: .8 }));
+
+  const neck = new THREE.Group(); neck.position.set(0,.83,-.46); root.add(neck);
+  neck.add(loftAlongCurve(
+    [[0,-.06,.02],[0,.10,-.08],[0,.26,-.18],[0,.38,-.24]],
+    [[.15,.15],[.135,.14],[.105,.11],[.08,.08]], orange, { segments: 28, radialSegs: 20, uvV: 1.1 }));
+  neck.add(loftAlongCurve(
+    [[0,-.035,-.045],[0,.09,-.14],[0,.25,-.22]],
+    [[.095,.055],[.085,.052],[.045,.035]], cream, { segments: 18, radialSegs: 16, uvV: .7 }));
+
+  const head = new THREE.Group(); head.position.set(0,.37,-.22); neck.add(head);
+  const skull = loftAlongCurve(
+    [[0,.06,.20],[0,.055,.04],[0,.015,-.10],[0,-.025,-.24],[0,-.055,-.34]],
+    [[.065,.075],[.145,.145],[.125,.115],[.085,.075],[.035,.035]],
+    orange, { segments: 36, radialSegs: 22, uvV: 1.4 });
+  head.add(skull);
+  addFurShells(head, skull, 2, .018, new THREE.Color(0xa75b2e), new THREE.Color(0xe3a36d));
+  head.add(loftAlongCurve(
+    [[0,-.045,-.22],[0,-.075,-.34],[0,-.085,-.45]],
+    [[.072,.055],[.052,.043],[.018,.02]], cream, { segments: 18, radialSegs: 18, uvV: .65 }));
+  head.add(loftAlongCurve([[0,-.09,-.43],[0,-.082,-.48]], [[.026,.023],[.018,.018]], nose, { segments: 8, radialSegs: 14, uvV: .3 }));
+  mouthLine(head, mouth, .052, -.13, -.36, -.29);
+  const jaw = new THREE.Group(); jaw.position.set(0,-.11,-.02); head.add(jaw);
+  jaw.add(loftAlongCurve([[0,-.005,.02],[0,-.022,-.14],[0,-.035,-.30]],
+    [[.05,.035],[.06,.038],[.025,.025]], cream, { segments: 16, radialSegs: 14, uvV: .65 }));
+
+  const ears = [];
+  for (const side of [-1,1]) {
+    eyeAssembly(head, side, side*.108, .055, -.105, eyes);
+    whiskers(head, side, side*.055, -.11, -.34, .22);
+    const ear = new THREE.Group(); ear.position.set(side*.115,.12,.09); ear.rotation.z=-side*.10; head.add(ear);
+    ear.add(loftAlongCurve([[0,0,0],[side*.01,.09,.005],[side*.025,.19,.01],[side*.045,.29,.01]],
+      [[.055,.035],[.05,.03],[.028,.018],[.002,.003]], orange, { segments: 22, radialSegs: 14, uvV: .9 }));
+    ear.add(loftAlongCurve([[0,.025,-.025],[side*.012,.10,-.02],[side*.03,.22,-.006]],
+      [[.027,.012],[.025,.01],[.004,.004]], innerEar, { segments: 14, radialSegs: 12, uvV: .6 }));
+    ears.push(ear);
+  }
+
+  const tail = new THREE.Group(); tail.position.set(0,.72,.54); tail.rotation.x=.10; root.add(tail);
+  const tailMesh = loftAlongCurve(
+    [[0,0,0],[0,.025,.18],[0,.045,.38],[0,.055,.58],[0,.045,.70]],
+    [[.09,.095],[.17,.18],[.205,.20],[.15,.15],[.045,.05]],
+    orangeVC, { segments: 34, radialSegs: 22, colorFn: a => mix3([1,1,1],[.78,.70,.62],Math.pow(Math.max(0,Math.sin(a)),1.5)*.22), uvV: 2.2 });
+  tail.add(tailMesh);
+  addFurShells(tail, tailMesh, 3, .045, new THREE.Color(0xa95c2d), new THREE.Color(0xe9a56b));
+  tail.add(loftAlongCurve([[0,.045,.57],[0,.045,.64],[0,.04,.72]],
+    [[.12,.12],[.08,.09],[.012,.015]], cream, { segments: 14, radialSegs: 18, uvV: .6 }));
+
+  const legs = buildLegs(root, orange, darkFur, darkFur, {
+    width: .19, hipY: .48, frontZ: -.36, backZ: .40,
+    frontRadius: .073, hindRadius: .09, kneeDrop: .23, lowerDrop: .24, type: 'paw',
+  });
+  root.userData = { head, tail, legs: legs.upper, phase: Math.random() * Math.PI * 2 };
+  return { root, head, neck, tail, ears, jaw, legs, teeth: [] };
+}
+
+export function createForestAnimals(deerTexture, wolfTexture, foxTexture) {
+  const deer = createDeer(deerTexture), wolf = createWolf(wolfTexture), fox = createFox(foxTexture);
+  // Wildlife skips the costly dynamic shadow pass while retaining frustum culling.
+  for (const creature of [deer, wolf, fox]) {
     creature.root.traverse((object) => {
       if (!object.isMesh) return;
       object.castShadow = false;
@@ -491,5 +583,5 @@ export function createForestAnimals(deerTexture, wolfTexture) {
     });
     creature.root.visible = false;
   }
-  return { deer, wolf };
+  return { deer, wolf, fox };
 }
