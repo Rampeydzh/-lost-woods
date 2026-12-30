@@ -55,6 +55,69 @@ for(let i=0;i<terrainPos.count;i++){const x=terrainPos.getX(i),z=-terrainPos.get
 terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(terrainColors,3));terrainGeo.computeVertexNormals();
 const groundMat=new THREE.MeshPhysicalMaterial({color:0xffffff,map:groundTexture,bumpMap:groundTexture,bumpScale:.105,roughness:.84,metalness:.02,clearcoat:.12,clearcoatRoughness:.42,vertexColors:true});
 const ground=new THREE.Mesh(terrainGeo,groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
+ground.visible=false; // The streamed terrain tiles replace the old finite floor.
+
+// Infinite streamed terrain. The world is deterministic: revisiting a coordinate rebuilds the same tile.
+const TILE_SIZE=88,TILE_RADIUS=2,worldTiles=new Map(),worldLoot=[];
+const tileGroundMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:groundTexture,bumpMap:groundTexture,bumpScale:.09,roughness:.96,vertexColors:true});
+const resourceGeometry={wood:new THREE.CylinderGeometry(.09,.13,.82,7),herb:new THREE.ConeGeometry(.17,.52,6),mushroom:new THREE.SphereGeometry(.16,9,7)};
+const resourceMaterials={wood:new THREE.MeshStandardMaterial({color:0x765238,roughness:1}),herb:new THREE.MeshStandardMaterial({color:0x8eaa65,roughness:1}),mushroom:new THREE.MeshStandardMaterial({color:0x9e5540,roughness:.85})};
+let lastTileCenter='';
+function tileRandom(tx,tz,n){const v=Math.sin(tx*127.1+tz*311.7+n*74.7)*43758.5453;return v-Math.floor(v)}
+function createTileResource(group,tx,tz,n){
+ const wx=tx*TILE_SIZE+(tileRandom(tx,tz,n)*70-35),wz=tz*TILE_SIZE+(tileRandom(tx,tz,n+91)*70-35);
+ if(Math.hypot(wx,wz)<20)return;
+ const type=['wood','herb','mushroom'][Math.floor(tileRandom(tx,tz,n+7)*3)],obj=new THREE.Mesh(resourceGeometry[type],resourceMaterials[type]);
+ obj.position.set(wx-group.position.x,.22,wz-group.position.z);if(type==='wood')obj.rotation.z=Math.PI/2;obj.castShadow=true;group.add(obj);
+ worldLoot.push({object:obj,type,wx,wz,active:true,owner:group});
+}
+function makeStreamedFern(x,z,group){
+ const g=new THREE.Group(),mat=tileFernMaterial;
+ for(let i=0;i<7;i++){const a=i/7*Math.PI*2,blade=new THREE.Mesh(tileFernGeometry,mat);blade.position.set(Math.cos(a)*.22,.28,Math.sin(a)*.22);blade.rotation.set(Math.sin(a)*.5,a,-Math.cos(a)*.5);g.add(blade)}
+ g.position.set(x,0,z);group.add(g);
+}
+const tileFernGeometry=new THREE.ConeGeometry(.13,.8,5,1),tileFernMaterial=new THREE.MeshStandardMaterial({color:0x304b2e,side:THREE.DoubleSide,roughness:1});
+function buildWorldTile(tx,tz){
+ const key=tx+','+tz;if(worldTiles.has(key))return;
+ const group=new THREE.Group();group.position.set(tx*TILE_SIZE,0,tz*TILE_SIZE);group.userData.colliders=[];scene.add(group);
+ const geo=new THREE.PlaneGeometry(TILE_SIZE,TILE_SIZE,28,28),pos=geo.attributes.position,colors=[];
+ for(let i=0;i<pos.count;i++){const wx=pos.getX(i)+group.position.x,wz=-pos.getY(i)+group.position.z;const h=Math.sin(wx*.047+1.2)*Math.cos(wz*.039-.7)*.24+Math.sin(wx*.12+wz*.085)*Math.cos(wz*.11-wx*.035)*.075;pos.setZ(i,h);const tone=.9+Math.sin(wx*.16+wz*.13)*.025;colors.push(.25*tone,.34*tone,.23*tone)}
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+ const floor=new THREE.Mesh(geo,tileGroundMaterial);floor.rotation.x=-Math.PI/2;floor.position.y=-.08;floor.receiveShadow=true;group.add(floor);
+ // Deterministic natural tree scatter, with a buffer to avoid duplicating the original starting forest.
+ for(let i=0;i<10;i++){
+  const rx=tileRandom(tx,tz,i*13+1)*78-39,rz=tileRandom(tx,tz,i*13+2)*78-39,wx=group.position.x+rx,wz=group.position.z+rz;
+  if(Math.hypot(wx,wz)<68||(Math.abs(wx)<8&&wz>-51&&wz<-40))continue;
+  const h=8+tileRandom(tx,tz,i*13+3)*11,rad=.32+tileRandom(tx,tz,i*13+4)*.2,tree=new THREE.Group();
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,rad,h,10,3),bark);trunk.position.y=h/2;trunk.castShadow=true;trunk.receiveShadow=true;tree.add(trunk);
+  for(let b=0;b<5;b++){const a=b*2.4+i,len=1.15+tileRandom(tx,tz,i*31+b)*1.35,branch=new THREE.Mesh(new THREE.CylinderGeometry(.02,.07,len,5),bark);branch.position.set(Math.cos(a)*len*.38,h*(.38+b*.075)+len*.2,Math.sin(a)*len*.38);branch.rotation.z=-Math.cos(a)*.8;branch.rotation.x=Math.sin(a)*.8;tree.add(branch)}
+  const leaves=new THREE.InstancedMesh(leafGeo,pine,150),dummy=new THREE.Object3D(),color=new THREE.Color();
+  for(let j=0;j<150;j++){const y=h*(.3+tileRandom(tx,tz,i*197+j)*.67),radius=(2.15*(1-y/h*.8))+.2,a=tileRandom(tx,tz,i*401+j)*Math.PI*2,r=Math.sqrt(tileRandom(tx,tz,i*607+j))*radius;dummy.position.set(Math.cos(a)*r,y,Math.sin(a)*r);const sc=.65+tileRandom(tx,tz,i*811+j)*.75;dummy.scale.set(sc,sc*.82,sc*.2);dummy.rotation.set(tileRandom(tx,tz,j)*1.5,a,tileRandom(tx,tz,j+9)*1.5);dummy.updateMatrix();leaves.setMatrixAt(j,dummy.matrix);color.setHSL(.25+tileRandom(tx,tz,j)*.075,.35,.14+tileRandom(tx,tz,j+4)*.12);leaves.setColorAt(j,color)}
+  leaves.instanceMatrix.needsUpdate=true;leaves.castShadow=true;leaves.receiveShadow=true;tree.add(leaves);tree.position.set(rx,0,rz);group.add(tree);
+  const collider={minX:wx-rad,maxX:wx+rad,minZ:wz-rad,maxZ:wz+rad};group.userData.colliders.push(collider);worldColliders.push(collider);
+ }
+ for(let i=0;i<3;i++)createTileResource(group,tx,tz,600+i*17);
+ for(let i=0;i<4;i++){const x=tileRandom(tx,tz,800+i)*78-39,z=tileRandom(tx,tz,830+i)*78-39;makeStreamedFern(x,z,group)}
+ worldTiles.set(key,group);
+}
+function updateWorldStreaming(){
+ const cx=Math.floor(player.x/TILE_SIZE),cz=Math.floor(player.z/TILE_SIZE),center=cx+','+cz;if(center===lastTileCenter)return;lastTileCenter=center;
+ for(let x=cx-TILE_RADIUS;x<=cx+TILE_RADIUS;x++)for(let z=cz-TILE_RADIUS;z<=cz+TILE_RADIUS;z++)buildWorldTile(x,z);
+ for(const [key,group] of worldTiles){const [x,z]=key.split(',').map(Number);if(Math.abs(x-cx)>TILE_RADIUS+1||Math.abs(z-cz)>TILE_RADIUS+1){scene.remove(group);for(const collider of group.userData.colliders){const i=worldColliders.indexOf(collider);if(i>=0)worldColliders.splice(i,1)}for(let i=worldLoot.length-1;i>=0;i--)if(worldLoot[i].owner===group)worldLoot.splice(i,1);group.traverse(o=>{if(o.geometry&&o.geometry!==leafGeo&&o.geometry!==tileFernGeometry&&o.geometry!==resourceGeometry.wood&&o.geometry!==resourceGeometry.herb&&o.geometry!==resourceGeometry.mushroom)o.geometry.dispose?.()});worldTiles.delete(key)}}
+}
+let collectedWood=0,collectedHerbs=0,collectedMushrooms=0;
+const campfires=[];
+function craftCampfire(){
+ if(collectedWood<3){say('ДЛЯ КОСТРА НУЖНО 3 ЕДИНИЦЫ ДЕРЕВА');return}
+ collectedWood-=3;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),g=new THREE.Group();
+ const logMat=new THREE.MeshStandardMaterial({color:0x4b3322,roughness:1}),stoneMat2=new THREE.MeshStandardMaterial({color:0x55564d,roughness:1});
+ for(let i=0;i<4;i++){const a=i*Math.PI/2,log=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,1.05,7),logMat);log.rotation.z=Math.PI/2;log.rotation.y=a;log.position.set(Math.cos(a)*.22,.12,Math.sin(a)*.22);g.add(log)}
+ for(let i=0;i<7;i++){const a=i/7*Math.PI*2,stone=new THREE.Mesh(new THREE.DodecahedronGeometry(.14,0),stoneMat2);stone.position.set(Math.cos(a)*.55,.1,Math.sin(a)*.55);g.add(stone)}
+ const flame=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,7),new THREE.MeshBasicMaterial({color:0xff8a37,transparent:true,opacity:.9}));flame.position.y=.58;g.add(flame);
+ const light=new THREE.PointLight(0xff8a42,2.8,13);light.position.y=1.3;g.add(light);g.position.copy(player).add(forward.multiplyScalar(2));g.position.y=0;scene.add(g);campfires.push({g,light,flame,phase:Math.random()*6});say('КОСТЁР РАЗОЖЖЁН · ДЕРЕВО: '+collectedWood);
+}
+
+
 const keys={};let yaw=0,pitch=0,locked=false,charge=100,lightOn=true,signals=0,gameStarted=false;let lastLookX=0,lastLookY=0;const clock=new THREE.Clock();const player=new THREE.Vector3(0,1.7,8);const message=document.getElementById('message');
 function say(t){message.textContent=t;message.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>message.style.opacity=0,2300)}
 // Shared swept-circle collision prevents wall clipping and spawn-inside recovery.
@@ -304,7 +367,24 @@ const ember=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasi
 const glow=new THREE.PointLight(0xffa94d,2.2,12);glow.position.set(2,2,-43.4);scene.add(glow);
 // Signal posts to discover.
 const posts=[];for(const [x,z] of [[-9,-12],[10,-30],[-5,-52]]){const p=new THREE.Group();p.position.set(x,0,z);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,2.8,7),bark);pole.position.y=1.4;p.add(pole);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.22,8,8),new THREE.MeshBasicMaterial({color:0x426c5a}));lamp.position.y=2.9;p.add(lamp);const pl=new THREE.PointLight(0x5c9874,.45,6);pl.position.y=2.8;p.add(pl);scene.add(p);posts.push({p,lamp,pl,active:false})}
-const animal=new THREE.Group();const deerMat=new THREE.MeshStandardMaterial({color:0x544b38,roughness:1});const torso=new THREE.Mesh(new THREE.SphereGeometry(.55,9,7),deerMat);torso.scale.set(1.35,.72,.7);torso.position.y=1.05;animal.add(torso);const neck=new THREE.Mesh(new THREE.CylinderGeometry(.16,.24,.8,7),deerMat);neck.position.set(0,1.55,-.35);neck.rotation.x=-.4;animal.add(neck);const head=new THREE.Mesh(new THREE.SphereGeometry(.23,8,6),deerMat);head.position.set(0,1.95,-.58);animal.add(head);const deerLegs=[];for(const x of [-.19,.19])for(const z of [-.12,.38]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,.8,5),deerMat);leg.position.set(x,.42,z);animal.add(leg);deerLegs.push(leg)}animal.position.set(-13,0,-23);scene.add(animal);let deerTimer=7,deerVisible=false,deerState='hidden',deerStateTimer=0;
+const animal=new THREE.Group();const deerMat=new THREE.MeshStandardMaterial({color:0x756044,roughness:.96}),darkDeer=new THREE.MeshStandardMaterial({color:0x382d22,roughness:1}),antlerMat=new THREE.MeshStandardMaterial({color:0x9a8768,roughness:1});
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.92,6,10),deerMat);torso.rotation.x=Math.PI/2;torso.scale.set(.85,.82,.78);torso.position.y=1.25;animal.add(torso);
+const chest=new THREE.Mesh(new THREE.SphereGeometry(.43,12,10),deerMat);chest.scale.set(.78,1.12,.82);chest.position.set(0,1.38,-.48);animal.add(chest);
+const neck=new THREE.Mesh(new THREE.CylinderGeometry(.17,.31,.95,10),deerMat);neck.position.set(0,1.78,-.58);neck.rotation.x=-.38;animal.add(neck);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),deerMat);head.scale.set(.82,.82,1.18);head.position.set(0,2.12,-.93);animal.add(head);
+const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),darkDeer);muzzle.scale.set(.8,.65,1.25);muzzle.position.set(0,2.02,-1.17);animal.add(muzzle);
+for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.09,.36,7),deerMat);ear.position.set(side*.24,2.3,-.88);ear.rotation.z=side*-.7;animal.add(ear);const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),new THREE.MeshBasicMaterial({color:0xf2d9a0}));eye.position.set(side*.225,2.17,-1.02);animal.add(eye);const antler=new THREE.Group(),stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.055,.62,6),antlerMat);stem.position.y=.31;antler.add(stem);for(let k=0;k<3;k++){const tine=new THREE.Mesh(new THREE.CylinderGeometry(.012,.028,.28,5),antlerMat);tine.position.set(side*.09,.36+k*.1,-.02);tine.rotation.z=side*.55;antler.add(tine)}antler.position.set(side*.16,2.32,-.91);animal.add(antler)}
+const deerLegs=[];for(const x of [-.25,.25])for(const z of [-.78,.36]){const leg=new THREE.Group(),upper=new THREE.Mesh(new THREE.CylinderGeometry(.075,.095,.48,8),deerMat),lower=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,.48,7),darkDeer);upper.position.y=-.24;lower.position.y=-.69;leg.add(upper,lower);leg.position.set(x,.92,z);animal.add(leg);deerLegs.push(leg)}
+const tail=new THREE.Mesh(new THREE.ConeGeometry(.12,.35,7),darkDeer);tail.position.set(0,1.38,.76);tail.rotation.x=-.9;animal.add(tail);
+animal.position.set(-13,0,-23);scene.add(animal);let deerTimer=7,deerVisible=false,deerState='hidden',deerStateTimer=0;
+const wolf=new THREE.Group(),wolfMat=new THREE.MeshStandardMaterial({color:0x303631,roughness:1}),wolfDark=new THREE.MeshStandardMaterial({color:0x171d1a,roughness:1}),wolfEyeMat=new THREE.MeshBasicMaterial({color:0xc7ba86});
+const wolfBody=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.82,5,9),wolfMat);wolfBody.rotation.x=Math.PI/2;wolfBody.scale.set(.9,.82,.88);wolfBody.position.y=.92;wolf.add(wolfBody);
+const wolfNeck=new THREE.Mesh(new THREE.SphereGeometry(.37,10,8),wolfMat);wolfNeck.scale.set(.9,1.05,.9);wolfNeck.position.set(0,1.12,-.48);wolf.add(wolfNeck);
+const wolfHead=new THREE.Mesh(new THREE.SphereGeometry(.27,10,8),wolfMat);wolfHead.scale.set(.92,.86,1.22);wolfHead.position.set(0,1.42,-.8);wolf.add(wolfHead);
+const wolfSnout=new THREE.Mesh(new THREE.ConeGeometry(.17,.54,8),wolfDark);wolfSnout.rotation.x=-Math.PI/2;wolfSnout.position.set(0,1.32,-1.1);wolf.add(wolfSnout);
+for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.11,.38,6),wolfDark);ear.position.set(side*.19,1.73,-.76);wolf.add(ear);const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,7,6),wolfEyeMat);eye.position.set(side*.22,1.48,-.95);wolf.add(eye)}
+const wolfLegs=[];for(const x of [-.23,.23])for(const z of [-.62,.45]){const leg=new THREE.Group(),upper=new THREE.Mesh(new THREE.CylinderGeometry(.07,.085,.38,7),wolfMat),lower=new THREE.Mesh(new THREE.CylinderGeometry(.04,.06,.4,7),wolfDark);upper.position.y=-.19;lower.position.y=-.57;leg.add(upper,lower);leg.position.set(x,.72,z);wolf.add(leg);wolfLegs.push(leg)}
+const wolfTail=new THREE.Mesh(new THREE.CylinderGeometry(.05,.12,.7,7),wolfDark);wolfTail.position.set(0,.94,.88);wolfTail.rotation.x=-1.1;wolf.add(wolfTail);wolf.visible=false;scene.add(wolf);let wolfTimer=28,wolfState='hidden',wolfStateTimer=0;
 function setPointer(){renderer.domElement.requestPointerLock?.()}
 let menuIsPause=false;
 let forestAudio=null;
@@ -373,7 +453,7 @@ document.getElementById('fullscreenBtn').addEventListener('click',()=>{if(docume
 renderer.domElement.addEventListener('click',()=>{if(gameStarted&&!locked)setPointer()});
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
 document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022*mouseSensitivity;pitch-=e.movementY*.0018*mouseSensitivity;pitch=Math.max(-1.25,Math.min(1.25,pitch))});
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF'&&gameStarted){if(charge>0){lightOn=!lightOn;flashlight.visible=lightOn}else say('ФОНАРЬ РАЗРЯЖЕН — ПОДОЖДИ, ПОКА ОН ЗАРЯДИТСЯ')}if(e.code==='Escape'){if(gameStarted)pauseGame();else if(menuIsPause)document.getElementById('start').click()}if(e.code==='KeyE'&&gameStarted)interact()});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF'&&gameStarted){if(charge>0){lightOn=!lightOn;flashlight.visible=lightOn}else say('ФОНАРЬ РАЗРЯЖЕН — ПОДОЖДИ, ПОКА ОН ЗАРЯДИТСЯ')}if(e.code==='Escape'){if(gameStarted)pauseGame();else if(menuIsPause)document.getElementById('start').click()}if(e.code==='KeyE'&&gameStarted)interact();if(e.code==='KeyC'&&gameStarted)craftCampfire()});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 function saveGame(){try{localStorage.setItem('lost-woods-save-v1',JSON.stringify({version:1,player:{x:player.x,y:player.y,z:player.z},yaw,pitch,charge,lightOn,signals,posts:posts.map(q=>q.active),cabinDoorOpen,savedAt:Date.now()}))}catch(error){console.warn('Save unavailable:',error)}}
 function loadGame(){try{const raw=localStorage.getItem('lost-woods-save-v1');if(!raw)return;const data=JSON.parse(raw);if(!data||data.version>1)return;if(data.player&&Number.isFinite(data.player.x)&&Number.isFinite(data.player.z)){player.set(data.player.x,1.7,data.player.z)}if(Number.isFinite(data.yaw))yaw=data.yaw;if(Number.isFinite(data.pitch))pitch=Math.max(-1.25,Math.min(1.25,data.pitch));if(Number.isFinite(data.charge))charge=Math.max(0,Math.min(100,data.charge));setCabinDoor(data.cabinDoorOpen===true);openDoor.rotation.y=openDoor.userData.targetY;lightOn=data.lightOn!==false&&charge>0;if(Array.isArray(data.posts)){data.posts.forEach((active,i)=>{if(active&&posts[i]){posts[i].active=true;posts[i].lamp.material.color.set(0xb8d99a);posts[i].pl.color.set(0x8fcf91);posts[i].pl.intensity=2.5;signals++}})}else if(Number.isFinite(data.signals)){signals=Math.max(0,Math.min(3,data.signals));posts.forEach((q,i)=>{if(i<signals){q.active=true;q.lamp.material.color.set(0xb8d99a);q.pl.color.set(0x8fcf91);q.pl.intensity=2.5}})}document.getElementById('objective').textContent='СИГНАЛЫ: '+signals+' / 3';document.getElementById('charge').style.width=charge+'%';flashlight.visible=lightOn;if(signals>0)say('СОХРАНЁННЫЙ ПРОГРЕСС ВОССТАНОВЛЕН')}catch(error){console.warn('Save data could not be loaded:',error)}}
@@ -396,15 +476,21 @@ function interact(){
  if(insideCabin){charge=100;lightOn=true;flashlight.visible=true;say('ТЫ В СТОРОЖКЕ. ФОНАРЬ ЗАРЯЖЕН. ПРОГРЕСС СОХРАНЁН.');saveGame();return}
  if(nearDoor){if(cabinDoorOpen){const insideDoorway=Math.abs(player.x-2)<1.45&&player.z>-44.35&&player.z<-43.0;if(insideDoorway){say('ОТОЙДИ ОТ ПРОЁМА, ЧТОБЫ ЗАКРЫТЬ ДВЕРЬ');return}setCabinDoor(false);say('ДВЕРЬ СТОРОЖКИ ЗАКРЫВАЕТСЯ')}else{setCabinDoor(true);say('ДВЕРЬ СТОРОЖКИ ОТКРЫТА')}saveGame();return}
  if(player.distanceTo(new THREE.Vector3(2,1.7,-46))<6&&signals===3)say('СМЕНА ОКОНЧЕНА. ТЫ ВЫБРАЛСЯ ИЗ ЛЕСА.');
- else say('ЗДЕСЬ НЕТ НИЧЕГО, ЧТО МОЖНО ИСПОЛЬЗОВАТЬ');
+ else {
+  let nearest=null,nearestDistance=3.2;
+  for(const q of worldLoot){if(!q.active)continue;const d=Math.hypot(q.wx-player.x,q.wz-player.z);if(d<nearestDistance){nearest=q;nearestDistance=d}}
+  if(nearest){nearest.active=false;nearest.object.visible=false;if(nearest.type==='wood'){collectedWood++;say('ДЕРЕВО: '+collectedWood+' · НУЖНО 3 ДЛЯ КОСТРА')}else if(nearest.type==='herb'){collectedHerbs++;say('ЛЕСНЫЕ ТРАВЫ: '+collectedHerbs)}else{collectedMushrooms++;say('ГРИБЫ: '+collectedMushrooms)}}
+  else if(wolf.visible&&Math.hypot(wolf.position.x-player.x,wolf.position.z-player.z)<5)say('ВОЛК РЫЧИТ И ОТСТУПАЕТ В ТЕМНОТУ');
+  else say('НИЧЕГО НЕ НАЙДЕНО. ПОСМОТРИ ВНИМАТЕЛЬНЕЕ.');
 }
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;const inCabin=Math.abs(player.x-2)<2.15&&player.z>-47.8&&player.z<-44.15;const nearCabinDoor=Math.abs(player.x-2)<2.2&&player.z>-44.9&&player.z<-42.4;const doorPrompt=document.getElementById('doorPrompt');doorPrompt.textContent=inCabin?'СТОРОЖКА · E — ОТДОХНУТЬ':(cabinDoorOpen?'СТОРОЖКА · E — ЗАКРЫТЬ ДВЕРЬ':'СТОРОЖКА · E — ОТКРЫТЬ ДВЕРЬ');doorPrompt.style.opacity=gameStarted&&(inCabin||nearCabinDoor)?1:0;openDoor.rotation.y+=(openDoor.userData.targetY-openDoor.rotation.y)*Math.min(1,dt*5);hearthGlow.intensity=1.0+Math.sin(t*4.2)*.16+Math.sin(t*7.1)*.08;ember.scale.setScalar(.9+Math.sin(t*5.4)*.12);for(const chunk of renderChunks){const dx=chunk.position.x-player.x,dz=chunk.position.z-player.z;chunk.visible=dx*dx+dz*dz<chunk.userData.maxDrawDistance*chunk.userData.maxDrawDistance;}if(gameStarted){saveClock+=dt;if(saveClock>=8){saveClock=0;saveGame()}camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(move.lengthSq()>0){move.normalize().multiplyScalar((keys.ShiftLeft?7.2:4.1)*dt);movePlayerWithCollisions(move)}player.x=Math.max(-42,Math.min(42,player.x));player.z=Math.max(-58,Math.min(58,player.z));camera.position.copy(player);if(lightOn){charge=Math.max(0,charge-dt*.65);if(charge===0){lightOn=false;flashlight.visible=false;say('ФОНАРЬ РАЗРЯЖЕН')}}else charge=Math.min(100,charge+dt*.13);document.getElementById('charge').style.width=charge+'%';const sh=grassMat.userData.shader;if(sh){sh.uniforms.uTime.value=t;sh.uniforms.uPlayer.value.copy(player)}for(const b of bushes){if(!b.g.visible)continue;const d=Math.hypot(player.x-b.x,player.z-b.z);b.g.rotation.z=Math.sin(t*1.4+b.phase)*.025+(d<2?Math.sign(b.x-player.x)*.18*(1-d/2):0);b.g.rotation.x=Math.cos(t*1.1+b.phase)*.018}deerTimer-=dt;
+}
+function animate(){requestAnimationFrame(animate);updateWorldStreaming();const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;const inCabin=Math.abs(player.x-2)<2.15&&player.z>-47.8&&player.z<-44.15;const nearCabinDoor=Math.abs(player.x-2)<2.2&&player.z>-44.9&&player.z<-42.4;const doorPrompt=document.getElementById('doorPrompt');doorPrompt.textContent=inCabin?'СТОРОЖКА · E — ОТДОХНУТЬ':(cabinDoorOpen?'СТОРОЖКА · E — ЗАКРЫТЬ ДВЕРЬ':'СТОРОЖКА · E — ОТКРЫТЬ ДВЕРЬ');doorPrompt.style.opacity=gameStarted&&(inCabin||nearCabinDoor)?1:0;openDoor.rotation.y+=(openDoor.userData.targetY-openDoor.rotation.y)*Math.min(1,dt*5);hearthGlow.intensity=1.0+Math.sin(t*4.2)*.16+Math.sin(t*7.1)*.08;ember.scale.setScalar(.9+Math.sin(t*5.4)*.12);for(const chunk of renderChunks){const dx=chunk.position.x-player.x,dz=chunk.position.z-player.z;chunk.visible=dx*dx+dz*dz<chunk.userData.maxDrawDistance*chunk.userData.maxDrawDistance;}if(gameStarted){saveClock+=dt;if(saveClock>=8){saveClock=0;saveGame()}camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(move.lengthSq()>0){move.normalize().multiplyScalar((keys.ShiftLeft?7.2:4.1)*dt);movePlayerWithCollisions(move)}camera.position.copy(player);if(lightOn){charge=Math.max(0,charge-dt*.65);if(charge===0){lightOn=false;flashlight.visible=false;say('ФОНАРЬ РАЗРЯЖЕН')}}else charge=Math.min(100,charge+dt*.13);document.getElementById('charge').style.width=charge+'%';const sh=grassMat.userData.shader;if(sh){sh.uniforms.uTime.value=t;sh.uniforms.uPlayer.value.copy(player)}for(const b of bushes){if(!b.g.visible)continue;const d=Math.hypot(player.x-b.x,player.z-b.z);b.g.rotation.z=Math.sin(t*1.4+b.phase)*.025+(d<2?Math.sign(b.x-player.x)*.18*(1-d/2):0);b.g.rotation.x=Math.cos(t*1.1+b.phase)*.018}deerTimer-=dt;
 if(deerTimer<=0&&!deerVisible){
  deerTimer=18+Math.random()*22;
  deerVisible=Math.random()>.22;
  if(deerVisible){
   const angle=Math.random()*Math.PI*2,distance=22+Math.random()*12;
-  animal.position.set(Math.max(-38,Math.min(38,player.x+Math.cos(angle)*distance)),0,Math.max(-54,Math.min(54,player.z+Math.sin(angle)*distance)));
+  animal.position.set(player.x+Math.cos(angle)*distance,0,player.z+Math.sin(angle)*distance);
   animal.visible=true;deerState='graze';deerStateTimer=5+Math.random()*9;
  }else animal.visible=false;
 }
@@ -424,13 +510,31 @@ if(deerVisible){
  if(deerState==='flee')animal.rotation.y=Math.atan2(dx,dz);
  for(let leg=0;leg<deerLegs.length;leg++)deerLegs[leg].rotation.x=deerState==='flee'?Math.sin(t*13+leg*Math.PI)*.55:Math.sin(t*1.8+leg*Math.PI)*.035;
  if(distance>55){deerVisible=false;animal.visible=false;deerTimer=10+Math.random()*16}
+wolfTimer-=dt;
+if(wolfTimer<=0&&!wolf.visible){
+ const a=Math.random()*Math.PI*2,d=28+Math.random()*18;wolf.position.set(player.x+Math.cos(a)*d,0,player.z+Math.sin(a)*d);wolf.visible=true;wolfState='watch';wolfStateTimer=5+Math.random()*6;wolfTimer=48+Math.random()*42;
+ if(Math.random()>.45)say('ИЗ ЛЕСА ДОНОСИТСЯ ДАЛЁКИЙ ВОЙ...');
+}
+if(wolf.visible){
+ const wx=player.x-wolf.position.x,wz=player.z-wolf.position.z,wd=Math.hypot(wx,wz),toWolf=new THREE.Vector3(-wx,0,-wz).normalize(),lookDir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),inBeam=lightOn&&toWolf.dot(lookDir)>.84&&wd<34;
+ if(wolfState==='watch'){wolfStateTimer-=dt;if(wd<15||inBeam){wolfState='flee';say(inBeam?'СВЕТ ФОНАРЯ ВЫХВАТИЛ ИЗ ТЬМЫ ВОЛКА':'ВОЛК РЕЗКО СРЫВАЕТСЯ С МЕСТА')}else if(wolfStateTimer<=0){wolfState='flee'}}
+ if(wolfState==='flee'){const inv=Math.max(wd,.001);wolf.position.x-=wx/inv*dt*9;wolf.position.z-=wz/inv*dt*9;for(let i=0;i<wolfLegs.length;i++)wolfLegs[i].rotation.x=Math.sin(t*12+i*Math.PI)*.45;if(wd>62){wolf.visible=false;wolfTimer=32+Math.random()*36}}
+ else{wolf.rotation.y=Math.atan2(wx,wz);for(let i=0;i<wolfLegs.length;i++)wolfLegs[i].rotation.x=Math.sin(t*2+i*Math.PI)*.025}
+ if(wd>72){wolf.visible=false;wolfTimer=30+Math.random()*35}
+}
+for(const fire of campfires){fire.light.intensity=2.4+Math.sin(t*7+fire.phase)*.45;fire.flame.scale.y=.85+Math.sin(t*9+fire.phase)*.18}
+
 }}const fp=fireflyGeo.attributes.position.array;for(let i=0;i<90;i++){fp[i*3+1]+=(Math.sin(t*1.8+i*3.1)*.0009);fp[i*3]+=(Math.sin(t*.6+i)*.0015)}fireflyGeo.attributes.position.needsUpdate=true;
 const weather=Math.max(0,Math.min(1,.5+.5*Math.sin(t/47-1.1)));if(forestAudio){forestAudio.wind.gain.setTargetAtTime(.022+weather*.018,forestAudio.ctx.currentTime,.8);forestAudio.low.frequency.setTargetAtTime(380+weather*220,forestAudio.ctx.currentTime,1.2)}rainMat.opacity=.3*weather;rain.visible=weather>.025;scene.fog.density=.012+weather*.005;
 const rp=rainGeo.attributes.position.array;for(let i=0;i<rainCount;i++){const k=i*6;rp[k]+=dt*1.7;rp[k+1]-=dt*(13+weather*8);rp[k+2]+=dt*.6;rp[k+3]=rp[k];rp[k+5]=rp[k+2];rp[k+4]=rp[k+1]-.42;if(rp[k+1]<0){rp[k]=rp[k+3]=player.x+(Math.random()-.5)*42;rp[k+1]=18+Math.random()*5;rp[k+2]=rp[k+5]=player.z+(Math.random()-.5)*48;rp[k+4]=rp[k+1]-.42}}rainGeo.attributes.position.needsUpdate=true;rain.position.set(0,0,0);
-stars.position.x=player.x*.08;stars.position.z=player.z*.08;updateVisibilityCulling(dt);composer.render(dt)}
+skyDome.position.set(player.x,0,player.z);moonDisc.position.set(player.x-48,52,player.z-112);stars.position.set(player.x,0,player.z);updateVisibilityCulling(dt);composer.render(dt)}
 loadGame();
 try{if(localStorage.getItem('lost-woods-save-v1'))document.getElementById('start').textContent='ПРОДОЛЖИТЬ'}catch{}
 flashlight.visible=lightOn&&charge>0;
+
+// Co-op preview: BroadcastChannel links separate tabs on this browser and same origin.
+const peerChannel=('BroadcastChannel'in window)?new BroadcastChannel('lost-world-local-coop'):null,peerMeshes=new Map(),peerId=Math.random().toString(36).slice(2);
+if(peerChannel){peerChannel.onmessage=e=>{const d=e.data;if(!d||d.id===peerId)return;if(d.kind==='leave'){const m=peerMeshes.get(d.id);if(m){scene.remove(m);peerMeshes.delete(d.id)}return}if(d.kind==='state'){let m=peerMeshes.get(d.id);if(!m){m=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.82,4,7),new THREE.MeshStandardMaterial({color:0x89998c,roughness:1}));body.position.y=1.05;m.add(body);const lamp=new THREE.PointLight(0x91c7a1,.8,4);lamp.position.y=2;m.add(lamp);scene.add(m);peerMeshes.set(d.id,m)}m.position.set(d.x,0,d.z);m.rotation.y=d.yaw||0}};setInterval(()=>{if(gameStarted)peerChannel.postMessage({kind:'state',id:peerId,x:player.x,z:player.z,yaw})},120);addEventListener('pagehide',()=>peerChannel.postMessage({kind:'leave',id:peerId}))}
 window.__lostWoodsReady=true;
 let saveClock=0;
 addEventListener('pagehide',saveGame);
