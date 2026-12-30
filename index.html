@@ -62,18 +62,104 @@ const ground=new THREE.Mesh(terrainGeo,groundMat);ground.rotation.x=-Math.PI/2;g
 ground.visible=false; // The streamed terrain tiles replace the old finite floor.
 
 // Infinite streamed terrain. The world is deterministic: revisiting a coordinate rebuilds the same tile.
-const TILE_SIZE=88,TILE_RADIUS=2,worldTiles=new Map(),worldLoot=[],worldTrees=[];
+const TILE_SIZE=88,TILE_RADIUS=2,worldTiles=new Map(),worldLoot=[],worldTrees=[],worldRivers=[],worldHouses=[];
 const tileGroundMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:groundTexture,bumpMap:groundTexture,bumpScale:.09,roughness:.96,vertexColors:true});
+const waterCanvas=document.createElement('canvas');waterCanvas.width=512;waterCanvas.height=512;const waterCtx=waterCanvas.getContext('2d');waterCtx.fillStyle='#355c60';waterCtx.fillRect(0,0,512,512);for(let i=0;i<1900;i++){const x=Math.random()*512,y=Math.random()*512;waterCtx.strokeStyle=Math.random()>.5?'rgba(190,215,206,.12)':'rgba(8,26,31,.16)';waterCtx.lineWidth=.5+Math.random()*2;waterCtx.beginPath();waterCtx.moveTo(x,y);waterCtx.lineTo(x+5+Math.random()*28,y+(Math.random()-.5)*3);waterCtx.stroke()}const waterTexture=new THREE.CanvasTexture(waterCanvas);waterTexture.colorSpace=THREE.SRGBColorSpace;waterTexture.wrapS=waterTexture.wrapT=THREE.RepeatWrapping;waterTexture.repeat.set(3,1.2);
+const riverMaterial=new THREE.MeshPhysicalMaterial({color:0x779b9b,map:waterTexture,roughness:.18,metalness:.12,clearcoat:1,clearcoatRoughness:.08,side:THREE.DoubleSide});
+const riverBankMaterial=new THREE.MeshStandardMaterial({color:0x625d4c,roughness:1}),houseFloors=new THREE.MeshStandardMaterial({color:0x594431,map:barkTexture,bumpMap:barkTexture,bumpScale:.035,roughness:.92});
+const houseRecords=[];
+function housePlanForTile(tx,tz){
+ if(Math.hypot(tx*TILE_SIZE,tz*TILE_SIZE)<72||tileRandom(tx,tz,301)<.79)return null;
+ const x=tx*TILE_SIZE+(tileRandom(tx,tz,302)*42-21),z=tz*TILE_SIZE+(tileRandom(tx,tz,303)*42-21);
+ if(Math.hypot(x-2,z+46)<76)return null;
+ const river=riverCenterZ(x),adjust=Math.abs(z-river)<17?(z<river?-19:19):0;
+ return {x,z:z+adjust,style:Math.floor(tileRandom(tx,tz,304)*3),width:8,depth:10,tx,tz};
+}
+function houseFootprintContains(x,z,plan,margin=0){if(!plan)return false;return Math.abs(x-plan.x)<plan.width*.5+margin&&Math.abs(z-plan.z)<plan.depth*.5+margin}
+function createRiverTile(group,tx,tz){
+ const segments=48,positions=[],uvs=[],indices=[];
+ for(let i=0;i<=segments;i++){const lx=-TILE_SIZE/2+TILE_SIZE*i/segments,wx=group.position.x+lx,center=riverCenterZ(wx);for(const side of [-1,1]){const wz=center+side*4.35,wy=terrainBaseHeight(wx,wz)-1.05;positions.push(lx,wy,wz-group.position.z);uvs.push(i/segments*8,(side+1))}}
+ for(let i=0;i<segments;i++){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2)}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();
+ const water=new THREE.Mesh(geo,riverMaterial);water.receiveShadow=true;group.add(water);worldRivers.push({mesh:water,owner:group});
+ const shoreStones=new THREE.InstancedMesh(stoneGeo,riverBankMaterial,40),dummy=new THREE.Object3D();let count=0;
+ for(let i=0;i<20;i++){const wx=group.position.x+(tileRandom(tx,tz,410+i)*82-41),center=riverCenterZ(wx),side=i%2?1:-1,wz=center+side*(5.1+tileRandom(tx,tz,510+i)*2.4);dummy.position.set(wx-group.position.x,terrainHeight(wx,wz)+.12,wz-group.position.z);dummy.rotation.set(tileRandom(tx,tz,610+i),tileRandom(tx,tz,710+i)*6,tileRandom(tx,tz,810+i));const sc=.25+tileRandom(tx,tz,910+i)*.55;dummy.scale.set(sc,sc*.55,sc*1.3);dummy.updateMatrix();shoreStones.setMatrixAt(count++,dummy.matrix)}
+ shoreStones.count=count;shoreStones.instanceMatrix.needsUpdate=true;group.add(shoreStones);
+ if(tileRandom(tx,tz,1203)>.67){
+  const lx=tileRandom(tx,tz,1204)*48-24,wx=group.position.x+lx,cz=riverCenterZ(wx),base=terrainBaseHeight(wx,cz)-.55,deckMat=new THREE.MeshStandardMaterial({color:0x68503a,roughness:.96});
+  for(let i=0;i<11;i++){const plank=new THREE.Mesh(new THREE.BoxGeometry(3.1,.16,.82),deckMat);plank.position.set(lx,base,cz-5+i-group.position.z);plank.castShadow=true;plank.receiveShadow=true;group.add(plank)}
+  const railMat=new THREE.MeshStandardMaterial({color:0x493728,roughness:1});
+  for(const x of [-1.42,1.42]){for(const z of [-4.7,4.7]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.075,.095,1.1,7),railMat);post.position.set(lx+x,base+.58,cz+z-group.position.z);post.castShadow=true;group.add(post)}const rail=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,9.5,7),railMat);rail.rotation.x=Math.PI/2;rail.position.set(lx+x,base+1.05,cz-group.position.z);group.add(rail)}
+ }
+}
+function buildHouse(plan,group){
+ if(!plan)return null;
+ const g=new THREE.Group();g.position.set(plan.x,terrainHeight(plan.x,plan.z),plan.z);group.add(g);
+ const wallColors=[0x574634,0x77766a,0x435148],roofColors=[0x292c27,0x4c3730,0x353d3d],walls=new THREE.MeshStandardMaterial({color:wallColors[plan.style],roughness:.96,map:barkTexture}),roofMatHouse=new THREE.MeshStandardMaterial({color:roofColors[plan.style],roughness:.9,metalness:plan.style===2?.28:.02}),stone=new THREE.MeshStandardMaterial({color:plan.style===1?0x77776b:0x56564d,roughness:1}),frame=new THREE.MeshStandardMaterial({color:0x30281f,roughness:.94}),glass=new THREE.MeshPhysicalMaterial({color:0x819a91,emissive:0x273c32,emissiveIntensity:.5,roughness:.22,metalness:.12});
+ const add=(geo,mat,x,y,z,cast=true)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;g.add(m);return m};
+ const w=plan.width,d=plan.depth,wallH=3.15,doorW=1.55,doorH=2.5;
+ add(new THREE.BoxGeometry(w+.5,.42,d+.5),stone,0,.2,0);
+ add(new THREE.BoxGeometry(w,.16,d),houseFloors,0,.49,0,false);
+ add(new THREE.BoxGeometry(w,wallH,.34),walls,0,.5+wallH/2,-d/2);
+ add(new THREE.BoxGeometry(.34,wallH,d),walls,-w/2,.5+wallH/2,0);
+ add(new THREE.BoxGeometry(.34,wallH,d),walls,w/2,.5+wallH/2,0);
+ add(new THREE.BoxGeometry((w-doorW)/2,wallH,.34),walls,-(w+doorW)/4,.5+wallH/2,d/2);
+ add(new THREE.BoxGeometry((w-doorW)/2,wallH,.34),walls,(w+doorW)/4,.5+wallH/2,d/2);
+ add(new THREE.BoxGeometry(doorW,.65,.34),walls,0,3.0,d/2);
+ const slope=Math.atan(1.72/(w/2)),slopeLen=Math.sqrt((w/2)**2+1.72**2);
+ const leftRoof=add(new THREE.BoxGeometry(slopeLen+.9,.24,d+1.1),roofMatHouse,-w/4,wallH+.5+.84,0);leftRoof.rotation.z=slope;
+ const rightRoof=add(new THREE.BoxGeometry(slopeLen+.9,.24,d+1.1),roofMatHouse,w/4,wallH+.5+.84,0);rightRoof.rotation.z=-slope;
+ add(new THREE.BoxGeometry(.34,.32,d+1.2),frame,0,wallH+2.05,0);
+ for(const x of [-w/2+.25,w/2-.25])add(new THREE.CylinderGeometry(.12,.15,wallH+.25,8),frame,x,2.05,d/2-.28);
+ for(const [x,z,rot] of [[-2.3,-d/2-.18,0],[2.3,-d/2-.18,0],[-w/2-.18,-1,Math.PI/2],[w/2+.18,1,Math.PI/2]]){
+  const pane=add(new THREE.BoxGeometry(1.15,1.0,.055),glass,x,2.1,z,false);pane.rotation.y=rot;
+  for(const sx of [-.62,.62]){const f=add(new THREE.BoxGeometry(.09,1.18,.12),frame,x+sx,2.1,z);f.rotation.y=rot}
+  const lintel=add(new THREE.BoxGeometry(1.3,.09,.13),frame,x,2.69,z);lintel.rotation.y=rot;
+  const sill=add(new THREE.BoxGeometry(1.35,.12,.18),frame,x,1.52,z);sill.rotation.y=rot;
+ }
+ const door=new THREE.Group();door.position.set(-doorW/2,.5+doorH/2,d/2-.18);g.add(door);
+ const leaf=new THREE.Mesh(new THREE.BoxGeometry(doorW,doorH,.15),walls);leaf.position.x=doorW/2;leaf.castShadow=true;door.add(leaf);
+ const inset=new THREE.Mesh(new THREE.BoxGeometry(.95,1.85,.035),frame);inset.position.set(doorW/2,-.05,.09);door.add(inset);
+ const knob=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),new THREE.MeshStandardMaterial({color:0xb39a66,metalness:.75,roughness:.28}));knob.position.set(doorW-.18,-.12,.15);door.add(knob);
+ add(new THREE.BoxGeometry(3.6,.18,1.35),stone,0,.23,d/2+.64);
+ for(const x of [-1.55,1.55])add(new THREE.CylinderGeometry(.07,.09,2.6,7),frame,x,1.35,d/2+1.12);
+ add(new THREE.BoxGeometry(2.2,.45,3.0),frame,-2.25,.78,-1.2);
+ add(new THREE.BoxGeometry(2.15,.22,2.9),new THREE.MeshStandardMaterial({color:0x747b70,roughness:1}),-2.25,1.08,-1.2,false);
+ add(new THREE.BoxGeometry(1.55,.16,1.3),frame,2.25,1.3,-.45);
+ for(const x of [1.65,2.85])for(const z of [-.9,0])add(new THREE.BoxGeometry(.1,.85,.1),frame,x,.83,z);
+ add(new THREE.BoxGeometry(.8,1.35,.78),stone,2.55,1.25,-3.25);
+ add(new THREE.BoxGeometry(.55,2.1,.55),stone,2.55,3.0,-3.25);
+ const lamp=new THREE.PointLight(0xffb968,plan.style===1?1.25:1.65,10);lamp.position.set(0,2.45,-.4);g.add(lamp);
+ const stash=add(new THREE.BoxGeometry(.9,.72,.78),new THREE.MeshStandardMaterial({color:0x6b4a2e,roughness:.94}),2.45,.92,2.65);
+ const stashLid=add(new THREE.BoxGeometry(.98,.16,.84),frame,2.45,1.35,2.65);
+ add(new THREE.BoxGeometry(2.2,.035,2.6),new THREE.MeshStandardMaterial({color:0x3d4338,roughness:1}),-.9,.59,2.2,false);
+ const doorCollider={minX:plan.x-doorW/2-.08,maxX:plan.x+doorW/2+.08,minZ:plan.z+d/2-.34,maxZ:plan.z+d/2+.05};
+ const colliders=[
+  {minX:plan.x-w/2,maxX:plan.x+w/2,minZ:plan.z-d/2-.2,maxZ:plan.z-d/2+.2},
+  {minX:plan.x-w/2-.2,maxX:plan.x-w/2+.2,minZ:plan.z-d/2,maxZ:plan.z+d/2},
+  {minX:plan.x+w/2-.2,maxX:plan.x+w/2+.2,minZ:plan.z-d/2,maxZ:plan.z+d/2},
+  {minX:plan.x-w/2,maxX:plan.x-doorW/2,minZ:plan.z+d/2-.2,maxZ:plan.z+d/2+.2},
+  {minX:plan.x+doorW/2,maxX:plan.x+w/2,minZ:plan.z+d/2-.2,maxZ:plan.z+d/2+.2},doorCollider
+ ];
+ for(const c of colliders){group.userData.colliders.push(c);worldColliders.push(c)}
+ const record={group:g,x:plan.x,z:plan.z,door,doorOpen:false,doorCollider,search:{x:plan.x+2.45,z:plan.z+2.65,object:stash,lid:stashLid,used:false},plan,owner:group};
+ worldHouses.push(record);houseRecords.push(record);return record;
+}
+function setWorldHouseDoor(h,open){h.doorOpen=open;h.door.userData.targetY=open?-Math.PI*.48:0;const i=worldColliders.indexOf(h.doorCollider);if(open&&i>=0)worldColliders.splice(i,1);else if(!open&&i<0)worldColliders.push(h.doorCollider)}
+
 const resourceGeometry={wood:new THREE.CylinderGeometry(.09,.13,.82,7),herb:new THREE.ConeGeometry(.17,.52,6),mushroom:new THREE.SphereGeometry(.16,9,7),stone:new THREE.DodecahedronGeometry(.2,1)};
 const resourceMaterials={wood:new THREE.MeshStandardMaterial({color:0x765238,roughness:1}),herb:new THREE.MeshStandardMaterial({color:0x8eaa65,roughness:1}),mushroom:new THREE.MeshStandardMaterial({color:0x9e5540,roughness:.85}),stone:new THREE.MeshStandardMaterial({color:0x70756d,roughness:1})};
 let lastTileCenter='';
 function tileRandom(tx,tz,n){const v=Math.sin(tx*127.1+tz*311.7+n*74.7)*43758.5453;return v-Math.floor(v)}
-function terrainHeight(x,z){
+function terrainBaseHeight(x,z){
  const hill=Math.sin(x*.017+Math.sin(z*.011)*.9)*Math.cos(z*.019)*4.7;
  const ridge=Math.pow(Math.max(0,Math.sin(x*.014+z*.012)),3)*4.2;
  const cross=Math.sin((x-z)*.035)*Math.cos((x+z)*.027)*1.1;
  return hill+ridge+cross-.08;
 }
+function riverCenterZ(x){return Math.sin(x*.008+1.1)*52+Math.sin(x*.021-.8)*13+Math.sin(x*.003)*19}
+function riverCarve(x,z){const d=Math.abs(z-riverCenterZ(x)),q=Math.max(0,Math.min(1,(12-d)/8));return 2.25*q*q*(3-2*q)}
+function terrainHeight(x,z){return terrainBaseHeight(x,z)-riverCarve(x,z)}
 
 function createTileResource(group,tx,tz,n){
  const wx=tx*TILE_SIZE+(tileRandom(tx,tz,n)*70-35),wz=tz*TILE_SIZE+(tileRandom(tx,tz,n+91)*70-35);
