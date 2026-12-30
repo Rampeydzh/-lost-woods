@@ -29,7 +29,6 @@ const requiredMarkers = [
   'const inCabin=Math.abs(player.x-2)<2.15',
   'const nearCabinDoor=Math.abs(player.x-2)<2.2',
   'function applyQuality(level)',
-  'const cabinWalls = [',
   'const qualitySelect=document.getElementById(\'qualitySelect\')',
   'const insideCabin=Math.abs(player.x-2)<2.15',
   'const interiorLamp=new THREE.PointLight',
@@ -56,6 +55,13 @@ if (check.status !== 0) {
 }
 
 
+const collisionTests = readFileSync(new URL('./world-collision.test.mjs', import.meta.url), 'utf8');
+for (const marker of ["player can enter the cabin through the open doorway", "player cannot enter through the solid front wall beside the doorway"]) {
+  if (!collisionTests.includes(marker)) {
+    console.error(`Missing cabin collision regression test: ${marker}`);
+    process.exit(1);
+  }
+}
 const collisionModule = readFileSync(new URL('../src/world-collision.js', import.meta.url), 'utf8');
 for (const marker of ['export function circleOverlapsAabb', 'export function resolveCircleOverlaps', 'export function moveCircleAgainstAabbs']) {
   if (!collisionModule.includes(marker)) {
