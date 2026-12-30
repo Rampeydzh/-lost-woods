@@ -52,7 +52,14 @@ const requiredMarkers = [
   'Math.abs(player.x-2)<1.45&&player.z>-44.35&&player.z<-43.0',
   "document.addEventListener('visibilitychange',()=>{if(document.hidden){saveGame();pauseForestAudio()}else if(gameStarted)startForestAudio()})",
   'startForestAudio();flashlight.visible=lightOn&&charge>0',
-  'cabinDoorOpen,savedAt:Date.now()',
+  'cabinDoorOpen,health:survival.health,hunger:survival.hunger,missionStage,missionTracksFound,savedAt:Date.now()',
+  "from './src/survival.js'",
+  'stepJump(',
+  'tickSurvival(survival,dt,bodySprint)',
+  'function updateMissionHud()',
+  'function createMissionFox()',
+  'function updateDossier(dt,t)',
+  'bridgePlatforms',
   'setCabinDoor(data.cabinDoorOpen===true)',
   'setCabinDoor(false);openDoor.rotation.y=0',
   'doorPrompt.textContent=inCabin?',
@@ -160,7 +167,7 @@ if (duplicates.length) {
   process.exit(1);
 }
 
-const requiredControls = ['intro', 'panel', 'start', 'charge', 'objective', 'message', 'doorPrompt'];
+const requiredControls = ['intro', 'panel', 'start', 'charge', 'objective', 'message', 'doorPrompt', 'survivalPanel', 'healthFill', 'hungerFill', 'missionPanel', 'missionObjective', 'inventoryOverlay', 'inventoryItems', 'eatBerriesBtn', 'closeInventoryBtn'];
 for (const id of requiredControls) {
   if (!ids.includes(id)) {
     console.error(`Required game control or HUD element is missing: #${id}`);
@@ -225,6 +232,7 @@ for (const marker of ['const shellCount = 1;', 'object.castShadow = false;', 'ob
 for (const [relative, markers] of [
   ['../src/creatures.js', ['export function createForestAnimals', 'function loftAlongCurve', 'function addFurShells', 'function buildLegs', 'eyeAssembly', 'function createDeer', 'function createWolf']],
   ['../src/player-body.js', ['export function createPlayerBody', 'first-person-body', 'hand-flashlight', 'function update(s = {})']],
+  ['../src/survival.js', ['export function createSurvivalState', 'export function tickSurvival', 'export function feedSurvival', 'export function stepJump', 'export function clampMissionProgress']],
 ]) {
   const src = readFileSync(new URL(relative, import.meta.url), 'utf8');
   for (const marker of markers) {
