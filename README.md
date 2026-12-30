@@ -38,10 +38,15 @@ Progress is saved locally in the browser. Mobile UI and touch-specific rendering
 - Procedural forest with tree geometry, layered bushes, ground cover and a winding trail.
 - Instanced grass with a custom vertex shader for wind sway and proximity bending around the player.
 - Procedural fern-like bushes that sway and react when the player approaches.
-- Fog, moonlight, flashlight spotlight, desktop shadow mapping and a changing rain cycle.
+- Fog, moonlight with player-following shadow frustum, a volumetric flashlight beam with drifting dust, image-based night-sky lighting, MSAA HDR post-processing (SSAO + bloom + film grain) and a changing rain cycle that makes the ground wet and reflective.
+- First-person body: your torso, arms, hands, legs and boots are always there — look down to see yourself. It breathes at idle, swings arms/legs with your stride (with head-bob, sprint FOV kick and strafe lean), crouches with Ctrl, holds the flashlight in your right hand, and casts a real shadow.
 - Local save data for player position, flashlight charge and activated signal posts; Escape pauses and resumes the session.
 - Ranger cabin, three signal posts and a simple exploration objective.
-- Deer encounter with randomized appearances and flee behaviour.
+- Fully reworked deer and wolf built as continuous sculpted loft meshes swept along spine curves (no stacked primitives): one-piece torso/neck/head surfaces with muscle bulges in the cross-sections, vertex-colour coats (dark saddle, pale belly, white tail underside), layered fur-shells for a fluffy silhouette, iris/pupil eyes with eyelids, lofted ears that twitch, movable jaws (the wolf shows lofted teeth and tongue when it growls or bolts), cloven hooves, clawed paws, a flagging white deer tail, and diagonal-trot / gallop gaits with body bob. The deer lowers its whole neck to graze.
+- Seven streamed house styles — log cabin, stone cottage, metal field hut, timber lodge, abandoned ruin (boarded windows, fallen beam, moss), hunting lodge (antler mount, porch roof, firewood, lantern) and farmhouse (lean-to, barrels, fenced yard) — each with its own size, roof pitch, wall/roof materials, transparent glass panes and furnished interior. Vegetation, rocks and loot are kept out of every footprint, porch and foundation by explicit margin checks during generation (including the starting ranger cabin).
+- Rivers with natural bends and variable width, a seven-point cross-section that blends into sandy/silt banks, transparent reflective flowing water, shore stones, reeds and width-spanning footbridges; plus seven carved lakes with terrain-hugging water sheets.
+- Mixed forest types per region (pine, birch with pale bark, broadleaf), forest clearings, rock outcrop clusters with colliders, moss carpets, denser ferns, and grass that bends away from — and trails behind — the moving player.
+- Performance: chunked/instanced vegetation with frustum and distance culling, streamed tiles that unload beyond the visibility radius, and a player-following shadow frustum keep the high-quality look affordable.
 - Swept player collision against the cabin, tree trunks and stumps, with regression tests for wall clipping, corner sliding, high-speed tunnelling and invalid spawn positions.
 
 ## Engineering direction
@@ -50,4 +55,4 @@ The current Three.js build remains a prototype and a reference for the gameplay 
 
 ## Honest scope
 
-This is an early playable prototype, not a finished AAA production. The environment and animals currently use procedural prototype geometry. Full rigid-body physics, advanced character animation, physically based water, volumetric lighting, detailed authored assets, seamless world streaming and multiplayer remain future work. Features are added as working systems rather than being presented as completed when they are not.
+This is an early playable prototype, not a finished AAA production. The environment, animals and houses currently use detailed procedural geometry (not scanned or motion-captured assets) with physically based materials, even though the lighting, shadows and post-processing now aim at a photoreal night-forest look. The co-op preview in the corner links tabs of the same browser only — it is not internet multiplayer. Full rigid-body physics, advanced character animation, physically based water, volumetric lighting, detailed authored assets, seamless world streaming and multiplayer remain future work. Features are added as working systems rather than being presented as completed when they are not.

@@ -1,144 +1,481 @@
 import * as THREE from 'three';
 
-function loftBody(profile, material) {
-  const rings=56, radial=28, positions=[], uvs=[], indices=[];
-  const cat=(a,b,c,d,t)=>0.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
-  for(let i=0;i<rings;i++){
-    const t=i/(rings-1)*(profile.length-1),j=Math.min(profile.length-2,Math.floor(t)),u=t-j;
-    const p0=profile[Math.max(0,j-1)],p1=profile[j],p2=profile[j+1],p3=profile[Math.min(profile.length-1,j+2)];
-    const v=p1.map((_,k)=>cat(p0[k],p1[k],p2[k],p3[k],u));
-    for(let k=0;k<radial;k++){
-      const a=k/radial*Math.PI*2;
-      positions.push(v[0]+Math.cos(a)*Math.max(.008,v[3]),v[1]+Math.sin(a)*Math.max(.008,v[4]),v[2]);
-      uvs.push(k/radial,i/(rings-1));
-      if(i<rings-1){const n=i*radial+k,next=i*radial+(k+1)%radial;indices.push(n,next,n+radial,next,next+radial,n+radial)}
+// ---------------------------------------------------------------------------
+// Forest animals — sculpted procedural deer & wolf.
+//
+// Every body part is a continuous lofted mesh swept along a spine curve
+// with elliptical cross-sections (never a pile of spheres/boxes): the torso
+// is one loft from tail to chest, the neck flows into the head, the skull
+// flows into the muzzle, and each leg segment is a tapered tube along its
+// joint chain with muscle bulges. Coat colour (dark saddle / pale belly /
+// white tail underside) is baked into vertex colours, and 2–3 offset
+// "fur shell" layers with a strand alpha-map give a fluffy silhouette.
+//
+// Rig returned to the game loop:
+//   { root, legs:{upper,lower}, head, tail, neck, ears, jaw, teeth }
+// Legs order: [leftFront, leftBack, rightFront, rightBack].
+// Forward is -Z. The neck is a pivot group at the chest containing the
+// neck loft and the head group, so grazing is one smooth rotation.
+// ---------------------------------------------------------------------------
+
+const catmull = (a, b, c, d, t) => 0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
+const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const clamp01 = v => Math.max(0, Math.min(1, v));
+
+// Sweep elliptical rings along a Catmull-Rom spine. `radii` holds one
+// [rx, ry] pair per control point and is interpolated smoothly between
+// them, so muscle bulges and tapers are part of the surface itself.
+function loftAlongCurve(points, radii, material, opts = {}) {
+  const { segments = 56, radialSegs = 28, colorFn = null, uvV = 3 } = opts;
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)), false, 'catmullrom', .5);
+  const centers = curve.getSpacedPoints(segments);
+  const radAt = t => {
+    const f = t * (radii.length - 1), j = Math.min(radii.length - 2, Math.floor(f)), u = f - j;
+    const g = k => radii[Math.max(0, Math.min(radii.length - 1, k))];
+    const a = g(j - 1), b = g(j), c = g(j + 1), d = g(j + 2);
+    return [Math.max(.004, catmull(a[0], b[0], c[0], d[0], u)), Math.max(.004, catmull(a[1], b[1], c[1], d[1], u))];
+  };
+  const positions = [], uvs = [], indices = [], colors = [];
+  const up = new THREE.Vector3(0, 1, 0);
+  let normal = null;
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments, center = centers[i];
+    const prev = centers[Math.max(0, i - 1)], next = centers[Math.min(segments, i + 1)];
+    const tangent = next.clone().sub(prev).normalize();
+    if (!normal) normal = Math.abs(tangent.y) < .9 ? new THREE.Vector3().crossVectors(up, tangent) : new THREE.Vector3(1, 0, 0);
+    normal = normal.clone().projectOnPlane(tangent).normalize();
+    const binormal = new THREE.Vector3().crossVectors(tangent, normal).normalize();
+    const [rx, ry] = radAt(t);
+    for (let k = 0; k < radialSegs; k++) {
+      const a = k / radialSegs * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+      const v = center.clone().addScaledVector(normal, ca * rx).addScaledVector(binormal, sa * ry);
+      positions.push(v.x, v.y, v.z);
+      uvs.push(k / radialSegs, t * uvV);
+      if (colorFn) colors.push(...colorFn(a, t, v));
+      if (i < segments) {
+        const n = i * radialSegs + k, nt = i * radialSegs + (k + 1) % radialSegs;
+        indices.push(n, nt, n + radialSegs, nt, nt + radialSegs, n + radialSegs);
+      }
     }
   }
-  const g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
-  g.setIndex(indices);g.computeVertexNormals();
-  const mesh=new THREE.Mesh(g,material);mesh.castShadow=true;mesh.receiveShadow=true;
+  const cap = (center, dirVec, ringStart, flip, t) => {
+    const c = center.clone().addScaledVector(dirVec, .03);
+    const ci = positions.length / 3;
+    positions.push(c.x, c.y, c.z); uvs.push(.5, t * uvV);
+    if (colorFn) colors.push(...colorFn(0, t, c));
+    for (let k = 0; k < radialSegs; k++) {
+      const nt = (k + 1) % radialSegs;
+      if (flip) indices.push(ci, ringStart + nt, ringStart + k);
+      else indices.push(ci, ringStart + k, ringStart + nt);
+    }
+  };
+  cap(centers[0], centers[0].clone().sub(centers[1]).normalize(), 0, true, 0);
+  cap(centers[segments], centers[segments].clone().sub(centers[segments - 1]).normalize(), segments * radialSegs, false, 1);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  if (colorFn) g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, material);
+  mesh.castShadow = true; mesh.receiveShadow = true;
   return mesh;
 }
-function ellipsoid(parent,geometry,material,pos,scale,rotation=[0,0,0]) {
-  const m=new THREE.Mesh(geometry,material);
-  m.position.set(...pos);m.scale.set(...scale);m.rotation.set(...rotation);
-  m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
-}
-function taperedBranch(parent, points, radius, material) {
-  const v=points.map(p=>new THREE.Vector3(...p));
-  for(let i=0;i<v.length-1;i++){
-    const dir=v[i+1].clone().sub(v[i]),len=dir.length();
-    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*(1-(i+1)/v.length*.68),radius*(1-i/v.length*.68),len,8,1),material);
-    mesh.position.copy(v[i]).add(v[i+1]).multiplyScalar(.5);
-    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
-    mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);
+
+// --- fur shells -------------------------------------------------------------
+let furAlphaTexture = null;
+function getFurAlphaTexture() {
+  if (furAlphaTexture) return furAlphaTexture;
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 13000; i++) {
+    const x = Math.random() * 512, y = Math.random() * 512, len = 8 + Math.random() * 16;
+    ctx.strokeStyle = `rgba(255,255,255,${.35 + Math.random() * .65})`;
+    ctx.lineWidth = 1 + Math.random() * 1.2;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (Math.random() - .5) * 3, y + len); ctx.stroke();
   }
-  for(let i=1;i<v.length-1;i++)ellipsoid(parent,new THREE.SphereGeometry(radius*.7,8,7),material,v[i].toArray(),[radius*.72,radius*.72,radius*.72]);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(5, 3);
+  furAlphaTexture = tex;
+  return tex;
 }
-function buildLegs(parent, geometry, fur, dark, hoof, opts={}) {
-  const upper=[],lower=[];
-  const width=opts.width||.3, hipY=opts.hipY||.98, frontZ=opts.frontZ??-.62, backZ=opts.backZ??.68;
-  for(const x of [-width,width])for(const z of [frontZ,backZ]){
-    const hind=z===backZ,leg=new THREE.Group();leg.position.set(x,hipY,z);parent.add(leg);
-    const top=hind?(opts.hindRadius||.125):(opts.frontRadius||.095);
-    const upperMesh=new THREE.Mesh(new THREE.CapsuleGeometry(top,.34,6,12),fur);
-    upperMesh.position.y=-.235;upperMesh.castShadow=true;upperMesh.receiveShadow=true;leg.add(upperMesh);
-    const knee=new THREE.Mesh(new THREE.SphereGeometry(top*.82,12,10),fur);knee.position.y=-.43;leg.add(knee);
-    const lowerPivot=new THREE.Group();lowerPivot.position.y=-.43;leg.add(lowerPivot);
-    const shin=new THREE.Mesh(new THREE.CapsuleGeometry(top*.53,.34,6,10),dark);
-    shin.position.y=-.21;shin.castShadow=true;shin.receiveShadow=true;lowerPivot.add(shin);
-    const fetlock=new THREE.Mesh(new THREE.SphereGeometry(top*.56,10,8),fur);fetlock.position.set(0,-.4,-.015);lowerPivot.add(fetlock);
-    for(const toe of [-1,1]){
-      const h=new THREE.Mesh(new THREE.CylinderGeometry(.045,.062,.15,7),hoof);
-      h.position.set(toe*.035,-.53,-.07);h.rotation.x=-.12;h.castShadow=true;lowerPivot.add(h);
+
+function addFurShells(parent, mesh, layers, thickness, rootColor, tipColor) {
+  const alpha = getFurAlphaTexture();
+  if (!alpha) return;
+  for (let i = 1; i <= layers; i++) {
+    const geo = mesh.geometry.clone();
+    const pos = geo.attributes.position, nor = geo.attributes.normal, d = thickness * i / layers;
+    for (let v = 0; v < pos.count; v++) pos.setXYZ(v, pos.getX(v) + nor.getX(v) * d, pos.getY(v) + nor.getY(v) * d, pos.getZ(v) + nor.getZ(v) * d);
+    pos.needsUpdate = true;
+    geo.computeBoundingSphere();
+    const col = rootColor.clone().lerp(tipColor, (i / layers) * .65).multiplyScalar(.8 + .2 * i / layers);
+    const shell = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, alphaMap: alpha, alphaTest: .34, roughness: 1 }));
+    shell.castShadow = false; shell.receiveShadow = false;
+    parent.add(shell);
+  }
+}
+
+// --- materials ---------------------------------------------------------------
+function makeFurTexture(base, dark, light) {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = base; ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 240; i++) {
+    const x = Math.random() * 512, y = Math.random() * 512, r = 12 + Math.random() * 60;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, Math.random() > .5 ? dark : light);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  }
+  for (let i = 0; i < 12000; i++) {
+    const x = Math.random() * 512, y = Math.random() * 512, len = 5 + Math.random() * 14;
+    ctx.strokeStyle = Math.random() > .5 ? dark : light;
+    ctx.globalAlpha = .05 + Math.random() * .12;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (Math.random() - .5) * 3, y + len); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 2);
+  return tex;
+}
+
+function furMaterial(texture, color, sheenColor, roughness = .95, vertexColors = false) {
+  return new THREE.MeshPhysicalMaterial({
+    color, map: texture || null,
+    normalMap: texture?.userData?.normalMap || null,
+    normalScale: new THREE.Vector2(.5, .5),
+    bumpMap: texture || null, bumpScale: .012,
+    roughness, sheen: .65, sheenRoughness: .85, sheenColor: new THREE.Color(sheenColor),
+    vertexColors,
+  });
+}
+
+const sphereGeo = new THREE.SphereGeometry(1, 24, 18);
+function ball(parent, material, pos, scale, rotation = [0, 0, 0]) {
+  const m = new THREE.Mesh(sphereGeo, material);
+  m.position.set(...pos);
+  m.scale.set(...scale);
+  m.rotation.set(...rotation);
+  m.castShadow = true; m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+// Eyes are the one place a sphere is anatomically right: eyeball + iris +
+// pupil + catchlight, capped by a partial-sphere eyelid.
+function eyeAssembly(parent, side, x, y, z, mats) {
+  ball(parent, mats.socket, [x, y, z], [.06, .066, .048]);
+  const eyeball = ball(parent, mats.eyeball, [x + side * .005, y, z - .022], [.042, .047, .04]);
+  eyeball.scale.set(.042, .047, .04);
+  ball(parent, mats.iris, [x + side * .01, y, z - .05], [.03, .034, .018]);
+  ball(parent, mats.pupil, [x + side * .012, y, z - .063], [.014, .019, .01]);
+  ball(parent, mats.glint, [x + side * .017, y + .02, z - .07], [.008, .009, .006]);
+  const lid = new THREE.Mesh(new THREE.SphereGeometry(.053, 18, 10, 0, Math.PI * 2, 0, Math.PI * .45), mats.lid);
+  lid.position.set(x, y + .014, z - .024);
+  lid.rotation.x = -.95;
+  lid.scale.set(1.05, .85, .92);
+  lid.castShadow = true; lid.receiveShadow = true;
+  parent.add(lid);
+}
+
+function whiskers(parent, side, ox, oy, oz, opacity = .38) {
+  const pts = [];
+  for (let i = 0; i < 4; i++) pts.push(ox, oy, oz, side * (.24 + (i % 2) * .06), oy + (i - 1.5) * .024 - .012, oz - .12 - (i % 2) * .05);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xd8d2c0, transparent: true, opacity }));
+  parent.add(lines);
+  return lines;
+}
+
+function tooth(parent, material, x, y, z, len, r, down = true) {
+  const s = down ? -1 : 1;
+  const m = loftAlongCurve([[0, 0, 0], [0, s * len * .55, .004], [0, s * len, .013]], [[r, r], [r * .62, r * .62], [.0015, .0015]], material, { segments: 8, radialSegs: 10, uvV: .4 });
+  m.position.set(x, y, z);
+  parent.add(m);
+  return m;
+}
+
+function mouthLine(parent, material, halfWidth, y, zFront, zSide) {
+  const m = loftAlongCurve([[-halfWidth, y + .022, zSide], [-halfWidth * .45, y, zFront], [0, y - .006, zFront - .015], [halfWidth * .45, y, zFront], [halfWidth, y + .022, zSide]],
+    [[.007, .007], [.009, .009], [.009, .009], [.009, .009], [.007, .007]], material, { segments: 20, radialSegs: 8, uvV: .5 });
+  parent.add(m);
+  return m;
+}
+
+// Legs: two articulated lofted tubes per leg. Front knees fold backwards,
+// hind hocks point backwards — the lower-pivot offsets preserve that even
+// though the game drives rotation.x around zero each frame.
+function buildLegs(parent, fur, lowerMat, endMat, opts) {
+  const upper = [], lower = [];
+  for (const x of [-opts.width, opts.width]) for (const z of [opts.frontZ, opts.backZ]) {
+    const hind = z === opts.backZ;
+    const top = hind ? opts.hindRadius : opts.frontRadius;
+    const leg = new THREE.Group();
+    leg.position.set(x, opts.hipY, z);
+    parent.add(leg);
+    const upperPts = hind
+      ? [[0, .20, .10], [0, -.02, .155], [0, -opts.kneeDrop * .55, .13], [0, -opts.kneeDrop, .065]]
+      : [[0, .20, .01], [0, -.06, 0], [0, -opts.kneeDrop * .6, -.005], [0, -opts.kneeDrop, -.01]];
+    const upperRad = (hind
+      ? [[top * 1.25, top * 1.5], [top * 1.05, top * 1.55], [top * .8, top * 1.05], [top * .62, top * .66]]
+      : [[top * 1.3, top * 1.35], [top * 1.0, top * 1.1], [top * .74, top * .8], [top * .6, top * .62]]);
+    leg.add(loftAlongCurve(upperPts, upperRad, fur, { segments: 28, radialSegs: 20, uvV: 1.2 }));
+
+    const lowerPivot = new THREE.Group();
+    lowerPivot.position.set(0, -opts.kneeDrop, hind ? .065 : -.01);
+    leg.add(lowerPivot);
+    const lowPts = hind
+      ? [[0, .07, -.02], [0, -opts.lowerDrop * .5, -.045], [0, -opts.lowerDrop + .06, -.03], [0, -opts.lowerDrop, -.04]]
+      : [[0, .07, 0], [0, -opts.lowerDrop * .5, -.01], [0, -opts.lowerDrop + .06, -.015], [0, -opts.lowerDrop, -.035]];
+    const lowRad = [[top * .66, top * .7], [top * .44, top * .46], [top * .5, top * .5], [top * .4, top * .42]];
+    lowerPivot.add(loftAlongCurve(lowPts, lowRad, lowerMat, { segments: 24, radialSegs: 18, uvV: 1 }));
+
+    if (opts.type === 'hoof') {
+      for (const toe of [-1, 1]) {
+        lowerPivot.add(loftAlongCurve(
+          [[toe * .034, -opts.lowerDrop + .03, -.03], [toe * .036, -opts.lowerDrop - .02, -.075], [toe * .034, -opts.lowerDrop - .05, -.095]],
+          [[.037, .05], [.04, .05], [.03, .026]], endMat, { segments: 10, radialSegs: 12, uvV: .6 }));
+      }
+      lowerPivot.add(loftAlongCurve([[0, -opts.lowerDrop + .12, .045], [0, -opts.lowerDrop + .09, .078]], [[.016, .016], [.006, .006]], endMat, { segments: 6, radialSegs: 8, uvV: .3 }));
+    } else {
+      lowerPivot.add(loftAlongCurve([[0, -opts.lowerDrop + .05, .03], [0, -opts.lowerDrop, -.05], [0, -opts.lowerDrop - .005, -.135]],
+        [[.06, .052], [.07, .046], [.052, .034]], fur, { segments: 12, radialSegs: 16, uvV: .8 }));
+      for (let ti = -1; ti <= 1; ti++) {
+        lowerPivot.add(loftAlongCurve([[ti * .046, -opts.lowerDrop + .01, -.11], [ti * .048, -opts.lowerDrop - .012, -.165]],
+          [[.027, .024], [.02, .017]], fur, { segments: 6, radialSegs: 10, uvV: .4 }));
+        lowerPivot.add(loftAlongCurve([[ti * .046, -opts.lowerDrop - .01, -.16], [ti * .046, -opts.lowerDrop - .028, -.205]],
+          [[.010, .010], [.002, .002]], endMat, { segments: 6, radialSegs: 8, uvV: .3 }));
+      }
     }
-    upper.push(leg);lower.push(lowerPivot);
+    upper.push(leg);
+    lower.push(lowerPivot);
   }
-  return {upper,lower};
+  return { upper, lower };
 }
-function eye(parent, x,y,z, socketMat, eyeMat, sphere) {
-  ellipsoid(parent,sphere,socketMat,[x,y,z],[.065,.072,.054]);
-  ellipsoid(parent,sphere,eyeMat,[x*1.06,y+.004,z-.034],[.039,.045,.034]);
-  const glint=new THREE.MeshBasicMaterial({color:0xe6e6d8});
-  ellipsoid(parent,sphere,glint,[x*1.08,y+.018,z-.06],[.010,.011,.008]);
-}
+
 function createDeer(texture) {
-  const root=new THREE.Group(),sphere=new THREE.SphereGeometry(1,28,20);
-  const fur=new THREE.MeshStandardMaterial({color:0xb5a17d,map:texture,bumpMap:texture,bumpScale:.035,roughness:.94});
-  const dark=new THREE.MeshStandardMaterial({color:0x554332,roughness:1});
-  const cream=new THREE.MeshStandardMaterial({color:0xc6b99e,roughness:1});
-  const hoof=new THREE.MeshStandardMaterial({color:0x25231e,roughness:.83});
-  const antler=new THREE.MeshStandardMaterial({color:0x9b8968,roughness:.92});
-  const socket=new THREE.MeshStandardMaterial({color:0x45382a,roughness:.9});
-  const eyeMat=new THREE.MeshPhysicalMaterial({color:0x100f0c,roughness:.12,clearcoat:1});
-  root.add(loftBody([
-    [-1.12,1.30,0,.012,.02],[-.92,1.31,0,.31,.35],[-.58,1.33,0,.43,.43],
-    [-.12,1.34,.01,.53,.47],[.38,1.34,.01,.49,.46],[.76,1.29,0,.39,.39],[1.02,1.23,0,.08,.11]
-  ],fur));
-  const neck=new THREE.Mesh(new THREE.CapsuleGeometry(.205,.66,8,16),fur);
-  neck.position.set(0,1.73,-.72);neck.rotation.x=-.48;neck.scale.set(.94,1,.9);neck.castShadow=true;root.add(neck);
-  const throat=ellipsoid(root,sphere,cream,[0,1.48,-.87],[.19,.29,.25],[-.45,0,0]);
-  const head=new THREE.Group();head.position.set(0,2.02,-1.02);root.add(head);
-  ellipsoid(head,sphere,fur,[0,.04,0],[.245,.235,.315],[-.08,0,0]);
-  ellipsoid(head,sphere,fur,[0,-.08,-.255],[.155,.135,.34],[-.1,0,0]);
-  ellipsoid(head,sphere,cream,[0,-.18,-.22],[.12,.055,.25],[-.04,0,0]);
-  const noseMat=new THREE.MeshStandardMaterial({color:0x211c17,roughness:.4});
-  ellipsoid(head,sphere,noseMat,[0,-.065,-.55],[.105,.075,.105]);
-  for(const side of [-1,1]){
-    eye(head,side*.205,.085,-.095,socket,eyeMat,sphere);
-    const ear=new THREE.Mesh(new THREE.ConeGeometry(.105,.43,7,2),fur);
-    ear.position.set(side*.235,.23,.12);ear.rotation.z=-side*.78;ear.rotation.x=-.12;ear.scale.set(.82,1,.55);ear.castShadow=true;head.add(ear);
-    taperedBranch(head,[[side*.105,.19,.06],[side*.17,.45,.045],[side*.29,.68,.025],[side*.34,.9,.0]],.046,antler);
-    taperedBranch(head,[[side*.19,.42,.04],[side*.43,.52,.01],[side*.49,.73,-.015]],.032,antler);
-    taperedBranch(head,[[side*.27,.61,.02],[side*.23,.82,.01]],.026,antler);
-    taperedBranch(head,[[side*.29,.69,.015],[side*.48,.81,-.01]],.023,antler);
+  const root = new THREE.Group(); root.name = 'deer';
+  const furTex = texture || makeFurTexture('#7d6240', 'rgba(46,34,20,.35)', 'rgba(214,192,150,.30)');
+  const fur = furMaterial(furTex, 0xd8c6a4, 0x9a825e);
+  const furVC = furMaterial(furTex, 0xd8c6a4, 0x9a825e, .95, true);
+  const cream = furMaterial(furTex, 0xeee3c8, 0xd9c9a4, 1);
+  const legDark = furMaterial(furTex, 0x77644c, 0x5f4c36, 1);
+  const socket = new THREE.MeshStandardMaterial({ color: 0x46331f, roughness: .95 });
+  const antlerMat = new THREE.MeshStandardMaterial({ color: 0xa8906c, map: furTex, bumpMap: furTex, bumpScale: .02, roughness: .9 });
+  const hoofMat = new THREE.MeshPhysicalMaterial({ color: 0x2e2a24, roughness: .42, clearcoat: .5, clearcoatRoughness: .5 });
+  const noseMat = new THREE.MeshPhysicalMaterial({ color: 0x201913, roughness: .25, clearcoat: .9, clearcoatRoughness: .32 });
+  const mouthMat = new THREE.MeshStandardMaterial({ color: 0x33261a, roughness: .8 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x14100c, roughness: .35 });
+  const innerEarMat = new THREE.MeshStandardMaterial({ color: 0xb59a80, roughness: .9 });
+  const eyeMats = {
+    socket, lid: fur,
+    eyeball: new THREE.MeshPhysicalMaterial({ color: 0x2a1a0c, roughness: .07, clearcoat: 1, clearcoatRoughness: .08 }),
+    iris: new THREE.MeshPhysicalMaterial({ color: 0x7a5226, roughness: .16, clearcoat: 1 }),
+    pupil: darkMat,
+    glint: new THREE.MeshBasicMaterial({ color: 0xf2f0e2 }),
+  };
+  const coat = (a) => {
+    const s = Math.sin(a);
+    return s > 0 ? mix3([1, 1, 1], [.78, .70, .60], Math.pow(s, 1.5) * .85) : mix3([1, 1, 1], [1.12, 1.08, .98], Math.pow(-s, 1.2) * .8);
+  };
+
+  const body = loftAlongCurve(
+    [[0, 1.24, 1.06], [0, 1.18, .78], [0, 1.12, .38], [0, 1.10, -.05], [0, 1.12, -.55], [0, 1.15, -.85], [0, 1.22, -1.08], [0, 1.18, -1.18]],
+    [[.03, .04], [.33, .36], [.44, .42], [.46, .43], [.42, .42], [.34, .36], [.20, .24], [.08, .10]],
+    furVC, { segments: 72, radialSegs: 32, colorFn: coat });
+  root.add(body);
+  addFurShells(root, body, 3, .035, new THREE.Color(0x8a7154), new THREE.Color(0xd8c6a4));
+
+  const neck = new THREE.Group();
+  neck.position.set(0, 1.04, -.68);
+  root.add(neck);
+  const neckMesh = loftAlongCurve(
+    [[0, -.10, .06], [0, .16, -.08], [0, .42, -.20], [0, .66, -.30]],
+    [[.25, .27], [.205, .23], [.165, .185], [.135, .155]], furVC, { segments: 36, radialSegs: 26, colorFn: coat });
+  neck.add(neckMesh);
+  addFurShells(neck, neckMesh, 2, .03, new THREE.Color(0x8a7154), new THREE.Color(0xd8c6a4));
+
+  const head = new THREE.Group();
+  head.position.set(0, .72, -.34);
+  neck.add(head);
+  const skull = loftAlongCurve(
+    [[0, .06, .26], [0, .05, .05], [0, .07, -.14], [0, -.02, -.32], [0, -.045, -.50]],
+    [[.10, .12], [.185, .20], [.155, .16], [.115, .115], [.075, .07]], fur, { segments: 44, radialSegs: 28 });
+  head.add(skull);
+  addFurShells(head, skull, 1, .016, new THREE.Color(0xa8906c), new THREE.Color(0xd8c6a4));
+  head.add(loftAlongCurve([[0, -.03, -.47], [0, -.045, -.56], [0, -.05, -.62]], [[.07, .055], [.085, .06], [.05, .035]], noseMat, { segments: 12, radialSegs: 18, uvV: .6 }));
+  mouthLine(head, mouthMat, .075, -.135, -.43, -.33);
+
+  const jaw = new THREE.Group();
+  jaw.position.set(0, -.09, .06);
+  jaw.rotation.x = -.02;
+  head.add(jaw);
+  jaw.add(loftAlongCurve([[0, -.01, .08], [0, -.025, -.12], [0, -.04, -.32]], [[.065, .045], [.08, .05], [.055, .038]], cream, { segments: 18, radialSegs: 16, uvV: 1 }));
+
+  const ears = [];
+  for (const side of [-1, 1]) {
+    ball(head, darkMat, [side * .04, -.045, -.60], [.024, .017, .014], [0, -side * .4, 0]);
+    eyeAssembly(head, side, side * .175, .065, -.135, eyeMats);
+    whiskers(head, side, side * .07, -.09, -.46, .25);
+
+    const ear = new THREE.Group();
+    ear.position.set(side * .19, .17, .04);
+    const baseZ = -side * .42;
+    ear.rotation.set(-.12, 0, baseZ);
+    ear.userData = { side, baseZ };
+    head.add(ear);
+    ear.add(loftAlongCurve([[0, 0, 0], [side * .02, .09, .005], [side * .035, .17, .01], [side * .045, .24, .015]],
+      [[.058, .02], [.066, .022], [.045, .016], [.012, .007]], fur, { segments: 18, radialSegs: 14, uvV: .8 }));
+    ear.add(loftAlongCurve([[0, .015, -.016], [side * .015, .08, -.022], [side * .025, .15, -.018]],
+      [[.034, .01], [.036, .011], [.014, .006]], innerEarMat, { segments: 12, radialSegs: 12, uvV: .6 }));
+    ears.push(ear);
+
+    const beam = [[side * .10, .16, .04], [side * .15, .38, .07], [side * .22, .58, .10], [side * .24, .80, .16], [side * .20, 1.0, .24]];
+    head.add(loftAlongCurve(beam, [[.042, .042], [.038, .038], [.032, .032], [.026, .026], [.015, .015]], antlerMat, { segments: 36, radialSegs: 12, uvV: 1.5 }));
+    head.add(loftAlongCurve([[side * .16, .42, .05], [side * .20, .52, -.10], [side * .22, .66, -.14]], [[.026, .026], [.018, .018], [.007, .007]], antlerMat, { segments: 18, radialSegs: 10, uvV: 1 }));
+    head.add(loftAlongCurve([[side * .22, .58, .10], [side * .30, .74, .08], [side * .34, .92, .06]], [[.024, .024], [.016, .016], [.006, .006]], antlerMat, { segments: 18, radialSegs: 10, uvV: 1 }));
+    head.add(loftAlongCurve([[side * .24, .80, .16], [side * .38, .92, .20], [side * .46, 1.08, .24]], [[.022, .022], [.014, .014], [.006, .006]], antlerMat, { segments: 18, radialSegs: 10, uvV: 1 }));
+    head.add(loftAlongCurve([[side * .20, 1.0, .24], [side * .14, 1.18, .30]], [[.018, .018], [.005, .005]], antlerMat, { segments: 12, radialSegs: 10, uvV: .8 }));
+    head.add(loftAlongCurve([[side * .20, 1.0, .24], [side * .29, 1.16, .34]], [[.018, .018], [.005, .005]], antlerMat, { segments: 12, radialSegs: 10, uvV: .8 }));
   }
-  const tail=new THREE.Group();tail.position.set(0,1.38,.91);root.add(tail);
-  ellipsoid(tail,sphere,cream,[0,.02,.13],[.12,.16,.22],[-.2,0,0]);
-  ellipsoid(tail,sphere,dark,[0,.015,.28],[.09,.12,.12]);
-  const legs=buildLegs(root,sphere,fur,dark,hoof,{width:.315,hipY:.98,frontZ:-.66,backZ:.66,frontRadius:.092,hindRadius:.128});
-  return {root,legs,head,tail,neck,ears:[]};
+
+  const tail = new THREE.Group();
+  tail.position.set(0, 1.26, .98);
+  tail.rotation.x = .3;
+  root.add(tail);
+  const tailMesh = loftAlongCurve([[0, .02, -.02], [0, -.08, .06], [0, -.18, .12], [0, -.25, .18]],
+    [[.07, .09], [.095, .115], [.08, .095], [.045, .05]], furVC,
+    { segments: 24, radialSegs: 18, colorFn: a => { const s = Math.sin(a); return mix3([.55, .48, .40], [1.15, 1.12, 1.05], clamp01((-s + .25) / .7)); } });
+  tail.add(tailMesh);
+  addFurShells(tail, tailMesh, 2, .025, new THREE.Color(0x77644c), new THREE.Color(0xe6dcc2));
+
+  const legs = buildLegs(root, fur, legDark, hoofMat, {
+    width: .30, hipY: .88, frontZ: -.62, backZ: .62,
+    frontRadius: .085, hindRadius: .12, kneeDrop: .40, lowerDrop: .40, type: 'hoof',
+  });
+  return { root, legs, head, tail, neck, ears, jaw, teeth: [] };
 }
+
 function createWolf(texture) {
-  const root=new THREE.Group(),sphere=new THREE.SphereGeometry(1,28,20);
-  const fur=new THREE.MeshStandardMaterial({color:0x999f9a,map:texture,bumpMap:texture,bumpScale:.04,roughness:.96});
-  const dark=new THREE.MeshStandardMaterial({color:0x343a36,roughness:.97});
-  const cream=new THREE.MeshStandardMaterial({color:0xa6a494,roughness:1});
-  const black=new THREE.MeshStandardMaterial({color:0x151916,roughness:.5});
-  const eyeMat=new THREE.MeshPhysicalMaterial({color:0x98723d,roughness:.2,clearcoat:1});
-  root.add(loftBody([
-    [-1.04,1.02,0,.015,.02],[-.83,1.03,0,.33,.32],[-.48,1.04,0,.43,.39],
-    [-.04,1.03,0,.49,.43],[.42,1.01,0,.45,.4],[.74,.99,0,.34,.34],[.96,.94,0,.08,.11]
-  ],fur));
-  const ruff=new THREE.Mesh(new THREE.CapsuleGeometry(.27,.52,8,16),fur);
-  ruff.position.set(0,1.22,-.78);ruff.rotation.x=-.48;ruff.castShadow=true;root.add(ruff);
-  ellipsoid(root,sphere,cream,[0,.78,-.05],[.32,.14,.64]);
-  const head=new THREE.Group();head.position.set(0,1.42,-1.06);root.add(head);
-  ellipsoid(head,sphere,fur,[0,.04,0],[.255,.235,.34],[-.04,0,0]);
-  const muzzle=ellipsoid(head,sphere,cream,[0,-.105,-.32],[.16,.14,.39],[-.08,0,0]);
-  ellipsoid(head,sphere,dark,[0,-.23,-.2],[.17,.064,.25]);
-  ellipsoid(head,sphere,black,[0,-.08,-.66],[.105,.08,.11]);
-  for(const side of [-1,1]){
-    eye(head,side*.204,.085,-.1,dark,eyeMat,sphere);
-    const ear=new THREE.Mesh(new THREE.ConeGeometry(.15,.49,7,2),dark);
-    ear.position.set(side*.19,.34,.02);ear.rotation.z=-side*.24;ear.rotation.x=-.12;ear.castShadow=true;head.add(ear);
-    const inner=ellipsoid(head,sphere,black,[side*.19,.26,.04],[.064,.17,.045],[0,0,-side*.2]);
+  const root = new THREE.Group(); root.name = 'wolf';
+  const furTex = texture || makeFurTexture('#4a4f4a', 'rgba(18,20,18,.4)', 'rgba(196,198,182,.3)');
+  const fur = furMaterial(furTex, 0xc4c7bc, 0x8b8d80);
+  const furVC = furMaterial(furTex, 0xc4c7bc, 0x8b8d80, .95, true);
+  const cream = furMaterial(furTex, 0xe0dbc6, 0xcabfa2, 1);
+  const socket = new THREE.MeshStandardMaterial({ color: 0x2e322e, roughness: .95 });
+  const noseMat = new THREE.MeshPhysicalMaterial({ color: 0x14161a, roughness: .22, clearcoat: .9, clearcoatRoughness: .3 });
+  const mouthMat = new THREE.MeshStandardMaterial({ color: 0x1e201e, roughness: .75 });
+  const teethMat = new THREE.MeshStandardMaterial({ color: 0xe9e2cb, roughness: .32 });
+  const tongueMat = new THREE.MeshStandardMaterial({ color: 0xa86a62, roughness: .5 });
+  const innerEarMat = new THREE.MeshStandardMaterial({ color: 0x8d7466, roughness: .9 });
+  const clawMat = new THREE.MeshStandardMaterial({ color: 0x2a2723, roughness: .4 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x0c0d0c, roughness: .3 });
+  const eyeMats = {
+    socket, lid: fur,
+    eyeball: new THREE.MeshPhysicalMaterial({ color: 0x3a2a12, roughness: .07, clearcoat: 1, clearcoatRoughness: .08 }),
+    iris: new THREE.MeshPhysicalMaterial({ color: 0xb07f36, roughness: .15, clearcoat: 1 }),
+    pupil: darkMat,
+    glint: new THREE.MeshBasicMaterial({ color: 0xf2f0e2 }),
+  };
+  const coat = (a) => {
+    const s = Math.sin(a);
+    if (s > 0) {
+      const spine = Math.exp(-Math.pow((a - Math.PI / 2) / .6, 2));
+      return mix3(mix3([1, 1, 1], [.86, .86, .82], Math.pow(s, 1.4) * .6), [.5, .52, .48], spine * .85);
+    }
+    return mix3([1, 1, 1], [1.08, 1.05, .96], Math.pow(-s, 1.2) * .8);
+  };
+
+  const body = loftAlongCurve(
+    [[0, 1.0, 1.02], [0, .96, .80], [0, .92, .40], [0, .90, -.10], [0, .91, -.55], [0, .94, -.85], [0, .92, -1.02]],
+    [[.035, .05], [.28, .30], [.345, .33], [.365, .345], [.325, .325], [.24, .26], [.08, .10]],
+    furVC, { segments: 72, radialSegs: 32, colorFn: coat });
+  root.add(body);
+  addFurShells(root, body, 3, .045, new THREE.Color(0x5c6058), new THREE.Color(0xb9bcb0));
+
+  const neck = new THREE.Group();
+  neck.position.set(0, .90, -.60);
+  root.add(neck);
+  const neckMesh = loftAlongCurve(
+    [[0, -.08, .05], [0, .14, -.08], [0, .32, -.20], [0, .46, -.30]],
+    [[.26, .27], [.235, .24], [.19, .20], [.155, .165]], furVC, { segments: 36, radialSegs: 26, colorFn: coat });
+  neck.add(neckMesh);
+  addFurShells(neck, neckMesh, 3, .05, new THREE.Color(0x5c6058), new THREE.Color(0xb9bcb0));
+
+  const head = new THREE.Group();
+  head.position.set(0, .34, -.38);
+  neck.add(head);
+  const skull = loftAlongCurve(
+    [[0, .05, .25], [0, .04, .04], [0, .06, -.14], [0, -.03, -.32], [0, -.04, -.52]],
+    [[.11, .12], [.20, .195], [.165, .155], [.12, .105], [.07, .062]], fur, { segments: 48, radialSegs: 28 });
+  head.add(skull);
+  addFurShells(head, skull, 2, .024, new THREE.Color(0x6a6e64), new THREE.Color(0xc4c7bc));
+  head.add(loftAlongCurve([[0, -.02, -.49], [0, -.035, -.58], [0, -.04, -.64]], [[.075, .058], [.09, .065], [.052, .038]], noseMat, { segments: 12, radialSegs: 18, uvV: .6 }));
+  mouthLine(head, mouthMat, .095, -.13, -.45, -.34);
+
+  const teeth = [];
+  for (const side of [-1, 1]) {
+    ball(head, darkMat, [side * .045, -.035, -.62], [.026, .019, .015], [0, -side * .4, 0]);
+    eyeAssembly(head, side, side * .18, .06, -.15, eyeMats);
+    whiskers(head, side, side * .07, -.07, -.50, .4);
+    teeth.push(tooth(head, teethMat, side * .082, -.17, -.44, .078, .017));
+    teeth.push(tooth(head, teethMat, side * .10, -.155, -.30, .046, .013));
   }
-  // Separate layered guard hairs break the silhouette without turning the wolf into a cartoon.
-  for(let i=0;i<11;i++){
-    const z=-.62+i*.13,x=(i%2?1:-1)*(.27+Math.sin(i*1.7)*.035);
-    const tuft=new THREE.Mesh(new THREE.ConeGeometry(.075,.28,6,1),i%3===0?dark:fur);
-    tuft.position.set(x,1.34-Math.abs(i-5)*.025,z);tuft.rotation.z=(i%2?-.22:.22);tuft.rotation.x=.12;tuft.castShadow=true;root.add(tuft);
+  for (const tx of [-.045, -.015, .015, .045]) teeth.push(tooth(head, teethMat, tx, -.15, -.52, .03, .008));
+
+  const jaw = new THREE.Group();
+  jaw.position.set(0, -.10, .05);
+  jaw.rotation.x = -.04;
+  head.add(jaw);
+  jaw.add(loftAlongCurve([[0, -.01, .08], [0, -.03, -.14], [0, -.045, -.34]], [[.07, .045], [.10, .052], [.065, .04]], cream, { segments: 20, radialSegs: 16, uvV: 1 }));
+  jaw.add(loftAlongCurve([[0, .005, .0], [0, .01, -.18], [0, -.002, -.36]], [[.052, .015], [.064, .019], [.038, .011]], tongueMat, { segments: 16, radialSegs: 14, uvV: .8 }));
+  for (const side of [-1, 1]) teeth.push(tooth(jaw, teethMat, side * .07, .005, -.40, .055, .013, false));
+  for (const tx of [-.03, 0, .03]) teeth.push(tooth(jaw, teethMat, tx, .008, -.46, .024, .007, false));
+
+  const ears = [];
+  for (const side of [-1, 1]) {
+    const ear = new THREE.Group();
+    ear.position.set(side * .165, .19, .03);
+    const baseZ = -side * .14;
+    ear.rotation.set(-.08, 0, baseZ);
+    ear.userData = { side, baseZ };
+    head.add(ear);
+    ear.add(loftAlongCurve([[0, 0, 0], [0, .12, 0], [0, .24, -.01], [0, .30, -.02]],
+      [[.105, .035], [.09, .03], [.045, .016], [.008, .006]], fur, { segments: 20, radialSegs: 16, uvV: .8 }));
+    ear.add(loftAlongCurve([[0, .02, -.028], [0, .11, -.034], [0, .19, -.028]],
+      [[.055, .012], [.05, .011], [.016, .005]], innerEarMat, { segments: 12, radialSegs: 12, uvV: .6 }));
+    ears.push(ear);
   }
-  const tail=new THREE.Group();tail.position.set(0,1.03,.82);tail.rotation.x=-.55;root.add(tail);
-  const tailMesh=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.68,8,12),dark);
-  tailMesh.position.set(0,-.28,.32);tailMesh.rotation.x=-.7;tailMesh.scale.set(1,1,.92);tailMesh.castShadow=true;tail.add(tailMesh);
-  const legs=buildLegs(root,sphere,fur,dark,black,{width:.285,hipY:.8,frontZ:-.64,backZ:.62,frontRadius:.115,hindRadius:.14});
-  return {root,legs,head,tail};
+
+  const tail = new THREE.Group();
+  tail.position.set(0, .99, .90);
+  tail.rotation.x = .15;
+  root.add(tail);
+  const tailMesh = loftAlongCurve([[0, .02, -.03], [0, -.12, .10], [0, -.28, .24], [0, -.40, .38]],
+    [[.075, .085], [.125, .14], [.14, .155], [.06, .07]], furVC,
+    { segments: 28, radialSegs: 20, colorFn: (a, t) => mix3([1, 1, 1], [.58, .58, .55], clamp01((t - .55) / .45)) });
+  tail.add(tailMesh);
+  addFurShells(tail, tailMesh, 3, .05, new THREE.Color(0x6a6e64), new THREE.Color(0xb9bcb0));
+
+  const legs = buildLegs(root, fur, fur, clawMat, {
+    width: .265, hipY: .72, frontZ: -.58, backZ: .56,
+    frontRadius: .105, hindRadius: .13, kneeDrop: .34, lowerDrop: .33, type: 'paw',
+  });
+  return { root, legs, head, tail, neck, ears, jaw, teeth };
 }
-export function createForestAnimals(deerTexture,wolfTexture) {
-  const deer=createDeer(deerTexture),wolf=createWolf(wolfTexture);
-  return {deer,wolf};
+
+export function createForestAnimals(deerTexture, wolfTexture) {
+  const deer = createDeer(deerTexture), wolf = createWolf(wolfTexture);
+  return { deer, wolf };
 }
