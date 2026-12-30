@@ -104,7 +104,8 @@ export function createPlayerBody() {
     hip.position.set(side * .115, .98, 0);
     hip.rotation.z = side * .05;
     group.add(hip);
-    capsule(hip, pantsMat, .088, .30, [0, -.22, 0]);
+    cyl(hip, pantsMat, .098, .068, .44, [0, -.22, 0]);
+    ball(hip, pantsMat, [0, -.13, .015], [.092, .15, .098]);
     ball(hip, pantsMat, [0, -.06, 0], [.095, .13, .095]);
     box(hip, pantsDarkMat, [.11, .14, .03], [side * .02, -.18, -.082], [-.08, 0, side * .06]);
     ball(hip, pantsMat, [0, -.44, 0], [.072, .072, .072]);
@@ -113,7 +114,8 @@ export function createPlayerBody() {
     knee.name = 'knee';
     knee.position.set(0, -.44, 0);
     hip.add(knee);
-    capsule(knee, pantsMat, .062, .26, [0, -.19, 0]);
+    cyl(knee, pantsMat, .066, .046, .38, [0, -.19, 0]);
+    ball(knee, pantsMat, [0, -.10, .038], [.058, .095, .062]);
     cyl(knee, pantsDarkMat, .068, .072, .07, [0, -.36, 0]);
 
     const boot = new THREE.Group();
@@ -146,7 +148,7 @@ export function createPlayerBody() {
   cyl(torsoPivot, jacketDarkMat, .105, .125, .11, [0, .60, 0], [0, 0, 0], [1, 1, .85]);
   cyl(torsoPivot, skinMat, .052, .058, .10, [0, .64, 0]);
   for (const side of [-1, 1]) {
-    ball(torsoPivot, jacketMat, [side * .225, .52, 0], [.095, .085, .095]);
+    ball(torsoPivot, jacketMat, [side * .225, .52, 0], [.095, .085, .095]).userData.fpKeep = true;
     box(torsoPivot, webbingMat, [.055, .30, .02], [side * .115, .42, -.145], [-.08, 0, side * .04]);
     box(torsoPivot, jacketDarkMat, [.09, .11, .03], [side * .13, .22, -.135], [-.1, 0, side * .1]);
   }
@@ -158,15 +160,16 @@ export function createPlayerBody() {
     shoulder.name = side < 0 ? 'arm-left' : 'arm-right';
     shoulder.position.set(side * .265, .52, 0);
     torsoPivot.add(shoulder);
-    capsule(shoulder, jacketMat, .062, .22, [0, -.16, 0]);
+    cyl(shoulder, jacketMat, .07, .05, .28, [0, -.14, 0]);
+    ball(shoulder, jacketMat, [0, -.11, -.012], [.06, .095, .058]);
     ball(shoulder, jacketMat, [0, -.30, 0], [.055, .055, .055]);
 
     const elbow = new THREE.Group();
     elbow.name = 'elbow';
     elbow.position.set(0, -.30, 0);
     shoulder.add(elbow);
-    capsule(elbow, jacketMat, .055, .12, [0, -.09, 0]);
-    capsule(elbow, skinMat, .042, .08, [0, -.23, 0]);
+    cyl(elbow, jacketMat, .05, .04, .16, [0, -.08, 0]);
+    cyl(elbow, skinMat, .04, .032, .16, [0, -.225, 0]);
     if (side < 0) {
       // Wristwatch on the left wrist — a small, rewarding detail when you glance down.
       cyl(elbow, webbingMat, .047, .047, .028, [0, -.255, 0]);
@@ -190,6 +193,11 @@ export function createPlayerBody() {
     return { shoulder, elbow, hand, fingers, side };
   }
   const armL = makeArm(-1, false), armR = makeArm(1, true);
+
+  // First person: the torso itself never enters the frame (only arms/hands
+  // swing from the shoulders, legs/boots show when looking down) — but the
+  // torso pivot still drives arm swing/breathing and the lean with pitch.
+  torsoPivot.children.forEach(c => { if (c.isMesh && !c.userData.fpKeep) c.visible = false; });
 
   // Flashlight gripped in the right hand, extending the forearm line (-Y in hand space).
   const torchGroup = new THREE.Group();
@@ -228,7 +236,7 @@ export function createPlayerBody() {
 
     // Body sits slightly ahead of the eye axis (as a real stance does) so
     // torso, hands and boots actually enter the frame when you glance down.
-    const fwdX = -Math.sin(yaw) * .15, fwdZ = -Math.cos(yaw) * .15;
+    const fwdX = -Math.sin(yaw) * .05, fwdZ = -Math.cos(yaw) * .05;
     group.position.set((s.x ?? 0) + fwdX, (s.groundY ?? 0) + (moving ? bobY * .4 : 0), (s.z ?? 0) + fwdZ);
     group.rotation.y = yaw;
 
