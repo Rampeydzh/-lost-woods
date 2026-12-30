@@ -331,7 +331,6 @@ function showMenu(paused=false){
  document.getElementById('settingsBtn').style.display='inline-block';
 }
 function pauseGame(){if(!gameStarted)return;saveGame();pauseForestAudio();showMenu(true)}
-const isTouchDevice=false;
 function applyQuality(level){
  const settings={ultra:{scale:2,bloom:.24},epic:{scale:1.65,bloom:.18},high:{scale:1.35,bloom:.1}};
  const chosen=settings[level]||settings.ultra;
@@ -343,7 +342,7 @@ function applyQuality(level){
  try{localStorage.setItem('lost-woods-quality',level)}catch{}
 }
 const qualitySelect=document.getElementById('qualitySelect');
-let savedQuality=isTouchDevice?'high':'ultra';try{savedQuality=localStorage.getItem('lost-woods-quality')||savedQuality}catch{}if(isTouchDevice&&savedQuality==='ultra')savedQuality='high'
+let savedQuality='ultra';try{savedQuality=localStorage.getItem('lost-woods-quality')||savedQuality}catch{}
 qualitySelect.value=['ultra','epic','high'].includes(savedQuality)?savedQuality:'ultra';
 qualitySelect.addEventListener('change',()=>applyQuality(qualitySelect.value));
 applyQuality(qualitySelect.value);
@@ -355,7 +354,6 @@ let mouseSensitivity=1;try{mouseSensitivity=Math.max(.5,Math.min(2,Number(localS
 document.getElementById('mouseSensitivity').value=String(mouseSensitivity);
 document.getElementById('mouseSensitivity').addEventListener('input',e=>{mouseSensitivity=Number(e.target.value);try{localStorage.setItem('lost-woods-sensitivity',String(mouseSensitivity))}catch{}});
 document.getElementById('fullscreenBtn').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.()});
-let mouseLookPointer=null;
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(!gameStarted||locked)return;
  if(isTouchDevice)e.preventDefault();
@@ -436,5 +434,5 @@ window.__lostWoodsReady=true;
 let saveClock=0;
 addEventListener('pagehide',saveGame);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){saveGame();pauseForestAudio()}else if(gameStarted)startForestAudio()});
-animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,isTouchDevice?1.35:2));renderer.setSize(innerWidth,innerHeight);composer.setPixelRatio?.(Math.min(devicePixelRatio,isTouchDevice?1.35:2));composer.setSize(innerWidth,innerHeight);bloomPass.setSize(innerWidth,innerHeight)});
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);composer.setPixelRatio?.(Math.min(devicePixelRatio,2));composer.setSize(innerWidth,innerHeight);bloomPass.setSize(innerWidth,innerHeight)});
 </script></body></html>
