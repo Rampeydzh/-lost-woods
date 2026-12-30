@@ -496,24 +496,82 @@ const ember=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasi
 const glow=new THREE.PointLight(0xffa94d,2.2,12);glow.position.set(2,terrainHeight(2,-43.4)+2,-43.4);scene.add(glow);
 // Signal posts to discover.
 const posts=[];for(const [x,z] of [[-9,-12],[10,-30],[-5,-52]]){const p=new THREE.Group();p.position.set(x,terrainHeight(x,z),z);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,2.8,7),bark);pole.position.y=1.4;p.add(pole);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.22,8,8),new THREE.MeshBasicMaterial({color:0x426c5a}));lamp.position.y=2.9;p.add(lamp);const pl=new THREE.PointLight(0x5c9874,.45,6);pl.position.y=2.8;p.add(pl);scene.add(p);posts.push({p,lamp,pl,active:false})}
-const animal=new THREE.Group();const deerMat=new THREE.MeshStandardMaterial({color:0x756044,roughness:.96}),darkDeer=new THREE.MeshStandardMaterial({color:0x382d22,roughness:1}),antlerMat=new THREE.MeshStandardMaterial({color:0x9a8768,roughness:1});
-const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.92,6,10),deerMat);torso.rotation.x=Math.PI/2;torso.scale.set(.85,.82,.78);torso.position.y=1.25;animal.add(torso);
-const chest=new THREE.Mesh(new THREE.SphereGeometry(.43,12,10),deerMat);chest.scale.set(.78,1.12,.82);chest.position.set(0,1.38,-.48);animal.add(chest);
-const neck=new THREE.Mesh(new THREE.CylinderGeometry(.17,.31,.95,10),deerMat);neck.position.set(0,1.78,-.58);neck.rotation.x=-.38;animal.add(neck);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),deerMat);head.scale.set(.82,.82,1.18);head.position.set(0,2.12,-.93);animal.add(head);
-const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),darkDeer);muzzle.scale.set(.8,.65,1.25);muzzle.position.set(0,2.02,-1.17);animal.add(muzzle);
-for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.09,.36,7),deerMat);ear.position.set(side*.24,2.3,-.88);ear.rotation.z=side*-.7;animal.add(ear);const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),new THREE.MeshBasicMaterial({color:0xf2d9a0}));eye.position.set(side*.225,2.17,-1.02);animal.add(eye);const antler=new THREE.Group(),stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.055,.62,6),antlerMat);stem.position.y=.31;antler.add(stem);for(let k=0;k<3;k++){const tine=new THREE.Mesh(new THREE.CylinderGeometry(.012,.028,.28,5),antlerMat);tine.position.set(side*.09,.36+k*.1,-.02);tine.rotation.z=side*.55;antler.add(tine)}antler.position.set(side*.16,2.32,-.91);animal.add(antler)}
-const deerLegs=[];for(const x of [-.25,.25])for(const z of [-.78,.36]){const leg=new THREE.Group(),upper=new THREE.Mesh(new THREE.CylinderGeometry(.075,.095,.48,8),deerMat),lower=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,.48,7),darkDeer);upper.position.y=-.24;lower.position.y=-.69;leg.add(upper,lower);leg.position.set(x,.92,z);animal.add(leg);deerLegs.push(leg)}
-const tail=new THREE.Mesh(new THREE.ConeGeometry(.12,.35,7),darkDeer);tail.position.set(0,1.38,.76);tail.rotation.x=-.9;animal.add(tail);
+
+const deerFurTexture=makeNoiseTexture('#756044',.13,false);deerFurTexture.repeat.set(2.4,1.2);
+const deerMat=new THREE.MeshStandardMaterial({color:0xb09a75,map:deerFurTexture,bumpMap:deerFurTexture,bumpScale:.055,roughness:.94});
+const deerShade=new THREE.MeshStandardMaterial({color:0x574633,roughness:1}),deerCream=new THREE.MeshStandardMaterial({color:0xb9ad91,roughness:1}),deerHoofMat=new THREE.MeshStandardMaterial({color:0x26251f,roughness:.88}),antlerMat=new THREE.MeshStandardMaterial({color:0x9c8966,roughness:.92}),eyeBlack=new THREE.MeshPhysicalMaterial({color:0x090a08,roughness:.12,clearcoat:1});
+const animal=new THREE.Group(),deerLegs=[],deerLowerLegs=[],deerEars=[];
+const deerSphere=new THREE.SphereGeometry(1,32,24);
+function animalEllipsoid(parent,mat,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){const m=new THREE.Mesh(deerSphere,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function animalTube(parent,pts,radius,mat,segments=18){const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,segments,radius,8,false),mat);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
+animalEllipsoid(animal,deerMat,0,1.34,.02,.56,.56,1.12);
+animalEllipsoid(animal,deerMat,0,1.38,-.56,.45,.66,.56,-.24);
+animalEllipsoid(animal,deerMat,0,1.18,.62,.49,.58,.52);
+animalEllipsoid(animal,deerCream,0,1.03,-.02,.37,.23,.78);
+const deerNeck=animalEllipsoid(animal,deerMat,0,1.86,-.72,.285,.62,.33,-.35);
+animalEllipsoid(animal,deerCream,0,1.45,-.82,.28,.35,.22,-.28);
+const deerHead=new THREE.Group();deerHead.position.set(0,2.19,-.98);animal.add(deerHead);
+animalEllipsoid(deerHead,deerMat,0,0,0,.29,.28,.37,-.12);
+animalEllipsoid(deerHead,deerMat,0,-.11,-.27,.19,.16,.34,-.1);
+animalEllipsoid(deerHead,deerShade,0,-.07,-.54,.12,.09,.16);
+for(const side of [-1,1]){
+ animalEllipsoid(deerHead,deerShade,side*.215,.045,-.04,.095,.105,.085);
+ animalEllipsoid(deerHead,eyeBlack,side*.242,.055,-.085,.048,.052,.052);
+ animalEllipsoid(deerHead,new THREE.MeshBasicMaterial({color:0xf2e6ce}),side*.26,.074,-.12,.013,.014,.012);
+ const ear=animalEllipsoid(deerHead,deerMat,side*.31,.18,.02,.105,.075,.29,-.1,0,side*.35);deerEars.push(ear);
+ animalTube(deerHead,[[side*.13,.2,-.02],[side*.19,.47,-.02],[side*.34,.7,-.04],[side*.4,.98,-.03]],.034,antlerMat,16);
+ animalTube(deerHead,[[side*.25,.51,-.03],[side*.48,.61,-.05],[side*.62,.82,-.05]],.026,antlerMat,10);
+ animalTube(deerHead,[[side*.33,.68,-.04],[side*.27,.91,-.01]],.022,antlerMat,8);
+}
+animalEllipsoid(deerHead,deerHoofMat,0,-.03,-.66,.105,.075,.07);
+const deerTail=new THREE.Group();deerTail.position.set(0,1.39,.93);animal.add(deerTail);
+animalEllipsoid(deerTail,deerCream,0,.05,.12,.17,.22,.24);
+animalEllipsoid(deerTail,deerShade,0,.09,.28,.12,.16,.18);
+for(const x of [-.3,.3])for(const z of [-.65,.62]){
+ const leg=new THREE.Group();leg.position.set(x,1.06,z);animal.add(leg);
+ const upper=new THREE.Mesh(new THREE.CylinderGeometry(.075,.105,.46,14,4),deerMat);upper.position.y=-.23;upper.castShadow=true;upper.receiveShadow=true;leg.add(upper);
+ animalEllipsoid(leg,deerMat,0,-.45,0,.105,.11,.11);
+ const lowerPivot=new THREE.Group();lowerPivot.position.y=-.45;leg.add(lowerPivot);
+ const lower=new THREE.Mesh(new THREE.CylinderGeometry(.046,.061,.48,12,3),deerShade);lower.position.y=-.24;lower.castShadow=true;lower.receiveShadow=true;lowerPivot.add(lower);
+ animalEllipsoid(lowerPivot,deerShade,0,-.46,-.015,.07,.075,.075);
+ animalEllipsoid(lowerPivot,deerHoofMat,0,-.56,-.055,.09,.105,.13);
+ deerLegs.push(leg);deerLowerLegs.push(lowerPivot);
+}
 animal.position.set(-13,terrainHeight(-13,-23),-23);scene.add(animal);let deerTimer=7,deerVisible=false,deerState='hidden',deerStateTimer=0;
-const wolf=new THREE.Group(),wolfMat=new THREE.MeshStandardMaterial({color:0x303631,roughness:1}),wolfDark=new THREE.MeshStandardMaterial({color:0x171d1a,roughness:1}),wolfEyeMat=new THREE.MeshBasicMaterial({color:0xc7ba86});
-const wolfBody=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.82,5,9),wolfMat);wolfBody.rotation.x=Math.PI/2;wolfBody.scale.set(.9,.82,.88);wolfBody.position.y=.92;wolf.add(wolfBody);
-const wolfNeck=new THREE.Mesh(new THREE.SphereGeometry(.37,10,8),wolfMat);wolfNeck.scale.set(.9,1.05,.9);wolfNeck.position.set(0,1.12,-.48);wolf.add(wolfNeck);
-const wolfHead=new THREE.Mesh(new THREE.SphereGeometry(.27,10,8),wolfMat);wolfHead.scale.set(.92,.86,1.22);wolfHead.position.set(0,1.42,-.8);wolf.add(wolfHead);
-const wolfSnout=new THREE.Mesh(new THREE.ConeGeometry(.17,.54,8),wolfDark);wolfSnout.rotation.x=-Math.PI/2;wolfSnout.position.set(0,1.32,-1.1);wolf.add(wolfSnout);
-for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.11,.38,6),wolfDark);ear.position.set(side*.19,1.73,-.76);wolf.add(ear);const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,7,6),wolfEyeMat);eye.position.set(side*.22,1.48,-.95);wolf.add(eye)}
-const wolfLegs=[];for(const x of [-.23,.23])for(const z of [-.62,.45]){const leg=new THREE.Group(),upper=new THREE.Mesh(new THREE.CylinderGeometry(.07,.085,.38,7),wolfMat),lower=new THREE.Mesh(new THREE.CylinderGeometry(.04,.06,.4,7),wolfDark);upper.position.y=-.19;lower.position.y=-.57;leg.add(upper,lower);leg.position.set(x,.72,z);wolf.add(leg);wolfLegs.push(leg)}
-const wolfTail=new THREE.Mesh(new THREE.CylinderGeometry(.05,.12,.7,7),wolfDark);wolfTail.position.set(0,.94,.88);wolfTail.rotation.x=-1.1;wolf.add(wolfTail);wolf.visible=false;scene.add(wolf);let wolfTimer=28,wolfState='hidden',wolfStateTimer=0;
+const wolf=new THREE.Group(),wolfLegs=[],wolfLowerLegs=[];
+const wolfFurTexture=makeNoiseTexture('#3a403d',.12,false);wolfFurTexture.repeat.set(2.2,1.1);
+const wolfMat=new THREE.MeshStandardMaterial({color:0x9da19a,map:wolfFurTexture,bumpMap:wolfFurTexture,bumpScale:.045,roughness:.97});
+const wolfDark=new THREE.MeshStandardMaterial({color:0x262c2a,roughness:.96}),wolfCream=new THREE.MeshStandardMaterial({color:0x9a9b88,roughness:1}),wolfNose=new THREE.MeshStandardMaterial({color:0x111512,roughness:.42}),wolfEyeMat=new THREE.MeshPhysicalMaterial({color:0xb48c4f,roughness:.18,clearcoat:1});
+animalEllipsoid(wolf,wolfMat,0,.98,.06,.49,.47,1.05);
+animalEllipsoid(wolf,wolfMat,0,1.13,-.5,.46,.58,.53,-.26);
+animalEllipsoid(wolf,wolfMat,0,.95,.65,.45,.47,.48);
+animalEllipsoid(wolf,wolfCream,0,.77,-.06,.34,.15,.79);
+animalEllipsoid(wolf,wolfDark,0,1.22,-.78,.32,.34,.46,-.3);
+const wolfHead=new THREE.Group();wolfHead.position.set(0,1.48,-.96);wolf.add(wolfHead);
+animalEllipsoid(wolfHead,wolfMat,0,0,0,.28,.26,.38);
+animalEllipsoid(wolfHead,wolfMat,0,-.12,-.28,.21,.15,.37,-.08);
+animalEllipsoid(wolfHead,wolfDark,0,-.13,-.48,.16,.12,.23);
+animalEllipsoid(wolfHead,wolfNose,0,-.1,-.65,.105,.075,.09);
+animalEllipsoid(wolfHead,wolfDark,0,-.3,-.19,.18,.07,.31);
+for(const side of [-1,1]){
+ animalEllipsoid(wolfHead,wolfDark,side*.19,.04,.02,.115,.22,.11,0,0,side*-.18);
+ animalEllipsoid(wolfHead,wolfNose,side*.215,.055,-.08,.04,.047,.05);
+ animalEllipsoid(wolfHead,wolfEyeMat,side*.24,.075,-.1,.037,.04,.035);
+ animalTube(wolfHead,[[side*.12,.17,.04],[side*.17,.39,.06],[side*.24,.62,.1]],.065,wolfMat,12);
+}
+animalTube(wolf,[[0,1.05,.85],[0,.85,1.15],[0,.65,1.4],[0,.5,1.58]],.095,wolfDark,18);
+const wolfLegsPivot=[];
+for(const x of [-.27,.27])for(const z of [-.62,.61]){
+ const leg=new THREE.Group();leg.position.set(x,.82,z);wolf.add(leg);
+ const upper=new THREE.Mesh(new THREE.CylinderGeometry(.085,.12,.42,14,4),wolfMat);upper.position.y=-.21;upper.castShadow=true;upper.receiveShadow=true;leg.add(upper);
+ animalEllipsoid(leg,wolfMat,0,-.4,0,.12,.12,.13);
+ const lowerPivot=new THREE.Group();lowerPivot.position.y=-.4;leg.add(lowerPivot);
+ const lower=new THREE.Mesh(new THREE.CylinderGeometry(.045,.075,.43,12,3),wolfDark);lower.position.y=-.215;lower.castShadow=true;lowerPivot.add(lower);
+ animalEllipsoid(lowerPivot,wolfDark,0,-.45,-.02,.105,.09,.17);
+ for(let toe=0;toe<3;toe++)animalEllipsoid(lowerPivot,wolfNose,(toe-1)*.055,-.49,-.13,.025,.035,.055);
+ wolfLegs.push(leg);wolfLowerLegs.push(lowerPivot);
+}
+wolf.position.set(0,terrainHeight(0,0),0);wolf.visible=false;scene.add(wolf);let wolfTimer=28,wolfState='hidden',wolfStateTimer=0;
 function setPointer(){renderer.domElement.requestPointerLock?.()}
 let menuIsPause=false;
 let forestAudio=null;
@@ -690,7 +748,7 @@ if(deerVisible){
   animal.rotation.y=Math.atan2(-Math.cos(t*.7+wander),Math.sin(t*.53+wander));
  }
  if(deerState==='flee')animal.rotation.y=Math.atan2(dx,dz);
- for(let leg=0;leg<deerLegs.length;leg++)deerLegs[leg].rotation.x=deerState==='flee'?Math.sin(t*13+leg*Math.PI)*.55:Math.sin(t*1.8+leg*Math.PI)*.035;
+ for(let leg=0;leg<deerLegs.length;leg++){deerLegs[leg].rotation.x=deerState==='flee'?Math.sin(t*13+leg*Math.PI)*.55:Math.sin(t*1.8+leg*Math.PI)*.035;deerLowerLegs[leg].rotation.x=deerState==='flee'?Math.max(0,Math.sin(t*13+leg*Math.PI+1)*.62):Math.sin(t*1.8+leg*Math.PI+1)*.025}deerHead.rotation.x=deerState==='graze'?.26+Math.sin(t*1.3)*.035:Math.sin(t*1.9)*.025;deerTail.rotation.x=Math.sin(t*3.4)*.16;
  if(distance>55){deerVisible=false;animal.visible=false;deerTimer=10+Math.random()*16}
 wolfTimer-=dt;
 if(wolfTimer<=0&&!wolf.visible){
@@ -700,8 +758,8 @@ if(wolfTimer<=0&&!wolf.visible){
 if(wolf.visible){
  const wx=player.x-wolf.position.x,wz=player.z-wolf.position.z,wd=Math.hypot(wx,wz),toWolf=new THREE.Vector3(-wx,0,-wz).normalize(),lookDir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),inBeam=lightOn&&toWolf.dot(lookDir)>.84&&wd<34;
  if(wolfState==='watch'){wolfStateTimer-=dt;if(wd<15||inBeam){wolfState='flee';say(inBeam?'СВЕТ ФОНАРЯ ВЫХВАТИЛ ИЗ ТЬМЫ ВОЛКА':'ВОЛК РЕЗКО СРЫВАЕТСЯ С МЕСТА')}else if(wolfStateTimer<=0){wolfState='flee'}}
- if(wolfState==='flee'){const inv=Math.max(wd,.001);wolf.position.x-=wx/inv*dt*9;wolf.position.z-=wz/inv*dt*9;wolf.position.y=terrainHeight(wolf.position.x,wolf.position.z);for(let i=0;i<wolfLegs.length;i++)wolfLegs[i].rotation.x=Math.sin(t*12+i*Math.PI)*.45;if(wd>62){wolf.visible=false;wolfTimer=32+Math.random()*36}}
- else{wolf.rotation.y=Math.atan2(wx,wz);for(let i=0;i<wolfLegs.length;i++)wolfLegs[i].rotation.x=Math.sin(t*2+i*Math.PI)*.025}
+ if(wolfState==='flee'){const inv=Math.max(wd,.001);wolf.position.x-=wx/inv*dt*9;wolf.position.z-=wz/inv*dt*9;wolf.position.y=terrainHeight(wolf.position.x,wolf.position.z);for(let i=0;i<wolfLegs.length;i++){wolfLegs[i].rotation.x=Math.sin(t*12+i*Math.PI)*.45;wolfLowerLegs[i].rotation.x=Math.max(0,Math.sin(t*12+i*Math.PI+1)*.5)}if(wd>62){wolf.visible=false;wolfTimer=32+Math.random()*36}}
+ else{wolf.rotation.y=Math.atan2(wx,wz);for(let i=0;i<wolfLegs.length;i++){wolfLegs[i].rotation.x=Math.sin(t*2+i*Math.PI)*.025;wolfLowerLegs[i].rotation.x=.015}wolfHead.rotation.x=Math.sin(t*.8)*.035}
  if(wd>72){wolf.visible=false;wolfTimer=30+Math.random()*35}
 }
 for(const fire of campfires){fire.light.intensity=2.4+Math.sin(t*7+fire.phase)*.45;fire.flame.scale.y=.85+Math.sin(t*9+fire.phase)*.18}
