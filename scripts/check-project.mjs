@@ -25,7 +25,6 @@ const requiredMarkers = [
   "from './src/world-collision.js'",
   'const worldColliders=[{minX:-1,maxX:1.05,minZ:-43.9,maxZ:-43.5},{minX:2.95,maxX:5,minZ:-43.9,maxZ:-43.5}',
   'function showMenu(paused=false)',
-  'id="doorPrompt"',
   'const inCabin=Math.abs(player.x-2)<2.15',
   'const nearCabinDoor=Math.abs(player.x-2)<2.2',
   'function applyQuality(level)',
@@ -85,7 +84,7 @@ if (duplicates.length) {
   process.exit(1);
 }
 
-const requiredControls = ['intro', 'panel', 'start', 'charge', 'objective', 'message'];
+const requiredControls = ['intro', 'panel', 'start', 'charge', 'objective', 'message', 'doorPrompt'];
 for (const id of requiredControls) {
   if (!ids.includes(id)) {
     console.error(`Required game control or HUD element is missing: #${id}`);
