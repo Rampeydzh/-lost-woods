@@ -246,6 +246,13 @@ addCabinPart(new THREE.BoxGeometry(.75,.55,.55),innerWood,1.25,.36,.65);
 const interiorLamp=new THREE.PointLight(0xffc47b,2.2,9);interiorLamp.position.set(0,2.55,-.25);cabin.add(interiorLamp);
 const winGlow=new THREE.PointLight(0xffb95c,1.4,5);winGlow.position.set(-2.2,1.8,-.35);cabin.add(winGlow);
 scene.add(cabin);
+// Porch, worn entry mat and a small cold fireplace make the cabin read as a usable shelter.
+const porchMat=new THREE.MeshStandardMaterial({color:0x403427,roughness:1});
+for(let step=0;step<2;step++){const stair=new THREE.Mesh(new THREE.BoxGeometry(2.35,.2,.48),porchMat);stair.position.set(2,.1+step*.14,-43.2+step*.43);stair.castShadow=true;stair.receiveShadow=true;scene.add(stair)}
+const rug=new THREE.Mesh(new THREE.BoxGeometry(2.15,.035,1.7),new THREE.MeshStandardMaterial({color:0x343b30,roughness:1}));rug.position.set(2,.19,-45.65);cabin.add(rug);
+const fireplace=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.05,.42),new THREE.MeshStandardMaterial({color:0x292b27,roughness:1}));fireplace.position.set(0,.58,-2.03);cabin.add(fireplace);
+const hearthGlow=new THREE.PointLight(0xff6a2b,1.1,5);hearthGlow.position.set(0,.85,-1.55);cabin.add(hearthGlow);
+const ember=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasicMaterial({color:0xff8a35}));ember.position.set(0,.72,-1.78);cabin.add(ember);
 const glow=new THREE.PointLight(0xffa94d,2.2,12);glow.position.set(2,2,-43.4);scene.add(glow);
 // Signal posts to discover.
 const posts=[];for(const [x,z] of [[-9,-12],[10,-30],[-5,-52]]){const p=new THREE.Group();p.position.set(x,0,z);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,2.8,7),bark);pole.position.y=1.4;p.add(pole);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.22,8,8),new THREE.MeshBasicMaterial({color:0x426c5a}));lamp.position.y=2.9;p.add(lamp);const pl=new THREE.PointLight(0x5c9874,.45,6);pl.position.y=2.8;p.add(pl);scene.add(p);posts.push({p,lamp,pl,active:false})}
