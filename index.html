@@ -58,38 +58,48 @@ const ground=new THREE.Mesh(terrainGeo,groundMat);ground.rotation.x=-Math.PI/2;g
 ground.visible=false; // The streamed terrain tiles replace the old finite floor.
 
 // Infinite streamed terrain. The world is deterministic: revisiting a coordinate rebuilds the same tile.
-const TILE_SIZE=88,TILE_RADIUS=2,worldTiles=new Map(),worldLoot=[];
+const TILE_SIZE=88,TILE_RADIUS=2,worldTiles=new Map(),worldLoot=[],worldTrees=[];
 const tileGroundMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:groundTexture,bumpMap:groundTexture,bumpScale:.09,roughness:.96,vertexColors:true});
-const resourceGeometry={wood:new THREE.CylinderGeometry(.09,.13,.82,7),herb:new THREE.ConeGeometry(.17,.52,6),mushroom:new THREE.SphereGeometry(.16,9,7)};
-const resourceMaterials={wood:new THREE.MeshStandardMaterial({color:0x765238,roughness:1}),herb:new THREE.MeshStandardMaterial({color:0x8eaa65,roughness:1}),mushroom:new THREE.MeshStandardMaterial({color:0x9e5540,roughness:.85})};
+const resourceGeometry={wood:new THREE.CylinderGeometry(.09,.13,.82,7),herb:new THREE.ConeGeometry(.17,.52,6),mushroom:new THREE.SphereGeometry(.16,9,7),stone:new THREE.DodecahedronGeometry(.2,1)};
+const resourceMaterials={wood:new THREE.MeshStandardMaterial({color:0x765238,roughness:1}),herb:new THREE.MeshStandardMaterial({color:0x8eaa65,roughness:1}),mushroom:new THREE.MeshStandardMaterial({color:0x9e5540,roughness:.85}),stone:new THREE.MeshStandardMaterial({color:0x70756d,roughness:1})};
 let lastTileCenter='';
 function tileRandom(tx,tz,n){const v=Math.sin(tx*127.1+tz*311.7+n*74.7)*43758.5453;return v-Math.floor(v)}
+function terrainHeight(x,z){
+ const hill=Math.sin(x*.017+Math.sin(z*.011)*.9)*Math.cos(z*.019)*4.7;
+ const ridge=Math.pow(Math.max(0,Math.sin(x*.014+z*.012)),3)*4.2;
+ const cross=Math.sin((x-z)*.035)*Math.cos((x+z)*.027)*1.1;
+ return hill+ridge+cross-.08;
+}
+
 function createTileResource(group,tx,tz,n){
  const wx=tx*TILE_SIZE+(tileRandom(tx,tz,n)*70-35),wz=tz*TILE_SIZE+(tileRandom(tx,tz,n+91)*70-35);
  if(Math.hypot(wx,wz)<20)return;
- const type=['wood','herb','mushroom'][Math.floor(tileRandom(tx,tz,n+7)*3)],obj=new THREE.Mesh(resourceGeometry[type],resourceMaterials[type]);
- obj.position.set(wx-group.position.x,.22,wz-group.position.z);if(type==='wood')obj.rotation.z=Math.PI/2;obj.castShadow=true;group.add(obj);
+ const type=['wood','herb','mushroom','stone'][Math.floor(tileRandom(tx,tz,n+7)*4)],obj=new THREE.Mesh(resourceGeometry[type],resourceMaterials[type]);
+ obj.position.set(wx-group.position.x,terrainHeight(wx,wz)+.22,wz-group.position.z);if(type==='wood')obj.rotation.z=Math.PI/2;obj.castShadow=true;group.add(obj);
  worldLoot.push({object:obj,type,wx,wz,active:true,owner:group});
 }
 function makeStreamedFern(x,z,group){
  const g=new THREE.Group(),mat=tileFernMaterial;
  for(let i=0;i<7;i++){const a=i/7*Math.PI*2,blade=new THREE.Mesh(tileFernGeometry,mat);blade.position.set(Math.cos(a)*.22,.28,Math.sin(a)*.22);blade.rotation.set(Math.sin(a)*.5,a,-Math.cos(a)*.5);g.add(blade)}
- g.position.set(x,0,z);group.add(g);
+ g.position.set(x,terrainHeight(group.position.x+x,group.position.z+z),z);group.add(g);
 }
 const tileFernGeometry=new THREE.ConeGeometry(.13,.8,5,1),tileFernMaterial=new THREE.MeshStandardMaterial({color:0x304b2e,side:THREE.DoubleSide,roughness:1});
 function buildWorldTile(tx,tz){
  const key=tx+','+tz;if(worldTiles.has(key))return;
  const group=new THREE.Group();group.position.set(tx*TILE_SIZE,0,tz*TILE_SIZE);group.userData.colliders=[];scene.add(group);
- const geo=new THREE.PlaneGeometry(TILE_SIZE,TILE_SIZE,28,28),pos=geo.attributes.position,colors=[];
- for(let i=0;i<pos.count;i++){const wx=pos.getX(i)+group.position.x,wz=-pos.getY(i)+group.position.z;const h=Math.sin(wx*.047+1.2)*Math.cos(wz*.039-.7)*.24+Math.sin(wx*.12+wz*.085)*Math.cos(wz*.11-wx*.035)*.075;pos.setZ(i,h);const tone=.9+Math.sin(wx*.16+wz*.13)*.025;colors.push(.25*tone,.34*tone,.23*tone)}
+ const geo=new THREE.PlaneGeometry(TILE_SIZE,TILE_SIZE,38,38),pos=geo.attributes.position,colors=[];
+ for(let i=0;i<pos.count;i++){const wx=pos.getX(i)+group.position.x,wz=-pos.getY(i)+group.position.z;const h=terrainHeight(wx,wz)+.08;pos.setZ(i,h);const tone=.9+Math.sin(wx*.16+wz*.13)*.025;colors.push(.25*tone,.34*tone,.23*tone)}
  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
  const floor=new THREE.Mesh(geo,tileGroundMaterial);floor.rotation.x=-Math.PI/2;floor.position.y=-.08;floor.receiveShadow=true;group.add(floor);
- const tileGrass=new THREE.InstancedMesh(grassGeo,grassMat,1250),grassDummy=new THREE.Object3D(),grassTint2=new THREE.Color();let grassCount=0;
- for(let g=0;g<1250;g++){const gx=tileRandom(tx,tz,1200+g)*86-43,gz=tileRandom(tx,tz,2600+g)*86-43,worldX=group.position.x+gx,worldZ=group.position.z+gz;if(Math.hypot(worldX,worldZ)<66)continue;const y=Math.sin(worldX*.047+1.2)*Math.cos(worldZ*.039-.7)*.24+Math.sin(worldX*.12+worldZ*.085)*Math.cos(worldZ*.11-worldX*.035)*.075;grassDummy.position.set(gx,y+.015,gz);grassDummy.rotation.y=tileRandom(tx,tz,4000+g)*Math.PI*2;const sc=.65+tileRandom(tx,tz,5300+g)*1.25;grassDummy.scale.set(sc,.72+tileRandom(tx,tz,6600+g)*.9,sc);grassDummy.updateMatrix();tileGrass.setMatrixAt(grassCount,grassDummy.matrix);grassTint2.setHSL(.245+tileRandom(tx,tz,7900+g)*.045,.3+tileRandom(tx,tz,9200+g)*.18,.18+tileRandom(tx,tz,10500+g)*.12);tileGrass.setColorAt(grassCount,grassTint2);grassCount++}
+ const tileGrass=new THREE.InstancedMesh(grassGeo,grassMat,1450),grassDummy=new THREE.Object3D(),grassTint2=new THREE.Color();let grassCount=0;
+ for(let g=0;g<1450;g++){const gx=tileRandom(tx,tz,1200+g)*86-43,gz=tileRandom(tx,tz,2600+g)*86-43,worldX=group.position.x+gx,worldZ=group.position.z+gz;if(Math.hypot(worldX,worldZ)<66)continue;const y=terrainHeight(worldX,worldZ)+.08;grassDummy.position.set(gx,y+.025,gz);grassDummy.rotation.y=tileRandom(tx,tz,4000+g)*Math.PI*2;const sc=.65+tileRandom(tx,tz,5300+g)*1.25;grassDummy.scale.set(sc,.72+tileRandom(tx,tz,6600+g)*.9,sc);grassDummy.updateMatrix();tileGrass.setMatrixAt(grassCount,grassDummy.matrix);grassTint2.setHSL(.245+tileRandom(tx,tz,7900+g)*.045,.3+tileRandom(tx,tz,9200+g)*.18,.18+tileRandom(tx,tz,10500+g)*.12);tileGrass.setColorAt(grassCount,grassTint2);grassCount++}
  tileGrass.count=grassCount;tileGrass.instanceMatrix.needsUpdate=true;if(tileGrass.instanceColor)tileGrass.instanceColor.needsUpdate=true;tileGrass.computeBoundingSphere();group.add(tileGrass);
+  const tileTallGrass=new THREE.InstancedMesh(tallGrassGeo,grassMat,420),tallDummy=new THREE.Object3D(),tallTint=new THREE.Color();let tallCount=0;
+  for(let g=0;g<420;g++){const gx=tileRandom(tx,tz,14200+g)*86-43,gz=tileRandom(tx,tz,15400+g)*86-43,wx=group.position.x+gx,wz=group.position.z+gz;if(Math.hypot(wx,wz)<72)continue;const h=terrainHeight(wx,wz)+.08;tallDummy.position.set(gx,h+.025,gz);tallDummy.rotation.y=tileRandom(tx,tz,16600+g)*Math.PI*2;const sx=.75+tileRandom(tx,tz,17800+g)*.55,sy=1.45+tileRandom(tx,tz,19000+g)*.85;tallDummy.scale.set(sx,sy,sx);tallDummy.updateMatrix();tileTallGrass.setMatrixAt(tallCount,tallDummy.matrix);tallTint.setHSL(.24+tileRandom(tx,tz,20200+g)*.06,.32,.16+tileRandom(tx,tz,21400+g)*.1);tileTallGrass.setColorAt(tallCount,tallTint);tallCount++}
+  tileTallGrass.count=tallCount;tileTallGrass.instanceMatrix.needsUpdate=true;if(tileTallGrass.instanceColor)tileTallGrass.instanceColor.needsUpdate=true;tileTallGrass.computeBoundingSphere();group.add(tileTallGrass);
 
  // Deterministic natural tree scatter, with a buffer to avoid duplicating the original starting forest.
- for(let i=0;i<10;i++){
+ for(let i=0;i<18;i++){
   const rx=tileRandom(tx,tz,i*13+1)*78-39,rz=tileRandom(tx,tz,i*13+2)*78-39,wx=group.position.x+rx,wz=group.position.z+rz;
   if(Math.hypot(wx,wz)<68||(Math.abs(wx)<8&&wz>-51&&wz<-40))continue;
   const h=8+tileRandom(tx,tz,i*13+3)*11,rad=.32+tileRandom(tx,tz,i*13+4)*.2,tree=new THREE.Group();
@@ -97,8 +107,8 @@ function buildWorldTile(tx,tz){
   for(let b=0;b<5;b++){const a=b*2.4+i,len=1.15+tileRandom(tx,tz,i*31+b)*1.35,branch=new THREE.Mesh(new THREE.CylinderGeometry(.02,.07,len,5),bark);branch.position.set(Math.cos(a)*len*.38,h*(.38+b*.075)+len*.2,Math.sin(a)*len*.38);branch.rotation.z=-Math.cos(a)*.8;branch.rotation.x=Math.sin(a)*.8;tree.add(branch)}
   const leaves=new THREE.InstancedMesh(leafGeo,pine,150),dummy=new THREE.Object3D(),color=new THREE.Color();
   for(let j=0;j<150;j++){const y=h*(.3+tileRandom(tx,tz,i*197+j)*.67),radius=(2.15*(1-y/h*.8))+.2,a=tileRandom(tx,tz,i*401+j)*Math.PI*2,r=Math.sqrt(tileRandom(tx,tz,i*607+j))*radius;dummy.position.set(Math.cos(a)*r,y,Math.sin(a)*r);const sc=.65+tileRandom(tx,tz,i*811+j)*.75;dummy.scale.set(sc,sc*.82,sc*.2);dummy.rotation.set(tileRandom(tx,tz,j)*1.5,a,tileRandom(tx,tz,j+9)*1.5);dummy.updateMatrix();leaves.setMatrixAt(j,dummy.matrix);color.setHSL(.25+tileRandom(tx,tz,j)*.075,.35,.14+tileRandom(tx,tz,j+4)*.12);leaves.setColorAt(j,color)}
-  leaves.instanceMatrix.needsUpdate=true;leaves.castShadow=true;leaves.receiveShadow=true;tree.add(leaves);tree.position.set(rx,0,rz);group.add(tree);
-  const collider={minX:wx-rad,maxX:wx+rad,minZ:wz-rad,maxZ:wz+rad};group.userData.colliders.push(collider);worldColliders.push(collider);
+  leaves.instanceMatrix.needsUpdate=true;leaves.castShadow=true;leaves.receiveShadow=true;tree.add(leaves);tree.position.set(rx,terrainHeight(wx,wz),rz);group.add(tree);
+  const collider={minX:wx-rad,maxX:wx+rad,minZ:wz-rad,maxZ:wz+rad};group.userData.colliders.push(collider);worldColliders.push(collider);worldTrees.push({mesh:tree,wx,wz,owner:group,collider,chops:0,felled:false});
  }
  for(let i=0;i<3;i++)createTileResource(group,tx,tz,600+i*17);
  for(let i=0;i<4;i++){const x=tileRandom(tx,tz,800+i)*78-39,z=tileRandom(tx,tz,830+i)*78-39;makeStreamedFern(x,z,group)}
@@ -107,10 +117,10 @@ function buildWorldTile(tx,tz){
 function updateWorldStreaming(){
  const cx=Math.floor(player.x/TILE_SIZE),cz=Math.floor(player.z/TILE_SIZE),center=cx+','+cz;if(center===lastTileCenter)return;lastTileCenter=center;
  for(let x=cx-TILE_RADIUS;x<=cx+TILE_RADIUS;x++)for(let z=cz-TILE_RADIUS;z<=cz+TILE_RADIUS;z++)buildWorldTile(x,z);
- for(const [key,group] of worldTiles){const [x,z]=key.split(',').map(Number);if(Math.abs(x-cx)>TILE_RADIUS+1||Math.abs(z-cz)>TILE_RADIUS+1){scene.remove(group);for(const collider of group.userData.colliders){const i=worldColliders.indexOf(collider);if(i>=0)worldColliders.splice(i,1)}for(let i=worldLoot.length-1;i>=0;i--)if(worldLoot[i].owner===group)worldLoot.splice(i,1);group.traverse(o=>{if(o.geometry&&o.geometry!==leafGeo&&o.geometry!==grassGeo&&o.geometry!==tileFernGeometry&&o.geometry!==resourceGeometry.wood&&o.geometry!==resourceGeometry.herb&&o.geometry!==resourceGeometry.mushroom)o.geometry.dispose?.()});worldTiles.delete(key)}}
+ for(const [key,group] of worldTiles){const [x,z]=key.split(',').map(Number);if(Math.abs(x-cx)>TILE_RADIUS+1||Math.abs(z-cz)>TILE_RADIUS+1){scene.remove(group);for(const collider of group.userData.colliders){const i=worldColliders.indexOf(collider);if(i>=0)worldColliders.splice(i,1)}for(let i=worldLoot.length-1;i>=0;i--)if(worldLoot[i].owner===group)worldLoot.splice(i,1);group.traverse(o=>{if(o.geometry&&o.geometry!==leafGeo&&o.geometry!==grassGeo&&o.geometry!==tallGrassGeo&&o.geometry!==tileFernGeometry&&o.geometry!==resourceGeometry.wood&&o.geometry!==resourceGeometry.herb&&o.geometry!==resourceGeometry.mushroom)o.geometry.dispose?.()});for(let i=worldTrees.length-1;i>=0;i--)if(worldTrees[i].owner===group)worldTrees.splice(i,1);worldTiles.delete(key)}}
 }
-let collectedWood=0,collectedHerbs=0,collectedMushrooms=0;
-function updateResourceHud(){const el=document.getElementById('resources');if(el)el.textContent='ДЕРЕВО: '+collectedWood+' · ТРАВЫ: '+collectedHerbs+' · ГРИБЫ: '+collectedMushrooms}
+let collectedWood=0,collectedHerbs=0,collectedMushrooms=0,collectedStone=0,collectedBerries=0,hasAxe=false;
+function updateResourceHud(){const el=document.getElementById('resources');if(el)el.textContent='ДЕРЕВО: '+collectedWood+' · КАМЕНЬ: '+collectedStone+' · ТРАВЫ: '+collectedHerbs+' · ГРИБЫ: '+collectedMushrooms+' · ЯГОДЫ: '+collectedBerries}
 const campfires=[];
 function craftCampfire(){
  if(collectedWood<3){say('ДЛЯ КОСТРА НУЖНО 3 ЕДИНИЦЫ ДЕРЕВА');return}
@@ -119,11 +129,11 @@ function craftCampfire(){
  for(let i=0;i<4;i++){const a=i*Math.PI/2,log=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,1.05,7),logMat);log.rotation.z=Math.PI/2;log.rotation.y=a;log.position.set(Math.cos(a)*.22,.12,Math.sin(a)*.22);g.add(log)}
  for(let i=0;i<7;i++){const a=i/7*Math.PI*2,stone=new THREE.Mesh(new THREE.DodecahedronGeometry(.14,0),stoneMat2);stone.position.set(Math.cos(a)*.55,.1,Math.sin(a)*.55);g.add(stone)}
  const flame=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,7),new THREE.MeshBasicMaterial({color:0xff8a37,transparent:true,opacity:.9}));flame.position.y=.58;g.add(flame);
- const light=new THREE.PointLight(0xff8a42,2.8,13);light.position.y=1.3;g.add(light);g.position.copy(player).add(forward.multiplyScalar(2));g.position.y=0;scene.add(g);campfires.push({g,light,flame,phase:Math.random()*6});say('КОСТЁР РАЗОЖЖЁН · ДЕРЕВО: '+collectedWood);
+ const light=new THREE.PointLight(0xff8a42,2.8,13);light.position.y=1.3;g.add(light);g.position.copy(player).add(forward.multiplyScalar(2));g.position.y=terrainHeight(g.position.x,g.position.z);scene.add(g);campfires.push({g,light,flame,phase:Math.random()*6});say('КОСТЁР РАЗОЖЖЁН · ДЕРЕВО: '+collectedWood);
 }
 
 
-const keys={};let yaw=0,pitch=0,locked=false,charge=100,lightOn=true,signals=0,gameStarted=false;let lastLookX=0,lastLookY=0;const clock=new THREE.Clock();const player=new THREE.Vector3(0,1.7,8);const message=document.getElementById('message');
+const keys={};let yaw=0,pitch=0,locked=false,charge=100,lightOn=true,signals=0,gameStarted=false;let lastLookX=0,lastLookY=0;const clock=new THREE.Clock();const player=new THREE.Vector3(0,terrainHeight(0,8)+1.7,8);const message=document.getElementById('message');
 function say(t){message.textContent=t;message.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>message.style.opacity=0,2300)}
 // Shared swept-circle collision prevents wall clipping and spawn-inside recovery.
 const worldColliders=[{minX:-1,maxX:1.05,minZ:-43.9,maxZ:-43.5},{minX:2.95,maxX:5,minZ:-43.9,maxZ:-43.5},{minX:-1,maxX:5,minZ:-48.5,maxZ:-48.1},{minX:-1,maxX:-.65,minZ:-48.1,maxZ:-43.9},{minX:4.65,maxX:5,minZ:-48.1,maxZ:-43.9},{minX:-.25,maxX:1.35,minZ:-48.05,maxZ:-45.55},{minX:2.85,maxX:4.05,minZ:-47.75,maxZ:-46.7},{minX:2.95,maxX:3.95,minZ:-45.75,maxZ:-45.05}];
@@ -181,6 +191,7 @@ grassGeo.setAttribute('color',new THREE.Float32BufferAttribute(grassColors,3));
 grassGeo.setIndex(grassIndices);
 grassGeo.computeVertexNormals();
 const grassMat=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:1});
+const tallGrassGeo=grassGeo.clone();{const a=tallGrassGeo.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,a.getY(i)*2.35);a.needsUpdate=true;tallGrassGeo.computeVertexNormals()}
 grassMat.onBeforeCompile=s=>{
   s.uniforms.uTime={value:0};
   s.uniforms.uPlayer={value:new THREE.Vector3()};
@@ -228,6 +239,7 @@ function addChunkedInstances(geometry,material,instances,cellSize,maxDrawDistanc
   }
 }
 
+const berryGeo=new THREE.SphereGeometry(.075,8,6),berryMat=new THREE.MeshStandardMaterial({color:0x501e29,roughness:.8});
 const grassInstances=[];
 const dummy=new THREE.Object3D(),grassTint=new THREE.Color();
 for(let i=0;i<10500;i++){
@@ -244,18 +256,18 @@ for(let i=0;i<10500;i++){
 addChunkedInstances(grassGeo,grassMat,grassInstances,30,78);
 // Fern-like bushes: curved stems and clusters of varied leaves. Each bush gets subtle wind motion.
 const bushMat=new THREE.MeshStandardMaterial({color:0x253b29,roughness:1,side:THREE.DoubleSide});const leafMat=new THREE.MeshStandardMaterial({color:0x385438,roughness:1,side:THREE.DoubleSide});
-const bushes=[];function makeBush(x,z,scale=1){const g=new THREE.Group();g.position.set(x,0,z);const stemMat=new THREE.MeshStandardMaterial({color:0x3a3022});for(let j=0;j<7;j++){const a=j/7*Math.PI*2+Math.random()*.3,len=(.65+Math.random()*.65)*scale;const stem=new THREE.Mesh(new THREE.CylinderGeometry(.018*scale,.035*scale,len,8),stemMat);stem.position.set(Math.cos(a)*len*.35,len*.38,Math.sin(a)*len*.35);stem.rotation.z=-Math.cos(a)*.7;stem.rotation.x=Math.sin(a)*.7;g.add(stem);for(let k=0;k<4;k++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.22*scale,10,8),Math.random()>.5?leafMat:bushMat);leaf.scale.set(1.35,.45,.72);const t=(k+1)/5;leaf.position.set(Math.cos(a)*len*t,len*.22+Math.sin(t*Math.PI)*.28*scale,Math.sin(a)*len*t);leaf.rotation.y=a;g.add(leaf)}}scene.add(g);registerVisibilityObject(g,x,z);bushes.push({g,x,z,phase:Math.random()*6})}
+const bushes=[];function makeBush(x,z,scale=1){const g=new THREE.Group();g.position.set(x,terrainHeight(x,z),z);const stemMat=new THREE.MeshStandardMaterial({color:0x3a3022});for(let j=0;j<7;j++){const a=j/7*Math.PI*2+Math.random()*.3,len=(.65+Math.random()*.65)*scale;const stem=new THREE.Mesh(new THREE.CylinderGeometry(.018*scale,.035*scale,len,8),stemMat);stem.position.set(Math.cos(a)*len*.35,len*.38,Math.sin(a)*len*.35);stem.rotation.z=-Math.cos(a)*.7;stem.rotation.x=Math.sin(a)*.7;g.add(stem);for(let k=0;k<4;k++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.22*scale,10,8),Math.random()>.5?leafMat:bushMat);leaf.scale.set(1.35,.45,.72);const t=(k+1)/5;leaf.position.set(Math.cos(a)*len*t,len*.22+Math.sin(t*Math.PI)*.28*scale,Math.sin(a)*len*t);leaf.rotation.y=a;g.add(leaf)}}const berries=[];for(let n=0;n<5;n++){const berry=new THREE.Mesh(berryGeo,berryMat);berry.position.set((Math.random()-.5)*.9,.35+Math.random()*.55,(Math.random()-.5)*.9);g.add(berry);berries.push(berry)}scene.add(g);registerVisibilityObject(g,x,z);bushes.push({g,x,z,phase:Math.random()*6,berries,berryReadyAt:0})}
 for(let i=0;i<115;i++){let x=(Math.random()-.5)*76,z=(Math.random()-.5)*90;if(Math.abs(x)<5&&z> -50&&z<16)continue;makeBush(x,z,.65+Math.random()*1.1)}
 // Trees with layered silhouettes.
 const bark=new THREE.MeshStandardMaterial({color:0x494236,map:barkTexture,bumpMap:barkTexture,bumpScale:.19,roughness:.96}),pine=new THREE.MeshStandardMaterial({color:0x294632,roughness:.92,side:THREE.DoubleSide});
 const leafGeo=new THREE.BufferGeometry();
 leafGeo.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0, -.18,.12,0, -.42,0,0, -.18,-.12,0, 0,0,.035],3));
 leafGeo.setIndex([0,1,4,1,2,4,2,3,4,3,0,4]);leafGeo.computeVertexNormals();
-for(let i=0;i<155;i++){let x=(Math.random()-.5)*105,z=(Math.random()-.5)*110;if((Math.abs(x)<7&&z> -45&&z<18)||(Math.abs(x-2)<5&&z>-51&&z<-41))continue;const h=7+Math.random()*12,baseRadius=.35+Math.random()*.3;worldColliders.push({minX:x-baseRadius,maxX:x+baseRadius,minZ:z-baseRadius,maxZ:z+baseRadius});const tree=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18+Math.random()*.2,baseRadius,h,12,3),bark);trunk.position.set(0,h/2-.1,0);trunk.castShadow=true;trunk.receiveShadow=true;tree.add(trunk);
+for(let i=0;i<155;i++){let x=(Math.random()-.5)*105,z=(Math.random()-.5)*110;if((Math.abs(x)<7&&z> -45&&z<18)||(Math.abs(x-2)<5&&z>-51&&z<-41))continue;const h=7+Math.random()*12,baseRadius=.35+Math.random()*.3;const treeCollider={minX:x-baseRadius,maxX:x+baseRadius,minZ:z-baseRadius,maxZ:z+baseRadius};worldColliders.push(treeCollider);const tree=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18+Math.random()*.2,baseRadius,h,12,3),bark);trunk.position.set(0,h/2-.1,0);trunk.castShadow=true;trunk.receiveShadow=true;tree.add(trunk);
 const branchMat=bark;for(let b=0;b<11;b++){const y=h*(.34+b*.052),a=b*2.399,reach=(1.25+Math.random()*1.15)*(h/12),branch=new THREE.Mesh(new THREE.CylinderGeometry(.035,.095,reach,6),branchMat);branch.position.set(Math.cos(a)*reach*.42,y+reach*.28,Math.sin(a)*reach*.42);branch.rotation.z=Math.cos(a)*-.82;branch.rotation.x=Math.sin(a)*.82;branch.castShadow=true;tree.add(branch)}
 const foliage=new THREE.InstancedMesh(leafGeo,pine,260),leafDummy=new THREE.Object3D(),leafColor=new THREE.Color();
 for(let leaf=0;leaf<260;leaf++){const y=h*(.32+Math.random()*.65),crownRadius=(2.25*(1-Math.pow((y/h-.32)/.68,1.2))+.22)*(h/12),angle=Math.random()*Math.PI*2,rad=Math.sqrt(Math.random())*crownRadius;leafDummy.position.set(Math.cos(angle)*rad,y,Math.sin(angle)*rad);const size=.72+Math.random()*.9;leafDummy.scale.set(size,size*(.75+Math.random()*.55),size);leafDummy.rotation.set((Math.random()-.5)*1.8,angle+(Math.random()-.5)*1.2,(Math.random()-.5)*1.8);leafDummy.updateMatrix();foliage.setMatrixAt(leaf,leafDummy.matrix);leafColor.setHSL(.255+Math.random()*.075,.34+Math.random()*.28,.13+Math.random()*.13);foliage.setColorAt(leaf,leafColor)}
-foliage.instanceMatrix.needsUpdate=true;if(foliage.instanceColor)foliage.instanceColor.needsUpdate=true;foliage.castShadow=true;foliage.receiveShadow=true;tree.add(foliage);tree.position.set(x,0,z);scene.add(tree);registerVisibilityObject(tree,x,z)}
+foliage.instanceMatrix.needsUpdate=true;if(foliage.instanceColor)foliage.instanceColor.needsUpdate=true;foliage.castShadow=true;foliage.receiveShadow=true;tree.add(foliage);tree.position.set(x,terrainHeight(x,z),z);scene.add(tree);registerVisibilityObject(tree,x,z);worldTrees.push({mesh:tree,wx:x,wz:z,owner:null,collider:treeCollider,chops:0,felled:false})}
 // Chunked forest-floor instances can be culled independently by camera frustum.
 const logGeo=new THREE.CylinderGeometry(.13,.19,1,7);
 const logMat=new THREE.MeshStandardMaterial({color:0x332b20,map:barkTexture,bumpMap:barkTexture,bumpScale:.12,roughness:1});
@@ -266,7 +278,7 @@ const detailDummy=new THREE.Object3D();
 const logInstances=[],stumpInstances=[],stoneInstances=[];
 for(let i=0;i<95;i++){
   const x=(Math.random()-.5)*92,z=(Math.random()-.5)*100;
-  detailDummy.position.set(x,.18,z);
+  detailDummy.position.set(x,terrainHeight(x,z)+.18,z);
   detailDummy.rotation.set(Math.random()*.25,Math.random()*Math.PI,Math.PI/2+(Math.random()-.5)*.12);
   const len=1.8+Math.random()*4;
   detailDummy.scale.set(.8+Math.random()*.7,len,.8+Math.random()*.7);
@@ -278,7 +290,7 @@ for(let i=0;i<64;i++){
   if(Math.abs(x-2)<5&&z>-51&&z<-41)continue;
   const stumpScale=.7+Math.random()*.7;
   worldColliders.push({minX:x-.42*stumpScale,maxX:x+.42*stumpScale,minZ:z-.42*stumpScale,maxZ:z+.42*stumpScale});
-  detailDummy.position.set(x,.28,z);
+  detailDummy.position.set(x,terrainHeight(x,z)+.28,z);
   detailDummy.rotation.set(0,Math.random()*Math.PI,0);
   detailDummy.scale.set(stumpScale,.6+Math.random()*.6,stumpScale);
   detailDummy.updateMatrix();
@@ -286,7 +298,7 @@ for(let i=0;i<64;i++){
 }
 for(let i=0;i<520;i++){
   const x=(Math.random()-.5)*100,z=(Math.random()-.5)*105;
-  detailDummy.position.set(x,.12+Math.random()*.12,z);
+  detailDummy.position.set(x,terrainHeight(x,z)+.12+Math.random()*.12,z);
   detailDummy.rotation.set(Math.random(),Math.random()*Math.PI,Math.random());
   const sc=.35+Math.random()*1.2;
   detailDummy.scale.set(sc,sc*.6,sc);
@@ -302,7 +314,7 @@ const mushroomCap=new THREE.SphereGeometry(.13,8,6);
 const stemMat=new THREE.MeshStandardMaterial({color:0xc2b99c,roughness:1});
 const capMat=new THREE.MeshStandardMaterial({color:0x8b4935,roughness:.8});
 const mushrooms=new THREE.Group();
-for(let i=0;i<180;i++){const x=(Math.random()-.5)*82,z=(Math.random()-.5)*92;if(Math.abs(x)<5&&z>-48&&z<15)continue;const cluster=new THREE.Group();const n=2+Math.floor(Math.random()*4);for(let j=0;j<n;j++){const stem=new THREE.Mesh(mushroomStem,stemMat);stem.position.set((Math.random()-.5)*.38,.09,(Math.random()-.5)*.38);const cap=new THREE.Mesh(mushroomCap,capMat);cap.scale.y=.48;cap.position.set(stem.position.x,.2,stem.position.z);cluster.add(stem,cap)}cluster.position.set(x,0,z);mushrooms.add(cluster);registerVisibilityObject(cluster,x,z)}
+for(let i=0;i<180;i++){const x=(Math.random()-.5)*82,z=(Math.random()-.5)*92;if(Math.abs(x)<5&&z>-48&&z<15)continue;const cluster=new THREE.Group();const n=2+Math.floor(Math.random()*4);for(let j=0;j<n;j++){const stem=new THREE.Mesh(mushroomStem,stemMat);stem.position.set((Math.random()-.5)*.38,.09,(Math.random()-.5)*.38);const cap=new THREE.Mesh(mushroomCap,capMat);cap.scale.y=.48;cap.position.set(stem.position.x,.2,stem.position.z);cluster.add(stem,cap)}cluster.position.set(x,terrainHeight(x,z),z);mushrooms.add(cluster);registerVisibilityObject(cluster,x,z)}
 scene.add(mushrooms);
 // Procedural atmospheric sky with a natural horizon gradient.
 scene.background=null;
@@ -326,7 +338,7 @@ rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));
 const rainMat=new THREE.LineBasicMaterial({color:0x9eafb0,transparent:true,opacity:0,depthWrite:false});
 const rain=new THREE.LineSegments(rainGeo,rainMat);rain.frustumCulled=false;scene.add(rain);
 // Walk-in ranger cabin: separate wall meshes leave a real doorway and interior floor.
-const cabin=new THREE.Group();cabin.position.set(2,0,-46);
+const cabin=new THREE.Group();cabin.position.set(2,terrainHeight(2,-46),-46);
 const wood=new THREE.MeshStandardMaterial({color:0x514333,roughness:.94});
 const innerWood=new THREE.MeshStandardMaterial({color:0x30291f,roughness:1});
 const roofMat=new THREE.MeshStandardMaterial({color:0x20231d,roughness:.96});
@@ -364,14 +376,14 @@ const winGlow=new THREE.PointLight(0xffb95c,1.4,5);winGlow.position.set(-2.2,1.8
 scene.add(cabin);
 // Porch, worn entry mat and a small cold fireplace make the cabin read as a usable shelter.
 const porchMat=new THREE.MeshStandardMaterial({color:0x403427,roughness:1});
-for(let step=0;step<2;step++){const stair=new THREE.Mesh(new THREE.BoxGeometry(2.35,.2,.48),porchMat);stair.position.set(2,.1+step*.14,-43.2+step*.43);stair.castShadow=true;stair.receiveShadow=true;scene.add(stair)}
+for(let step=0;step<2;step++){const stair=new THREE.Mesh(new THREE.BoxGeometry(2.35,.2,.48),porchMat);stair.position.set(2,terrainHeight(2,-43.2+step*.43)+.1+step*.14,-43.2+step*.43);stair.castShadow=true;stair.receiveShadow=true;scene.add(stair)}
 const rug=new THREE.Mesh(new THREE.BoxGeometry(2.15,.035,1.7),new THREE.MeshStandardMaterial({color:0x343b30,roughness:1}));rug.position.set(2,.19,-45.65);cabin.add(rug);
 const fireplace=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.05,.42),new THREE.MeshStandardMaterial({color:0x292b27,roughness:1}));fireplace.position.set(0,.58,-2.03);cabin.add(fireplace);
 const hearthGlow=new THREE.PointLight(0xff6a2b,1.1,5);hearthGlow.position.set(0,.85,-1.55);cabin.add(hearthGlow);
 const ember=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasicMaterial({color:0xff8a35}));ember.position.set(0,.72,-1.78);cabin.add(ember);
-const glow=new THREE.PointLight(0xffa94d,2.2,12);glow.position.set(2,2,-43.4);scene.add(glow);
+const glow=new THREE.PointLight(0xffa94d,2.2,12);glow.position.set(2,terrainHeight(2,-43.4)+2,-43.4);scene.add(glow);
 // Signal posts to discover.
-const posts=[];for(const [x,z] of [[-9,-12],[10,-30],[-5,-52]]){const p=new THREE.Group();p.position.set(x,0,z);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,2.8,7),bark);pole.position.y=1.4;p.add(pole);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.22,8,8),new THREE.MeshBasicMaterial({color:0x426c5a}));lamp.position.y=2.9;p.add(lamp);const pl=new THREE.PointLight(0x5c9874,.45,6);pl.position.y=2.8;p.add(pl);scene.add(p);posts.push({p,lamp,pl,active:false})}
+const posts=[];for(const [x,z] of [[-9,-12],[10,-30],[-5,-52]]){const p=new THREE.Group();p.position.set(x,terrainHeight(x,z),z);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,2.8,7),bark);pole.position.y=1.4;p.add(pole);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.22,8,8),new THREE.MeshBasicMaterial({color:0x426c5a}));lamp.position.y=2.9;p.add(lamp);const pl=new THREE.PointLight(0x5c9874,.45,6);pl.position.y=2.8;p.add(pl);scene.add(p);posts.push({p,lamp,pl,active:false})}
 const animal=new THREE.Group();const deerMat=new THREE.MeshStandardMaterial({color:0x756044,roughness:.96}),darkDeer=new THREE.MeshStandardMaterial({color:0x382d22,roughness:1}),antlerMat=new THREE.MeshStandardMaterial({color:0x9a8768,roughness:1});
 const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.92,6,10),deerMat);torso.rotation.x=Math.PI/2;torso.scale.set(.85,.82,.78);torso.position.y=1.25;animal.add(torso);
 const chest=new THREE.Mesh(new THREE.SphereGeometry(.43,12,10),deerMat);chest.scale.set(.78,1.12,.82);chest.position.set(0,1.38,-.48);animal.add(chest);
@@ -381,7 +393,7 @@ const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),darkDeer);muzzle.
 for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.09,.36,7),deerMat);ear.position.set(side*.24,2.3,-.88);ear.rotation.z=side*-.7;animal.add(ear);const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),new THREE.MeshBasicMaterial({color:0xf2d9a0}));eye.position.set(side*.225,2.17,-1.02);animal.add(eye);const antler=new THREE.Group(),stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.055,.62,6),antlerMat);stem.position.y=.31;antler.add(stem);for(let k=0;k<3;k++){const tine=new THREE.Mesh(new THREE.CylinderGeometry(.012,.028,.28,5),antlerMat);tine.position.set(side*.09,.36+k*.1,-.02);tine.rotation.z=side*.55;antler.add(tine)}antler.position.set(side*.16,2.32,-.91);animal.add(antler)}
 const deerLegs=[];for(const x of [-.25,.25])for(const z of [-.78,.36]){const leg=new THREE.Group(),upper=new THREE.Mesh(new THREE.CylinderGeometry(.075,.095,.48,8),deerMat),lower=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,.48,7),darkDeer);upper.position.y=-.24;lower.position.y=-.69;leg.add(upper,lower);leg.position.set(x,.92,z);animal.add(leg);deerLegs.push(leg)}
 const tail=new THREE.Mesh(new THREE.ConeGeometry(.12,.35,7),darkDeer);tail.position.set(0,1.38,.76);tail.rotation.x=-.9;animal.add(tail);
-animal.position.set(-13,0,-23);scene.add(animal);let deerTimer=7,deerVisible=false,deerState='hidden',deerStateTimer=0;
+animal.position.set(-13,terrainHeight(-13,-23),-23);scene.add(animal);let deerTimer=7,deerVisible=false,deerState='hidden',deerStateTimer=0;
 const wolf=new THREE.Group(),wolfMat=new THREE.MeshStandardMaterial({color:0x303631,roughness:1}),wolfDark=new THREE.MeshStandardMaterial({color:0x171d1a,roughness:1}),wolfEyeMat=new THREE.MeshBasicMaterial({color:0xc7ba86});
 const wolfBody=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.82,5,9),wolfMat);wolfBody.rotation.x=Math.PI/2;wolfBody.scale.set(.9,.82,.88);wolfBody.position.y=.92;wolf.add(wolfBody);
 const wolfNeck=new THREE.Mesh(new THREE.SphereGeometry(.37,10,8),wolfMat);wolfNeck.scale.set(.9,1.05,.9);wolfNeck.position.set(0,1.12,-.48);wolf.add(wolfNeck);
@@ -468,7 +480,7 @@ document.addEventListener('keyup',e=>keys[e.code]=false);
 function saveGame(){try{localStorage.setItem('lost-woods-save-v1',JSON.stringify({version:1,player:{x:player.x,y:player.y,z:player.z},yaw,pitch,charge,lightOn,signals,posts:posts.map(q=>q.active),cabinDoorOpen,savedAt:Date.now()}))}catch(error){console.warn('Save unavailable:',error)}}
 function loadGame(){try{const raw=localStorage.getItem('lost-woods-save-v1');if(!raw)return;const data=JSON.parse(raw);if(!data||data.version>1)return;if(data.player&&Number.isFinite(data.player.x)&&Number.isFinite(data.player.z)){player.set(data.player.x,1.7,data.player.z)}if(Number.isFinite(data.yaw))yaw=data.yaw;if(Number.isFinite(data.pitch))pitch=Math.max(-1.25,Math.min(1.25,data.pitch));if(Number.isFinite(data.charge))charge=Math.max(0,Math.min(100,data.charge));setCabinDoor(data.cabinDoorOpen===true);openDoor.rotation.y=openDoor.userData.targetY;lightOn=data.lightOn!==false&&charge>0;if(Array.isArray(data.posts)){data.posts.forEach((active,i)=>{if(active&&posts[i]){posts[i].active=true;posts[i].lamp.material.color.set(0xb8d99a);posts[i].pl.color.set(0x8fcf91);posts[i].pl.intensity=2.5;signals++}})}else if(Number.isFinite(data.signals)){signals=Math.max(0,Math.min(3,data.signals));posts.forEach((q,i)=>{if(i<signals){q.active=true;q.lamp.material.color.set(0xb8d99a);q.pl.color.set(0x8fcf91);q.pl.intensity=2.5}})}document.getElementById('objective').textContent='СИГНАЛЫ: '+signals+' / 3';document.getElementById('charge').style.width=charge+'%';flashlight.visible=lightOn;if(signals>0)say('СОХРАНЁННЫЙ ПРОГРЕСС ВОССТАНОВЛЕН')}catch(error){console.warn('Save data could not be loaded:',error)}}
 function resetGameProgress(){
- player.set(0,1.7,8);yaw=0;pitch=0;charge=100;lightOn=true;signals=0;setCabinDoor(false);openDoor.rotation.y=0;
+ player.set(0,terrainHeight(0,8)+1.7,8);yaw=0;pitch=0;charge=100;lightOn=true;signals=0;setCabinDoor(false);openDoor.rotation.y=0;
  posts.forEach(q=>{q.active=false;q.lamp.material.color.set(0x426c5a);q.pl.color.set(0x5c9874);q.pl.intensity=.45});
  document.getElementById('objective').textContent='СИГНАЛЫ: 0 / 3';
  document.getElementById('charge').style.width='100%';
@@ -494,13 +506,13 @@ function interact(){
   else say('НИЧЕГО НЕ НАЙДЕНО. ПОСМОТРИ ВНИМАТЕЛЬНЕЕ.');
 }
 }
-function animate(){requestAnimationFrame(animate);updateWorldStreaming();const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;const inCabin=Math.abs(player.x-2)<2.15&&player.z>-47.8&&player.z<-44.15;const nearCabinDoor=Math.abs(player.x-2)<2.2&&player.z>-44.9&&player.z<-42.4;const doorPrompt=document.getElementById('doorPrompt');doorPrompt.textContent=inCabin?'СТОРОЖКА · E — ОТДОХНУТЬ':(cabinDoorOpen?'СТОРОЖКА · E — ЗАКРЫТЬ ДВЕРЬ':'СТОРОЖКА · E — ОТКРЫТЬ ДВЕРЬ');doorPrompt.style.opacity=gameStarted&&(inCabin||nearCabinDoor)?1:0;openDoor.rotation.y+=(openDoor.userData.targetY-openDoor.rotation.y)*Math.min(1,dt*5);hearthGlow.intensity=1.0+Math.sin(t*4.2)*.16+Math.sin(t*7.1)*.08;ember.scale.setScalar(.9+Math.sin(t*5.4)*.12);for(const chunk of renderChunks){const dx=chunk.position.x-player.x,dz=chunk.position.z-player.z;chunk.visible=dx*dx+dz*dz<chunk.userData.maxDrawDistance*chunk.userData.maxDrawDistance;}if(gameStarted){saveClock+=dt;if(saveClock>=8){saveClock=0;saveGame()}camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(move.lengthSq()>0){move.normalize().multiplyScalar((keys.ShiftLeft?7.2:4.1)*dt);movePlayerWithCollisions(move)}camera.position.copy(player);if(lightOn){charge=Math.max(0,charge-dt*.65);if(charge===0){lightOn=false;flashlight.visible=false;say('ФОНАРЬ РАЗРЯЖЕН')}}else charge=Math.min(100,charge+dt*.13);document.getElementById('charge').style.width=charge+'%';const sh=grassMat.userData.shader;if(sh){sh.uniforms.uTime.value=t;sh.uniforms.uPlayer.value.copy(player)}for(const b of bushes){if(!b.g.visible)continue;const d=Math.hypot(player.x-b.x,player.z-b.z);b.g.rotation.z=Math.sin(t*1.4+b.phase)*.025+(d<2?Math.sign(b.x-player.x)*.18*(1-d/2):0);b.g.rotation.x=Math.cos(t*1.1+b.phase)*.018}deerTimer-=dt;
+function animate(){requestAnimationFrame(animate);updateWorldStreaming();const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;const inCabin=Math.abs(player.x-2)<2.15&&player.z>-47.8&&player.z<-44.15;const nearCabinDoor=Math.abs(player.x-2)<2.2&&player.z>-44.9&&player.z<-42.4;const doorPrompt=document.getElementById('doorPrompt');doorPrompt.textContent=inCabin?'СТОРОЖКА · E — ОТДОХНУТЬ':(cabinDoorOpen?'СТОРОЖКА · E — ЗАКРЫТЬ ДВЕРЬ':'СТОРОЖКА · E — ОТКРЫТЬ ДВЕРЬ');doorPrompt.style.opacity=gameStarted&&(inCabin||nearCabinDoor)?1:0;openDoor.rotation.y+=(openDoor.userData.targetY-openDoor.rotation.y)*Math.min(1,dt*5);hearthGlow.intensity=1.0+Math.sin(t*4.2)*.16+Math.sin(t*7.1)*.08;ember.scale.setScalar(.9+Math.sin(t*5.4)*.12);for(const chunk of renderChunks){const dx=chunk.position.x-player.x,dz=chunk.position.z-player.z;chunk.visible=dx*dx+dz*dz<chunk.userData.maxDrawDistance*chunk.userData.maxDrawDistance;}if(gameStarted){saveClock+=dt;if(saveClock>=8){saveClock=0;saveGame()}camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(move.lengthSq()>0){move.normalize().multiplyScalar((keys.ShiftLeft?7.2:4.1)*dt);movePlayerWithCollisions(move)}player.y=terrainHeight(player.x,player.z)+1.7;camera.position.copy(player);if(lightOn){charge=Math.max(0,charge-dt*.65);if(charge===0){lightOn=false;flashlight.visible=false;say('ФОНАРЬ РАЗРЯЖЕН')}}else charge=Math.min(100,charge+dt*.13);document.getElementById('charge').style.width=charge+'%';const sh=grassMat.userData.shader;if(sh){sh.uniforms.uTime.value=t;sh.uniforms.uPlayer.value.copy(player)}for(const b of bushes){if(!b.g.visible)continue;const d=Math.hypot(player.x-b.x,player.z-b.z);b.g.rotation.z=Math.sin(t*1.4+b.phase)*.025+(d<2?Math.sign(b.x-player.x)*.18*(1-d/2):0);b.g.rotation.x=Math.cos(t*1.1+b.phase)*.018}deerTimer-=dt;
 if(deerTimer<=0&&!deerVisible){
  deerTimer=18+Math.random()*22;
  deerVisible=Math.random()>.22;
  if(deerVisible){
   const angle=Math.random()*Math.PI*2,distance=22+Math.random()*12;
-  animal.position.set(player.x+Math.cos(angle)*distance,0,player.z+Math.sin(angle)*distance);
+  animal.position.set(player.x+Math.cos(angle)*distance,terrainHeight(player.x+Math.cos(angle)*distance,player.z+Math.sin(angle)*distance),player.z+Math.sin(angle)*distance);
   animal.visible=true;deerState='graze';deerStateTimer=5+Math.random()*9;
  }else animal.visible=false;
 }
@@ -508,12 +520,12 @@ if(deerVisible){
  const dx=player.x-animal.position.x,dz=player.z-animal.position.z,distance=Math.hypot(dx,dz);
  if(distance<14&&deerState!=='flee'){deerState='flee';deerStateTimer=4+Math.random()*2;if(Math.random()<.35)say('В КУСТАХ ЧТО-ТО ЗАМЕТИЛО ТЕБЯ')}
  if(deerState==='flee'){
-  const inv=Math.max(distance,.001);animal.position.x-=dx/inv*dt*8.5;animal.position.z-=dz/inv*dt*8.5;deerStateTimer-=dt;
+  const inv=Math.max(distance,.001);animal.position.x-=dx/inv*dt*8.5;animal.position.z-=dz/inv*dt*8.5;animal.position.y=terrainHeight(animal.position.x,animal.position.z);deerStateTimer-=dt;
   if(distance>38||deerStateTimer<=0){deerVisible=false;animal.visible=false;deerTimer=12+Math.random()*18}
  }else{
   deerStateTimer-=dt;
   const wander=Math.sin(t*.34)*.22;
-  animal.position.x+=Math.cos(t*.7)*dt*.24;animal.position.z+=Math.sin(t*.53)*dt*.24;
+  animal.position.x+=Math.cos(t*.7)*dt*.24;animal.position.z+=Math.sin(t*.53)*dt*.24;animal.position.y=terrainHeight(animal.position.x,animal.position.z);
   if(deerStateTimer<=0)deerStateTimer=4+Math.random()*8;
   animal.rotation.y=Math.atan2(-Math.cos(t*.7+wander),Math.sin(t*.53+wander));
  }
@@ -522,13 +534,13 @@ if(deerVisible){
  if(distance>55){deerVisible=false;animal.visible=false;deerTimer=10+Math.random()*16}
 wolfTimer-=dt;
 if(wolfTimer<=0&&!wolf.visible){
- const a=Math.random()*Math.PI*2,d=28+Math.random()*18;wolf.position.set(player.x+Math.cos(a)*d,0,player.z+Math.sin(a)*d);wolf.visible=true;wolfState='watch';wolfStateTimer=5+Math.random()*6;wolfTimer=48+Math.random()*42;
+ const a=Math.random()*Math.PI*2,d=28+Math.random()*18;wolf.position.set(player.x+Math.cos(a)*d,terrainHeight(player.x+Math.cos(a)*d,player.z+Math.sin(a)*d),player.z+Math.sin(a)*d);wolf.visible=true;wolfState='watch';wolfStateTimer=5+Math.random()*6;wolfTimer=48+Math.random()*42;
  if(Math.random()>.45)say('ИЗ ЛЕСА ДОНОСИТСЯ ДАЛЁКИЙ ВОЙ...');playDistantHowl();
 }
 if(wolf.visible){
  const wx=player.x-wolf.position.x,wz=player.z-wolf.position.z,wd=Math.hypot(wx,wz),toWolf=new THREE.Vector3(-wx,0,-wz).normalize(),lookDir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),inBeam=lightOn&&toWolf.dot(lookDir)>.84&&wd<34;
  if(wolfState==='watch'){wolfStateTimer-=dt;if(wd<15||inBeam){wolfState='flee';say(inBeam?'СВЕТ ФОНАРЯ ВЫХВАТИЛ ИЗ ТЬМЫ ВОЛКА':'ВОЛК РЕЗКО СРЫВАЕТСЯ С МЕСТА')}else if(wolfStateTimer<=0){wolfState='flee'}}
- if(wolfState==='flee'){const inv=Math.max(wd,.001);wolf.position.x-=wx/inv*dt*9;wolf.position.z-=wz/inv*dt*9;for(let i=0;i<wolfLegs.length;i++)wolfLegs[i].rotation.x=Math.sin(t*12+i*Math.PI)*.45;if(wd>62){wolf.visible=false;wolfTimer=32+Math.random()*36}}
+ if(wolfState==='flee'){const inv=Math.max(wd,.001);wolf.position.x-=wx/inv*dt*9;wolf.position.z-=wz/inv*dt*9;wolf.position.y=terrainHeight(wolf.position.x,wolf.position.z);for(let i=0;i<wolfLegs.length;i++)wolfLegs[i].rotation.x=Math.sin(t*12+i*Math.PI)*.45;if(wd>62){wolf.visible=false;wolfTimer=32+Math.random()*36}}
  else{wolf.rotation.y=Math.atan2(wx,wz);for(let i=0;i<wolfLegs.length;i++)wolfLegs[i].rotation.x=Math.sin(t*2+i*Math.PI)*.025}
  if(wd>72){wolf.visible=false;wolfTimer=30+Math.random()*35}
 }
