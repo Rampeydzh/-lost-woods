@@ -237,6 +237,12 @@ const doorFrameMat=new THREE.MeshStandardMaterial({color:0x211b15,roughness:.9})
 addCabinPart(new THREE.BoxGeometry(.16,3.05,.18),doorFrameMat,-.98,1.52,2.43);
 addCabinPart(new THREE.BoxGeometry(.16,3.05,.18),doorFrameMat,.98,1.52,2.43);
 addCabinPart(new THREE.BoxGeometry(2.12,.18,.2),doorFrameMat,0,3.02,2.43);
+const openDoor=new THREE.Group();openDoor.position.set(-.95,1.48,2.43);openDoor.rotation.y=-Math.PI/2;cabin.add(openDoor);
+const doorLeaf=new THREE.Mesh(new THREE.BoxGeometry(1.82,2.88,.12),new THREE.MeshStandardMaterial({color:0x493724,roughness:.92}));doorLeaf.position.x=.91;doorLeaf.castShadow=true;doorLeaf.receiveShadow=true;openDoor.add(doorLeaf);
+for(let panel=0;panel<3;panel++){const groove=new THREE.Mesh(new THREE.BoxGeometry(.045,2.55,.014),new THREE.MeshStandardMaterial({color:0x30271e,roughness:1}));groove.position.set(.91-.48+panel*.48,0,.067);openDoor.add(groove)}
+const handle=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),new THREE.MeshStandardMaterial({color:0x9a865c,metalness:.72,roughness:.32}));handle.position.set(.2,-.05,.085);openDoor.add(handle);
+const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=128;const signCtx=signCanvas.getContext('2d');signCtx.fillStyle='#211d16';signCtx.fillRect(0,0,512,128);signCtx.strokeStyle='#a18b62';signCtx.lineWidth=6;signCtx.strokeRect(8,8,496,112);signCtx.fillStyle='#e2d2aa';signCtx.font='bold 42px Georgia';signCtx.textAlign='center';signCtx.textBaseline='middle';signCtx.fillText('RANGER STATION',256,66);
+const signTexture=new THREE.CanvasTexture(signCanvas);const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.5,.62),new THREE.MeshBasicMaterial({map:signTexture}));sign.position.set(0,3.42,2.54);cabin.add(sign);
 const win=addCabinPart(new THREE.PlaneGeometry(1.05,1),new THREE.MeshBasicMaterial({color:0xffc36b}),-2.645,1.9,-.35,false);win.rotation.y=-Math.PI/2;
 const bed=addCabinPart(new THREE.BoxGeometry(1.35,.34,2.1),innerWood,-1.45,.42,-.85);
 addCabinPart(new THREE.BoxGeometry(1.42,.14,2.18),new THREE.MeshStandardMaterial({color:0x68766b,roughness:1}),-1.45,.66,-.85,false);
