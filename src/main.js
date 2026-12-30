@@ -487,22 +487,13 @@ function setDayNight(dt) {
 }
 
 function updateSurvival(dt) {
-  const insideCabin = Math.abs(playerPosition.x) < 3.4 && playerPosition.z > -34.3 && playerPosition.z < -28.2;
-  const nearFire = campfires.some(f => distance2D(playerPosition, f.position) < 5);
-  tickSurvival(state, dt, {
-    moving: movement.lengthSq() > .001,
-    sprinting: isSprinting && movement.lengthSq() > .001,
-    flashlightOn: state.flashlightOn,
-  }, { rain: rainLevel, sheltered: insideCabin || tents.some(t => distance2D(playerPosition, t.position) < 3.3), nearFire });
-  if (state.stamina <= 0.5) sprintLocked = true;
-  if (sprintLocked && state.stamina >= 23) sprintLocked = false;
-  if (state.battery <= 0) state.flashlightOn = false;
-  if (state.health <= 0) {
-    state.health = 62; state.hunger = 48; state.warmth = 62; state.stamina = 80;
-    playerPosition.set(0, terrainHeight(0, -20), -20);
-    say('ТЫ ОЧНУЛСЯ У СТОРОЖКИ'); journal('После потери сил экспедиция продолжена от базы.', 'СОСТОЯНИЕ');
-  }
+  tickSurvival(state,dt,{moving:movement.lengthSq()>.001,sprinting:isSprinting&&movement.lengthSq()>.001,flashlightOn:state.flashlightOn},{rain:0,sheltered:true,nearFire:false});
+  if(state.stamina<=.5)sprintLocked=true;
+  if(sprintLocked&&state.stamina>=23)sprintLocked=false;
+  if(state.battery<=0)state.flashlightOn=false;
+  if(state.health<=0){state.health=75;state.hunger=70;state.warmth=100;state.stamina=100;playerPosition.set(0,0,0);say('АВАРИЙНЫЙ ВОЗВРАТ В НИЖНИЙ ЯРУС');journal('Система вернула тебя в безопасную зону.','АВАРИЙНЫЙ ПРОТОКОЛ');}
 }
+
 function updatePlayer(dt) {
   const input = {
     forward: keys.KeyW || keys.ArrowUp, backward: keys.KeyS || keys.ArrowDown,
@@ -513,7 +504,7 @@ function updatePlayer(dt) {
   const crouching = keys.ControlLeft || keys.ControlRight;
   const sprinting = (keys.ShiftLeft || keys.ShiftRight) && !crouching && !sprintLocked && state.stamina > 1;
   isSprinting = sprinting;
-  const speed = crouching ? 1.65 : sprinting ? 7.0 : 4.0;
+  const speed = crouching ? 1.35 : sprinting ? 5.8 : 3.15;
   const oldX = playerPosition.x, oldZ = playerPosition.z;
   if (movement.lengthSq() > 0) {
     playerPosition.x += movement.x * speed * dt;
@@ -524,8 +515,8 @@ function updatePlayer(dt) {
   // In first-person, the body and the hand-held flashlight follow the view,
   // while movement remains camera-relative (including strafing).
   playerFacing = cameraYaw;
-  playerPosition.x = clamp(playerPosition.x, -210, 210);
-  playerPosition.z = clamp(playerPosition.z, -210, 210);
+  playerPosition.x = clamp(playerPosition.x, -246, 246);
+  playerPosition.z = clamp(playerPosition.z, -246, 246);
   const floor = terrainHeight(playerPosition.x, playerPosition.z);
   if (keys.Space && grounded) { verticalVelocity = 6.2; grounded = false; keys.Space = false; }
   verticalVelocity -= 18 * dt;
@@ -541,69 +532,56 @@ function updatePlayer(dt) {
   updateCamera(dt);
 }
 function updateWorld(dt) {
-  elapsed += dt;
-  wildlife.update(dt, playerPosition, elapsed);
-  rainLevel = Math.max(0, Math.min(1, .5 + .5 * Math.sin(elapsed * .018 - 1.7)));
-  world.rain.update(dt, playerPosition, rainLevel > .61 ? rainLevel : 0);
-  if (world.leafMat.userData.shader) world.leafMat.userData.shader.uniforms.uForestTime.value = elapsed;
-  if (world.grassMat.userData.shader) world.grassMat.userData.shader.uniforms.uForestTime.value = elapsed;
-  for (const fire of campfires) {
-    fire.fuel = Math.max(0, fire.fuel - dt);
-    fire.flame.visible = fire.fuel > 0; fire.light.intensity = fire.fuel > 0 ? 3.2 + Math.sin(elapsed * 8) * .45 : 0;
-    fire.flame.scale.y = .82 + Math.sin(elapsed * 7) * .13;
-  }
-  for (const item of world.interactables) {
-    if (item.type === 'beacon' && item.activated) item.point.intensity = 3.7 + Math.sin(elapsed * 2.8) * .4;
-  }
+  elapsed+=dt;
+  rainLevel=.78+.12*Math.sin(elapsed*.12);
+  world.rain.update(dt,playerPosition,rainLevel);
+  world.update(dt,elapsed);
   setDayNight(dt);
 }
+
 function updateMinimap() {
   renderMap($('miniMap'));
 }
 function beginExpedition(continueSave) {
-  if (continueSave) {
-    const loaded = loadGame();
-    if (!loaded) { state = createPlayerState(); say('СОХРАНЕНИЕ НЕ НАЙДЕНО · НАЧАТА НОВАЯ ЭКСПЕДИЦИЯ'); }
-  } else {
-    state = createPlayerState();
-    collectedIds.clear(); searchedIds.clear(); discoveredSet.clear();
-    for (const fire of campfires) scene.remove(fire.group);
-    for (const tent of tents) scene.remove(tent.group);
-    campfires.length = 0; tents.length = 0;
-    journal('Начата новая экспедиция. Исследуй лес и восстанови связь.', 'СИСТЕМА');
+  if(continueSave){
+    const loaded=loadGame();
+    if(!loaded){state=createPlayerState({x:0,z:0});campaignStage=0;campaignFragments=0;campaignEnding='';campaignComplete=false;discoveredSet.clear();say('СОХРАНЕНИЕ НЕ НАЙДЕНО · НОВЫЙ ПРОТОКОЛ');}
+  }else{
+    state=createPlayerState({x:0,z:0});campaignStage=0;campaignFragments=0;campaignEnding='';campaignComplete=false;
+    collectedIds.clear();searchedIds.clear();discoveredSet.clear();
+    for(const fire of campfires)scene.remove(fire.group);
+    for(const tent of tents)scene.remove(tent.group);
+    campfires.length=0;tents.length=0;
+    journal('Ты подключился к Нова-9. Городская сеть не отвечает.','СИСТЕМА');
   }
-  if (playerRig.root.parent) playerRig.root.parent.remove(playerRig.root);
-  scene.add(playerRig.root);
-  playerPosition.set(state.x, terrainHeight(state.x, state.z), state.z);
-  playerFacing = Number.isFinite(state.yaw) ? state.yaw : Math.PI;
-  cameraYaw = 0; cameraPitch = .13; sprintLocked = false;
-  for (const item of world.interactables) {
-    if (item.type === 'beacon') { item.activated = false; item.lens.material.emissive.set(0x142715); item.point.intensity = .15; item.mesh.visible = true; }
-    if (item.type === 'crate') { item.searched = searchedIds.has(item.id); item.mesh.visible = !item.searched; }
-    if (item.type === 'resource') { item.used = collectedIds.has(item.id); item.mesh.visible = !item.used; }
-  }
-  applySavedWorldState();
-  cameraYaw = playerFacing;
-  playerRig.root.visible = false;
-  mountFirstPersonArms();
-  gameStarted = true; paused = false;
-  $('titleScreen').classList.add('hidden'); $('pauseScreen').classList.add('hidden'); $('hud').classList.remove('hidden');
-  startAudio(); canvas.requestPointerLock?.(); updateHUD(); saveGame();
-  if (!continueSave) say('ЭКСПЕДИЦИЯ НАЧАЛАСЬ · НАЙДИ ПЕРВЫЙ МАЯК');
+  syncCampaignWorld();applySavedWorldState();
+  if(playerRig.root.parent)playerRig.root.parent.remove(playerRig.root);
+  scene.add(playerRig.root);playerPosition.set(state.x,terrainHeight(state.x,state.z),state.z);
+  playerFacing=Number.isFinite(state.yaw)?state.yaw:0;cameraYaw=0;cameraPitch=.08;sprintLocked=false;
+  playerRig.root.visible=false;mountFirstPersonArms();
+  gameStarted=true;paused=false;dialogueOpen=false;cipherOpen=false;
+  $('titleScreen').classList.add('hidden');$('pauseScreen').classList.add('hidden');$('hud').classList.remove('hidden');
+  $('dialogScreen').classList.add('hidden');$('cipherScreen').classList.add('hidden');
+  startAudio();canvas.requestPointerLock?.();updateHUD();saveGame();
+  if(!continueSave)say('НОВА-9 ПОДКЛЮЧЁН · СЛЕДУЙ ЗА СИГНАЛОМ');
 }
+
 function closeOverlay() {
-  if (inventoryOpen) setPanel('inventory', false);
-  else if (journalOpen) setPanel('journal', false);
-  else if (mapOpen) setPanel('map', false);
-  else if (settingsOpen) setPanel('settings', false);
-  else if (gameStarted && !paused) pauseGame();
-  else if (paused) resumeGame();
+  if(cipherOpen){closeCipher();return;}
+  if(dialogueOpen){closeCampaignDialog();return;}
+  if(inventoryOpen)setPanel('inventory',false);
+  else if(journalOpen)setPanel('journal',false);
+  else if(mapOpen)setPanel('map',false);
+  else if(settingsOpen)setPanel('settings',false);
+  else if(gameStarted&&!paused)pauseGame();
+  else if(paused)resumeGame();
 }
+
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.04, Math.max(.001, (now - (frame.last || now)) / 1000)); frame.last = now;
   if (!playerRig) return;
-  if (gameStarted && !paused && !inventoryOpen && !journalOpen && !mapOpen && !settingsOpen) {
+  if (gameStarted && !paused && !inventoryOpen && !journalOpen && !mapOpen && !settingsOpen && !dialogueOpen && !cipherOpen) {
     updatePlayer(dt); updateWorld(dt); updateSurvival(dt);
     updateInteraction(); updateFlashlight(dt); playerRig.update(dt);
     saveTimer += dt; uiTimer += dt; mapTimer += dt; landmarkTimer += dt;
