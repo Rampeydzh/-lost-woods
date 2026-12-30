@@ -149,7 +149,7 @@ for (const id of forbiddenMobileControls) {
     process.exit(1);
   }
 }
-for (const marker of ["const isTouchDevice=false;", "renderer.domElement.addEventListener('mousemove'", "if(gameStarted&&!locked)setPointer()"]) {
+for (const marker of ["const isTouchDevice=false;", "renderer.domElement.addEventListener('pointermove'", "if(gameStarted&&!locked)setPointer()"]) {
   if (!source.includes(marker)) {
     console.error(`Missing PC interaction: ${marker}`);
     process.exit(1);
