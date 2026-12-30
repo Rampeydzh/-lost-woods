@@ -26,7 +26,7 @@ const clamp01 = v => Math.max(0, Math.min(1, v));
 // [rx, ry] pair per control point and is interpolated smoothly between
 // them, so muscle bulges and tapers are part of the surface itself.
 function loftAlongCurve(points, radii, material, opts = {}) {
-  const { segments = 56, radialSegs = 28, colorFn = null, uvV = 3 } = opts;
+  const { segments = 44, radialSegs = 22, colorFn = null, uvV = 3 } = opts;
   const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)), false, 'catmullrom', .5);
   const centers = curve.getSpacedPoints(segments);
   const radAt = t => {
@@ -78,7 +78,7 @@ function loftAlongCurve(points, radii, material, opts = {}) {
   g.setIndex(indices);
   g.computeVertexNormals();
   const mesh = new THREE.Mesh(g, material);
-  mesh.castShadow = true; mesh.receiveShadow = true;
+  mesh.castShadow = false; mesh.receiveShadow = false;
   return mesh;
 }
 
@@ -106,8 +106,10 @@ function getFurAlphaTexture() {
 
 function addFurShells(parent, mesh, layers, thickness, rootColor, tipColor) {
   const alpha = getFurAlphaTexture();
-  if (!alpha) return;
-  for (let i = 1; i <= layers; i++) {
+  if (!alpha || layers <= 0) return;
+  // One fine shell keeps the coat silhouette without stacking transparent draw calls.
+  const shellCount = 1;
+  for (let i = 1; i <= shellCount; i++) {
     const geo = mesh.geometry.clone();
     const pos = geo.attributes.position, nor = geo.attributes.normal, d = thickness * i / layers;
     for (let v = 0; v < pos.count; v++) pos.setXYZ(v, pos.getX(v) + nor.getX(v) * d, pos.getY(v) + nor.getY(v) * d, pos.getZ(v) + nor.getZ(v) * d);
@@ -150,17 +152,16 @@ function makeFurTexture(base, dark, light) {
 }
 
 function furMaterial(texture, color, sheenColor, roughness = .95, vertexColors = false) {
-  return new THREE.MeshPhysicalMaterial({
+  return new THREE.MeshStandardMaterial({
     color, map: texture || null,
     normalMap: texture?.userData?.normalMap || null,
-    normalScale: new THREE.Vector2(.5, .5),
-    bumpMap: texture || null, bumpScale: .012,
-    roughness, sheen: .65, sheenRoughness: .85, sheenColor: new THREE.Color(sheenColor),
+    normalScale: new THREE.Vector2(.4, .4),
+    roughness: Math.max(.85, roughness),
     vertexColors,
   });
 }
 
-const sphereGeo = new THREE.SphereGeometry(1, 24, 18);
+const sphereGeo = new THREE.SphereGeometry(1, 16, 12);
 function ball(parent, material, pos, scale, rotation = [0, 0, 0]) {
   const m = new THREE.Mesh(sphereGeo, material);
   m.position.set(...pos);
@@ -180,7 +181,7 @@ function eyeAssembly(parent, side, x, y, z, mats) {
   ball(parent, mats.iris, [x + side * .01, y, z - .05], [.03, .034, .018]);
   ball(parent, mats.pupil, [x + side * .012, y, z - .063], [.014, .019, .01]);
   ball(parent, mats.glint, [x + side * .017, y + .02, z - .07], [.008, .009, .006]);
-  const lid = new THREE.Mesh(new THREE.SphereGeometry(.053, 18, 10, 0, Math.PI * 2, 0, Math.PI * .45), mats.lid);
+  const lid = new THREE.Mesh(new THREE.SphereGeometry(.053, 12, 8, 0, Math.PI * 2, 0, Math.PI * .45), mats.lid);
   lid.position.set(x, y + .014, z - .024);
   lid.rotation.x = -.95;
   lid.scale.set(1.05, .85, .92);
@@ -293,7 +294,7 @@ function createDeer(texture) {
   const body = loftAlongCurve(
     [[0, 1.24, 1.06], [0, 1.18, .78], [0, 1.12, .38], [0, 1.10, -.05], [0, 1.12, -.55], [0, 1.15, -.85], [0, 1.22, -1.08], [0, 1.18, -1.18]],
     [[.035, .045], [.38, .38], [.50, .45], [.52, .46], [.48, .45], [.39, .39], [.23, .26], [.09, .11]],
-    furVC, { segments: 80, radialSegs: 36, colorFn: coat });
+    furVC, { segments: 56, radialSegs: 24, colorFn: coat });
   root.add(body);
   // Brisket/chest and withers lofts fused over the barrel give the torso obvious depth from front and side.
   root.add(loftAlongCurve([[0, .98, -.92], [0, .84, -1.06], [0, .80, -.90]], [[.27, .25], [.23, .21], [.17, .15]], furVC, { segments: 24, radialSegs: 24, colorFn: coat }));
@@ -305,7 +306,7 @@ function createDeer(texture) {
   root.add(neck);
   const neckMesh = loftAlongCurve(
     [[0, -.10, .06], [0, .16, -.08], [0, .42, -.20], [0, .66, -.30]],
-    [[.285, .305], [.23, .26], [.185, .21], [.15, .17]], furVC, { segments: 36, radialSegs: 26, colorFn: coat });
+    [[.285, .305], [.23, .26], [.185, .21], [.15, .17]], furVC, { segments: 26, radialSegs: 18, colorFn: coat });
   neck.add(neckMesh);
   addFurShells(neck, neckMesh, 2, .03, new THREE.Color(0x8a7154), new THREE.Color(0xd8c6a4));
 
@@ -314,7 +315,7 @@ function createDeer(texture) {
   neck.add(head);
   const skull = loftAlongCurve(
     [[0, .06, .26], [0, .05, .05], [0, .07, -.14], [0, -.02, -.32], [0, -.045, -.50]],
-    [[.10, .12], [.185, .20], [.155, .16], [.115, .115], [.075, .07]], fur, { segments: 44, radialSegs: 28 });
+    [[.10, .12], [.185, .20], [.155, .16], [.115, .115], [.075, .07]], fur, { segments: 32, radialSegs: 20 });
   head.add(skull);
   addFurShells(head, skull, 1, .016, new THREE.Color(0xa8906c), new THREE.Color(0xd8c6a4));
   head.add(loftAlongCurve([[0, -.03, -.47], [0, -.045, -.56], [0, -.05, -.62]], [[.07, .055], [.085, .06], [.05, .035]], noseMat, { segments: 12, radialSegs: 18, uvV: .6 }));
@@ -421,7 +422,7 @@ function createWolf(texture) {
   neck.add(head);
   const skull = loftAlongCurve(
     [[0, .05, .25], [0, .04, .04], [0, .06, -.14], [0, -.03, -.32], [0, -.04, -.52]],
-    [[.11, .12], [.20, .195], [.165, .155], [.12, .105], [.07, .062]], fur, { segments: 48, radialSegs: 28 });
+    [[.11, .12], [.20, .195], [.165, .155], [.12, .105], [.07, .062]], fur, { segments: 34, radialSegs: 20 });
   head.add(skull);
   addFurShells(head, skull, 2, .024, new THREE.Color(0x6a6e64), new THREE.Color(0xc4c7bc));
   head.add(loftAlongCurve([[0, -.02, -.49], [0, -.035, -.58], [0, -.04, -.64]], [[.075, .058], [.09, .065], [.052, .038]], noseMat, { segments: 12, radialSegs: 18, uvV: .6 }));
@@ -480,5 +481,15 @@ function createWolf(texture) {
 
 export function createForestAnimals(deerTexture, wolfTexture) {
   const deer = createDeer(deerTexture), wolf = createWolf(wolfTexture);
+  // Wildlife never enters the costly dynamic shadow pass; keep its surfaces frustum-culled.
+  for (const creature of [deer, wolf]) {
+    creature.root.traverse((object) => {
+      if (!object.isMesh) return;
+      object.castShadow = false;
+      object.receiveShadow = false;
+      object.frustumCulled = true;
+    });
+    creature.root.visible = false;
+  }
   return { deer, wolf };
 }
