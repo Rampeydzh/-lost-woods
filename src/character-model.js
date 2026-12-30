@@ -62,6 +62,7 @@ export function createOperativeModel() {
   const iris = new THREE.MeshStandardMaterial({ color: 0x534537, roughness: .24 });
   const pupil = new THREE.MeshStandardMaterial({ color: 0x171715, roughness: .18 });
   const lip = new THREE.MeshStandardMaterial({ color: 0x855848, roughness: .75 });
+  const stitch = new THREE.MeshStandardMaterial({ color: 0x596070, roughness: .96 });
   const techCyan = new THREE.MeshStandardMaterial({ color: 0x72efff, emissive: 0x15dfff, emissiveIntensity: 2.1, metalness: .35, roughness: .28 });
   const techPink = new THREE.MeshStandardMaterial({ color: 0xff83d2, emissive: 0xd51b94, emissiveIntensity: 1.55, metalness: .3, roughness: .34 });
 
@@ -345,23 +346,55 @@ export function createOperativeModel() {
     const hand = new THREE.Group();
     hand.position.set(0,-.315,-.018);
     elbow.add(hand);
+    hand.name = side < 0 ? 'operative-hand-left' : 'operative-hand-right';
+    // A tapered metacarpal volume ends at the knuckles, not at the fingertips.
     loft(hand, [
-      [-.105,0,-.008,.038,.029],
-      [-.08,0,-.005,.047,.034],
-      [-.025,0,0,.049,.038],
-      [.028,0,.002,.038,.031]
-    ], glove, 28, 5);
-    // Individually shaped fingers with curved joints and a thumb.
+      [-.083,0,-.005,.033,.022],
+      [-.068,0,-.003,.043,.027],
+      [-.035,-side*.003,0,.046,.032],
+      [.006,0,.002,.036,.028],
+      [.028,0,.002,.033,.026]
+    ], glove, 28, 5).name = 'glove-palm';
+    // Four closed, tapered phalange volumes; staggered knuckles and relaxed curl.
+    // References remain Mesh objects so the existing rig contract is unchanged.
     const fingers = [];
+    const lengths = [.065,.079,.074,.056];
     for (let i=0;i<4;i++) {
-      const fx = (i-1.5)*.019;
-      const length = .064 + (1-Math.abs(i-1.5))*.012;
-      const path = [[fx,-.025,-.025],[fx*1.05,-.052,-.035],[fx*1.12,-.081,-.04],[fx*1.08,-.025-length,-.035]];
-      fingers.push(curve(hand,path,glove,.009,12));
-      curve(hand,[[fx,-.052,-.037],[fx*1.08,-.057,-.043]],jacketShade,.0018,8);
+      const fx = side*(i-1.5)*.0205;
+      const length = lengths[i];
+      const base = -.066 + (i === 3 ? .006 : 0);
+      const finger = loft(hand, [
+        [base-length,fx*1.06,-.026,.0025,.003],
+        [base-length*.90,fx*1.07,-.028,.0065,.0075],
+        [base-length*.66,fx*1.06,-.024,.008,.009],
+        [base-length*.48,fx*1.04,-.017,.0088,.0105],
+        [base-length*.22,fx*1.02,-.008,.0085,.0105],
+        [base,fx,0,.0095,.012]
+      ],glove,16,3);
+      finger.name = `glove-finger-${i}`;
+      fingers.push(finger);
+      // Raised knuckle pad and flexion crease on the back of the glove (+Z).
+      oval(hand,leather,[fx,base-.010,.008],[.009,.012,.005],[0,0,0],12).name = 'glove-knuckle-pad';
+      curve(hand,[[fx-.006,base-length*.48,-.007],[fx,base-length*.50,-.006],[fx+.006,base-length*.48,-.007]],jacketShade,.0013,6).name = 'glove-finger-crease';
     }
-    curve(hand,[[-side*.038,-.008,-.006],[-side*.062,-.035,-.025],[-side*.058,-.065,-.036]],glove,.012,14);
-    addMesh(hand,new THREE.TorusGeometry(.043,.005,6,24),jacketShade,[0,.012,-.001],[Math.PI/2,0,0],[1,.72,1]);
+    // Opposable thumb has a broad thenar root and two tapered segments.
+    loft(hand,[
+      [-.101,-side*.051,-.038,.003,.004],
+      [-.091,-side*.059,-.033,.008,.010],
+      [-.067,-side*.064,-.020,.011,.013],
+      [-.040,-side*.053,-.004,.016,.019],
+      [-.020,-side*.029,.001,.017,.022]
+    ],glove,20,4).name = 'glove-thumb';
+    curve(hand,[[-side*.023,-.020,.027],[-side*.027,-.045,.023],[-side*.020,-.067,.016]],stitch,.0014,12).name = 'glove-palm-seam';
+    addMesh(hand,new THREE.TorusGeometry(.034,.004,6,24),jacketShade,[0,.012,.001],[Math.PI/2,0,0],[1,.78,1]);
+    // Actual double-stitched sleeve seams and shallow cloth fold ridges.
+    for (const offset of [-.003,.003]) {
+      curve(elbow,[[side*.038+offset,-.06,.039],[side*.047+offset,-.14,.037],[side*.039+offset,-.25,.022]],stitch,.0013,14).name = 'sleeve-double-seam';
+    }
+    for (let fold=0;fold<2;fold++) {
+      const y=-.075-fold*.035;
+      curve(elbow,[[-.039,y,-.043],[0,y+.009,-.064],[.039,y-.004,-.043]],jacketShade,.0025,12).name = 'sleeve-flex-fold';
+    }
     arms.push({ shoulder, elbow, hand, fingers, side });
   }
 
@@ -372,7 +405,7 @@ export function createOperativeModel() {
   head.name = 'operative-head';
   head.position.set(0,1.82,-.004);
   root.add(head);
-  loft(head, [
+  const face = loft(head, [
     [-.15,0,-.012,.046,.059],
     [-.125,0,-.018,.069,.076],
     [-.075,0,-.008,.092,.091],
@@ -383,41 +416,104 @@ export function createOperativeModel() {
     [.165,0,.014,.02,.025]
   ], skin, 40, 8);
 
-  // Ears follow the skull profile and have a small recessed inner contour.
+  face.name = 'anatomical-face';
+  // Sculpt the continuous skull surface: cheek volume, brow ridge, orbital
+  // recesses and chin. Only front-facing vertices move; the rig does not.
+  const facePositions = face.geometry.getAttribute('position');
+  const gaussian = (x,y,cx,cy,sx,sy) => Math.exp(-(((x-cx)/sx)**2)-(((y-cy)/sy)**2));
+  for(let i=0;i<facePositions.count;i++) {
+    const x=facePositions.getX(i), y=facePositions.getY(i), z=facePositions.getZ(i);
+    if(z >= -.025) continue;
+    const front = THREE.MathUtils.smoothstep(-z,.025,.080);
+    let relief = .005*gaussian(x,y,.003,-.112,.040,.022);
+    for(const side of [-1,1]) {
+      relief += .0055*gaussian(x,y,side*.061,-.036,.026,.025);
+      relief += .004*gaussian(x,y,side*.041,.041,.030,.013);
+      relief -= .004*gaussian(x,y,side*.041,.014,.023,.012);
+    }
+    facePositions.setZ(i,z-relief*front);
+  }
+  facePositions.needsUpdate=true;
+  face.geometry.computeVertexNormals();
+
+  // An almond-shaped exposed cornea/sclera follows the curved face rather
+  // than presenting an entire eyeball sphere outside the head.
+  function eyeSurface(cx,cy,halfHeight) {
+    const positions=[], indices=[];
+    const nx=20, ny=8, halfWidth=.021;
+    const surfaceZ = (x,u) => -.112+.055*(x/.104)**2+.006*u*u;
+    for(let ix=0;ix<=nx;ix++) {
+      const u=-1+2*ix/nx, x=cx+u*halfWidth;
+      const aperture=Math.sin(Math.PI*ix/nx);
+      for(let iy=0;iy<=ny;iy++) {
+        const v=-1+2*iy/ny;
+        positions.push(x,cy+v*halfHeight*aperture,surfaceZ(x,u)+.0015*v*v);
+      }
+    }
+    for(let ix=0;ix<nx;ix++) for(let iy=0;iy<ny;iy++) {
+      const a=ix*(ny+1)+iy,b=a+ny+1;
+      indices.push(a,a+1,b,b,a+1,b+1);
+    }
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    addMesh(head,geometry,eyeWhite).name='eye-almond-sclera';
+    for(const upper of [false,true]) {
+      const points=[];
+      for(let j=0;j<=12;j++) {
+        const u=-1+2*j/12,x=cx+u*halfWidth;
+        points.push([x,cy+(upper?1:-1)*halfHeight*Math.sin(Math.PI*j/12),surfaceZ(x,u)+.0004]);
+      }
+      curve(head,points,skin,upper?.0025:.0018,24).name=upper?'upper-eyelid':'lower-eyelid';
+    }
+    return surfaceZ(cx,0);
+  }
   for (const side of [-1,1]) {
-    loft(head, [
+    const ear=loft(head, [
       [-.055,side*.101,.002,.009,.019],
       [-.025,side*.112,0,.018,.028],
       [.018,side*.111,0,.019,.03],
       [.055,side*.099,.004,.009,.018]
     ], skin, 20, 5);
-    curve(head,[[side*.112,-.032,-.01],[side*.126,.005,-.017],[side*.114,.036,-.013]],skinShade,.003,12);
-    // Socket, eyelid, iris and pupil sit on the front (-Z) face.
-    oval(head,skinShade,[side*.041,.014,-.084],[.026,.018,.012],[0,0,side*.06]);
-    oval(head,eyeWhite,[side*.041,.014,-.094],[.018,.011,.006]);
-    oval(head,iris,[side*.041,.014,-.099],[.008,.009,.003]);
-    oval(head,pupil,[side*.041,.014,-.101],[.004,.006,.002], [0,0,0], 16);
-    curve(head,[[side*.067,.04,-.09],[side*.041,.048,-.101],[side*.016,.04,-.094]],hair,.006,14);
-    curve(head,[[side*.067,-.006,-.09],[side*.041,-.012,-.099],[side*.016,-.006,-.094]],skinShade,.002,12);
-    // Hair temples, sideburns and a sculpted brow.
+    ear.name='ear-pinna';
+    oval(head,skinShade,[side*.118,-.003,-.023],[.009,.022,.003],[0,side*.22,0],16).name='ear-concha';
+    curve(head,[[side*.106,-.039,-.015],[side*.126,-.025,-.024],[side*.128,.009,-.027],[side*.118,.034,-.024],[side*.105,.041,-.014]],skin,.0035,20).name='ear-helix';
+    curve(head,[[side*.113,-.024,-.025],[side*.119,-.008,-.028],[side*.114,.020,-.029]],skin,.0025,14).name='ear-antihelix';
+    oval(head,skin,[side*.107,-.012,-.025],[.004,.007,.005],[0,0,0],12).name='ear-tragus';
+
+    // Sub-millimetre differences prevent an unnaturally mirrored expression.
+    const cx=side*.041, cy=.014+(side<0?.0008:-.0008);
+    const eyeZ=eyeSurface(cx,cy,side<0?.0085:.008);
+    oval(head,iris,[cx,cy,eyeZ-.0015],[.0065,.0067,.0018],[0,-side*.35,0],20).name='eye-iris';
+    oval(head,pupil,[cx,cy,eyeZ-.0031],[.0027,.0036,.001],[0,-side*.35,0],16).name='eye-pupil';
+    curve(head,[[side*.067,.037,-.086],[side*.042,.046,-.100],[side*.018,.038,-.103]],skinShade,.0018,16).name='upper-lid-fold';
+    curve(head,[[side*.067,-.006,-.087],[side*.041,-.009,-.099],[side*.020,-.004,-.101]],skinShade,.0012,12).name='under-eye-fold';
     loft(head,[
       [-.07,side*.088,.025,.018,.028],
       [-.015,side*.101,.019,.022,.033],
       [.055,side*.09,.018,.014,.023]
     ],hair,20,4);
-    curve(head,[[side*.015,.058,-.09],[side*.042,.068,-.089],[side*.071,.056,-.079]],hairLight,.007,16);
+    curve(head,[[side*.015,.054,-.100],[side*.042,.061,-.097],[side*.071,.051,-.081]],hair,.0038,16).name='anatomical-eyebrow';
   }
 
-  // Nose bridge and tip are one tapered loft projecting from the face.
+  // Nasal bridge, tip, alar wings and downward-facing nostrils.
   loft(head,[
-    [-.047,0,-.092,.009,.012],
-    [-.018,0,-.103,.011,.02],
-    [.014,0,-.112,.012,.025],
-    [.044,0,-.098,.009,.016]
-  ],skin,24,6);
-  for (const side of [-1,1]) oval(head,skinShade,[side*.012,-.038,-.111],[.004,.003,.003],[0,0,0],12);
-  curve(head,[[-.025,-.075,-.09],[0,-.081,-.103],[.025,-.075,-.09]],lip,.0035,16);
-  curve(head,[[0,-.052,-.101],[0,-.068,-.105]],skinShade,.002,8);
+    [-.044,.001,-.104,.009,.011],
+    [-.029,.001,-.121,.013,.019],
+    [-.013,.001,-.119,.011,.019],
+    [.016,0,-.107,.008,.017],
+    [.044,0,-.098,.006,.009]
+  ],skin,28,5).name='nose-bridge-tip';
+  for (const side of [-1,1]) {
+    oval(head,skin,[side*.012,-.032,-.117],[.009,.008,.011],[0,0,side*.15],16).name='nose-alar-wing';
+    oval(head,skinShade,[side*.012,-.038,-.122],[.004,.002,.005],[.5,0,side*.15],12).name='nose-nostril';
+    curve(head,[[side*.004,-.044,-.109],[side*.005,-.054,-.110],[side*.009,-.063,-.109]],skin,.0018,10).name='philtrum-ridge';
+  }
+  // Separate vermilion contours form a cupid's bow and fuller lower lip.
+  curve(head,[[-.025,-.073,-.098],[-.012,-.072,-.107],[-.006,-.069,-.110],[.001,-.072,-.112],[.008,-.0695,-.110],[.015,-.073,-.106],[.025,-.074,-.098]],lip,.0026,24).name='upper-lip';
+  curve(head,[[-.025,-.075,-.098],[-.014,-.079,-.106],[0,-.081,-.111],[.014,-.079,-.106],[.025,-.075,-.098]],lip,.0034,20).name='lower-lip';
+  curve(head,[[-.024,-.074,-.100],[0,-.075,-.113],[.024,-.075,-.100]],skinShade,.001,18).name='mouth-closure';
 
   // Short layered hair cap with a natural hairline and swept crown.
   const scalp = new THREE.SphereGeometry(1,40,24,0,Math.PI*2,0,Math.PI*.58);

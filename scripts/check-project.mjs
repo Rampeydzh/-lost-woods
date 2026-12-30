@@ -60,7 +60,7 @@ for (const marker of [
 if (main.includes('cameraDistance') || main.includes("e.code === 'KeyV'")) {
   throw new Error('Gameplay camera must stay in first-person mode');
 }
-if (!main.includes('const ssaoPass')) throw new Error('Ambient occlusion render pass is missing');
+if (!main.includes('ssaoPass = new SSAOPass')) throw new Error('Ambient occlusion render pass is missing');
 const wildlife = readFileSync(new URL('../src/wildlife.js', import.meta.url), 'utf8');
 for (const marker of ['createDeer()', 'createFox()', 'createWolf()', 'export function createWildlife', 'fleeRadius', 'smoothAngle', 'makeLeg']) {
   if (!wildlife.includes(marker)) throw new Error('Wildlife system missing: ' + marker);
