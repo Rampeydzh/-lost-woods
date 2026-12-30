@@ -619,7 +619,7 @@ const animal=creatures.deer.root,deerLegs=creatures.deer.legs.upper,deerLowerLeg
 animal.position.set(-13,terrainHeight(-13,-23),-23);scene.add(animal);let deerTimer=7,deerVisible=false,deerState='hidden',deerStateTimer=0;
 const wolf=creatures.wolf.root,wolfLegs=creatures.wolf.legs.upper,wolfLowerLegs=creatures.wolf.legs.lower,wolfHead=creatures.wolf.head;
 wolf.position.set(0,terrainHeight(0,0),0);wolf.visible=false;scene.add(wolf);const playerBody=createPlayerBody();playerBody.group.position.set(player.x,terrainHeight(player.x,player.z),player.z);scene.add(playerBody.group);let wolfTimer=28,wolfState='hidden',wolfStateTimer=0;
-function setPointer(){renderer.domElement.requestPointerLock?.()}
+function setPointer(){try{const pr=renderer.domElement.requestPointerLock?.();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}renderer.domElement.addEventListener('click',()=>{if(gameStarted&&!locked)setPointer()});document.addEventListener('pointerlockerror',()=>{});
 let menuIsPause=false;
 let forestAudio=null;
 function startForestAudio(){
@@ -691,7 +691,7 @@ document.getElementById('mouseSensitivity').addEventListener('input',e=>{mouseSe
 document.getElementById('fullscreenBtn').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.()});
 renderer.domElement.addEventListener('click',()=>{if(gameStarted&&!locked)setPointer()});
 document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
-document.addEventListener('mousemove',e=>{if(!locked)return;yaw-=e.movementX*.0022*mouseSensitivity;pitch-=e.movementY*.0018*mouseSensitivity;pitch=Math.max(-1.45,Math.min(1.45,pitch))});
+let dragging=false,lastMX=0,lastMY=0;renderer.domElement.addEventListener('mousedown',e=>{dragging=true;lastMX=e.clientX;lastMY=e.clientY;if(gameStarted&&!locked)setPointer()});addEventListener('mouseup',()=>{dragging=false});document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.0022*mouseSensitivity;pitch-=e.movementY*.0018*mouseSensitivity}else if(dragging&&gameStarted){yaw-=(e.clientX-lastMX)*.004*mouseSensitivity;pitch-=(e.clientY-lastMY)*.0032*mouseSensitivity;lastMX=e.clientX;lastMY=e.clientY}else return;pitch=Math.max(-1.45,Math.min(1.45,pitch))});
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF'&&gameStarted){if(charge>0){lightOn=!lightOn;flashlight.visible=lightOn}else say('ФОНАРЬ РАЗРЯЖЕН — ПОДОЖДИ, ПОКА ОН ЗАРЯДИТСЯ')}if(e.code==='Escape'){if(gameStarted)pauseGame();else if(menuIsPause)document.getElementById('start').click()}if(e.code==='KeyE'&&gameStarted)interact();if(e.code==='KeyC'&&gameStarted)craftCampfire();if(e.code==='KeyX'&&gameStarted)craftAxe();if(e.code==='KeyB'&&gameStarted)craftShelter()});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 function saveGame(){try{localStorage.setItem('lost-woods-save-v1',JSON.stringify({version:1,player:{x:player.x,y:player.y,z:player.z},yaw,pitch,charge,lightOn,signals,posts:posts.map(q=>q.active),cabinDoorOpen,savedAt:Date.now()}))}catch(error){console.warn('Save unavailable:',error)}}
