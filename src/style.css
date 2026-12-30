@@ -118,3 +118,24 @@ html,body,#gameRoot{background:#050914}
   .story-panel p,.cipher-panel p{font-size:12px}
   .dialog-choice{flex:1 1 100%}
 }
+
+/* Final title hierarchy and compact neon wordmark */
+.title-kicker,.title-rule{display:flex}
+.title-content{width:min(680px,56vw);z-index:3}
+.title-content h1{font-size:clamp(58px,8.6vw,112px);line-height:.82;letter-spacing:-.105em;white-space:nowrap}
+.title-desc{max-width:560px}
+.title-backdrop:before{background:
+  linear-gradient(90deg,rgba(3,7,17,.97) 0%,rgba(5,13,30,.86) 39%,rgba(5,13,30,.20) 76%,rgba(5,13,30,.08) 100%),
+  radial-gradient(ellipse at 78% 42%,rgba(30,218,255,.16),transparent 26%),
+  radial-gradient(ellipse at 88% 70%,rgba(255,56,180,.15),transparent 28%),
+  repeating-linear-gradient(0deg,transparent 0 3px,rgba(90,225,255,.025) 4px);
+}
+.title-character{right:2%;width:min(45vw,610px)}
+@media(max-width:800px){
+  .title-content{width:88vw;top:48%;left:6%;z-index:4}
+  .title-content h1{font-size:clamp(47px,13.7vw,82px);white-space:normal;line-height:.88}
+  .title-kicker{font-size:8px}
+  .title-rule{margin-bottom:15px}
+  .title-desc{max-width:90%;font-size:11px}
+  .title-character{right:-11%;width:68vw;opacity:.26}
+}
