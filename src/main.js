@@ -131,6 +131,7 @@ let cameraYaw = 0, cameraPitch = .13, playerFacing = 0;
 let playerY = 0, verticalVelocity = 0, grounded = true, sprintLocked = false, isSprinting = false;
 let rainLevel = 0, elapsed = 0, saveTimer = 0, uiTimer = 0, mapTimer = 0, landmarkTimer = 0, streamTimer = 0;
 let qualityLevel = 'ultra', maxRenderRatio = 1.4, adaptivePixelRatio = 1.0, fpsFrames = 0, fpsSampleTimer = 0, measuredFPS = 60, adaptiveCooldown = 0;
+const streamFrustum = new THREE.Frustum(), streamProjection = new THREE.Matrix4(), streamSphere = new THREE.Sphere();
 let currentInteraction = null, inventoryOpen = false, journalOpen = false, mapOpen = false, settingsOpen = false;
 let audioContext = null, audioGain = null, windSource = null;
 const keys = Object.create(null);
@@ -731,18 +732,27 @@ function updateFireflies(dt) {
 }
 function updateWorldStreaming(dt) {
   streamTimer += dt;
-  if (streamTimer < .22) return;
+  if (streamTimer < .16) return;
   streamTimer = 0;
+  camera.updateMatrixWorld();
+  streamProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  streamFrustum.setFromProjectionMatrix(streamProjection);
   const mobile = innerWidth < 760;
-  const viewDistance = mobile ? 112 : 164;
+  const viewDistance = Math.min(scene.fog.far + 12, mobile ? 142 : 204);
   let active = 0;
   for (const chunk of world.streamChunks) {
     const dx = chunk.x - playerPosition.x;
     const dz = chunk.z - playerPosition.z;
     const limit = viewDistance + chunk.radius;
     const inRange = dx * dx + dz * dz <= limit * limit;
-    if (chunk.mesh.visible !== inRange) chunk.mesh.visible = inRange;
-    if (inRange) active++;
+    let inView = false;
+    if (inRange && chunk.mesh.boundingSphere) {
+      streamSphere.copy(chunk.mesh.boundingSphere).applyMatrix4(chunk.mesh.matrixWorld);
+      inView = streamFrustum.intersectsSphere(streamSphere);
+    }
+    const visible = inRange && inView;
+    if (chunk.mesh.visible !== visible) chunk.mesh.visible = visible;
+    if (visible) active++;
   }
   $('streamLabel').textContent = 'SECTORS ' + active + '/' + world.streamChunks.length;
 }
