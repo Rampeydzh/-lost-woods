@@ -22,10 +22,10 @@ const requiredMarkers = [
   'addChunkedInstances(stoneGeo,stoneMat,stoneInstances,30,82)',
   'mesh.computeBoundingSphere()',
   'mesh.frustumCulled=true',
+  "from './src/world-collision.js'",
   'const worldColliders=[{minX:-1,maxX:5,minZ:-48.5,maxZ:-43.5}]',
-  'function overlapsWorldCollider(x,z,collider)',
-  'function resolveSpawnOverlap()',
-  'resolveSpawnOverlap();',
+  'function movePlayerWithCollisions(delta)',
+  'moveCircleAgainstAabbs(player.x,player.z,delta.x,delta.z,PLAYER_RADIUS,worldColliders)',
 ];
 
 for (const marker of requiredMarkers) {
@@ -87,5 +87,5 @@ if (source.includes('grass.frustumCulled=false') || source.includes('const grass
   process.exit(1);
 }
 
-console.log('Project checks passed: module syntax, DOM ids, controls, save restoration, chunked rendering and animation loop.');
+console.log('Project checks passed: module syntax, DOM ids, controls, save restoration, collision integration, chunked rendering and animation loop.');
 
