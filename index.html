@@ -206,7 +206,7 @@ const TILE_SIZE=88,TILE_RADIUS=2,worldTiles=new Map(),worldLoot=[],worldTrees=[]
 const tileGroundMaterial=new THREE.MeshPhysicalMaterial({color:0xffffff,map:groundTexture,normalMap:groundTexture.userData.normalMap,normalScale:new THREE.Vector2(.85,.85),roughnessMap:groundTexture.userData.roughnessMap,roughness:1,clearcoat:.18,clearcoatRoughness:.35,vertexColors:true,envMapIntensity:.5});
 const waterCanvas=document.createElement('canvas');waterCanvas.width=512;waterCanvas.height=512;const waterCtx=waterCanvas.getContext('2d');waterCtx.fillStyle='#355c60';waterCtx.fillRect(0,0,512,512);for(let i=0;i<1900;i++){const x=Math.random()*512,y=Math.random()*512;waterCtx.strokeStyle=Math.random()>.5?'rgba(190,215,206,.12)':'rgba(8,26,31,.16)';waterCtx.lineWidth=.5+Math.random()*2;waterCtx.beginPath();waterCtx.moveTo(x,y);waterCtx.lineTo(x+5+Math.random()*28,y+(Math.random()-.5)*3);waterCtx.stroke()}const waterTexture=new THREE.CanvasTexture(waterCanvas);waterTexture.colorSpace=THREE.SRGBColorSpace;waterTexture.wrapS=waterTexture.wrapT=THREE.RepeatWrapping;waterTexture.repeat.set(3,1.2);
 const waterNormalTexture=groundTexture.userData.normalMap.clone();waterNormalTexture.repeat.set(7,3);waterNormalTexture.needsUpdate=true;const riverMaterial=new THREE.MeshPhysicalMaterial({color:0x86a8a4,map:waterTexture,normalMap:waterNormalTexture,normalScale:new THREE.Vector2(.5,.5),roughness:.1,metalness:.05,clearcoat:1,clearcoatRoughness:.06,side:THREE.DoubleSide,transparent:true,opacity:.84,depthWrite:false,envMapIntensity:1.35});
-riverMaterial.onBeforeCompile=shader=>{shader.uniforms.uWaterTime={value:0};riverMaterial.userData.waterShader=shader;shader.vertexShader='uniform float uWaterTime;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.y += sin(position.x*.72+position.z*.34+uWaterTime*1.35)*.026 + sin(position.x*.29-position.z*.61-uWaterTime*.8)*.014;')};
+riverMaterial.onBeforeCompile=shader=>{shader.uniforms.uWaterTime={value:0};riverMaterial.userData.waterShader=shader;shader.vertexShader='uniform float uWaterTime;\nvarying vec3 vWaterWorldPos;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvec3 waterWorld=(modelMatrix*vec4(position,1.0)).xyz;\nfloat waveA=sin(waterWorld.x*.16+waterWorld.z*.11+uWaterTime*1.35);\nfloat waveB=sin(waterWorld.x*.31-waterWorld.z*.19-uWaterTime*.92);\ntransformed.y += waveA*.026+waveB*.014;\nvWaterWorldPos=(modelMatrix*vec4(transformed,1.0)).xyz;`);shader.fragmentShader='uniform float uWaterTime;\nvarying vec3 vWaterWorldPos;\n'+shader.fragmentShader;shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>\nfloat rippleA=sin(vWaterWorldPos.x*.22+vWaterWorldPos.z*.17+uWaterTime*1.2);\nfloat rippleB=sin(vWaterWorldPos.x*.41-vWaterWorldPos.z*.27-uWaterTime*.8);\nfloat waterGlint=pow(max(0.0,rippleA*rippleB),7.0);\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.84,.82),waterGlint*.20);`)};
 const riverBankMaterial=new THREE.MeshStandardMaterial({color:0x625d4c,roughness:1}),houseFloors=new THREE.MeshStandardMaterial({color:0x594431,map:barkTexture,bumpMap:barkTexture,bumpScale:.035,roughness:.92});
 const houseRecords=[];
 function housePlanForTile(tx,tz){
@@ -248,6 +248,37 @@ const metalCanvas=document.createElement('canvas');metalCanvas.width=metalCanvas
 const metalWallTexture=new THREE.CanvasTexture(metalCanvas);metalWallTexture.colorSpace=THREE.SRGBColorSpace;metalWallTexture.wrapS=metalWallTexture.wrapT=THREE.RepeatWrapping;metalWallTexture.repeat.set(1.8,1.4);metalWallTexture.anisotropy=8;
 const doorCanvas=document.createElement('canvas');doorCanvas.width=doorCanvas.height=512;const doorCtx=doorCanvas.getContext('2d');doorCtx.fillStyle='#60452d';doorCtx.fillRect(0,0,512,512);for(let board=0;board<5;board++){const x=board*102,shade=.82+Math.random()*.3,rr=104*shade|0,gg=76*shade|0,bb=47*shade|0;doorCtx.fillStyle=`rgb(${rr},${gg},${bb})`;doorCtx.fillRect(x+2,0,98,512);doorCtx.fillStyle='rgba(20,13,8,.42)';doorCtx.fillRect(x,0,3,512);doorCtx.fillStyle='rgba(225,190,135,.16)';doorCtx.fillRect(x+5,0,2,512);for(let n=0;n<28;n++){const gx=x+8+Math.random()*84;doorCtx.strokeStyle=Math.random()>.5?'rgba(35,22,12,.22)':'rgba(230,190,138,.17)';doorCtx.lineWidth=.7+Math.random()*1.5;doorCtx.beginPath();doorCtx.moveTo(gx,0);doorCtx.bezierCurveTo(gx+(Math.random()-.5)*9,150,gx+(Math.random()-.5)*12,360,gx+(Math.random()-.5)*7,512);doorCtx.stroke()}const kx=x+28+Math.random()*45,ky=90+Math.random()*330;doorCtx.strokeStyle='rgba(28,18,10,.36)';doorCtx.lineWidth=3;doorCtx.beginPath();doorCtx.ellipse(kx,ky,8,15,0,0,Math.PI*2);doorCtx.stroke()}
 const doorTexture=new THREE.CanvasTexture(doorCanvas);doorTexture.colorSpace=THREE.SRGBColorSpace;doorTexture.wrapS=doorTexture.wrapT=THREE.ClampToEdgeWrapping;doorTexture.anisotropy=8;
+function attachCanvasPbrMaps(texture,sourceCanvas,baseRoughness=.9,relief=1){
+ const size=256,sample=document.createElement('canvas');sample.width=sample.height=size;
+ const sampleCtx=sample.getContext('2d',{willReadFrequently:true});sampleCtx.drawImage(sourceCanvas,0,0,size,size);
+ const pixels=sampleCtx.getImageData(0,0,size,size).data,heights=new Float32Array(size*size);
+ for(let i=0;i<heights.length;i++){const p=i*4;heights[i]=pixels[p]*.2126+pixels[p+1]*.7152+pixels[p+2]*.0722}
+ const normalCanvas=document.createElement('canvas');normalCanvas.width=normalCanvas.height=size;
+ const roughCanvas=document.createElement('canvas');roughCanvas.width=roughCanvas.height=size;
+ const nctx=normalCanvas.getContext('2d'),rctx=roughCanvas.getContext('2d'),normal=nctx.createImageData(size,size),rough=rctx.createImageData(size,size);
+ const heightAt=(x,y)=>heights[((y+size)%size)*size+(x+size)%size];
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const i=y*size+x,p=i*4,l=heightAt(x-1,y),r=heightAt(x+1,y),u=heightAt(x,y-1),d=heightAt(x,y+1);
+  const nx=(l-r)*relief*.018,ny=(d-u)*relief*.018,nz=1,inv=1/Math.hypot(nx,ny,nz);
+  normal.data[p]=(nx*inv*.5+.5)*255;normal.data[p+1]=(ny*inv*.5+.5)*255;normal.data[p+2]=(nz*inv*.5+.5)*255;normal.data[p+3]=255;
+  const rv=Math.max(0,Math.min(255,(baseRoughness+(128-heights[i])*.00045)*255));
+  rough.data[p]=rough.data[p+1]=rough.data[p+2]=rv;rough.data[p+3]=255;
+ }
+ nctx.putImageData(normal,0,0);rctx.putImageData(rough,0,0);
+ const normalMap=new THREE.CanvasTexture(normalCanvas),roughnessMap=new THREE.CanvasTexture(roughCanvas);
+ for(const map of [normalMap,roughnessMap]){map.wrapS=texture.wrapS;map.wrapT=texture.wrapT;map.repeat.copy(texture.repeat);map.anisotropy=texture.anisotropy||4}
+ texture.userData={...texture.userData,normalMap,roughnessMap};
+}
+attachCanvasPbrMaps(plankTexture,plankCanvas,.94,1.25);
+attachCanvasPbrMaps(stoneWallTexture,stoneCanvas,.97,1.7);
+attachCanvasPbrMaps(metalWallTexture,metalCanvas,.72,1.1);
+attachCanvasPbrMaps(doorTexture,doorCanvas,.91,1.3);
+const roofCanvas=document.createElement('canvas');roofCanvas.width=roofCanvas.height=512;const roofCtx=roofCanvas.getContext('2d');
+roofCtx.fillStyle='#c9c8b9';roofCtx.fillRect(0,0,512,512);
+for(let row=0;row<10;row++){const y=row*52,offset=row%2?42:0;for(let col=-1;col<8;col++){const x=col*74+offset,shade=.78+Math.random()*.28;roofCtx.fillStyle=`rgb(${(194*shade)|0},${(193*shade)|0},${(181*shade)|0})`;roofCtx.beginPath();roofCtx.moveTo(x+2,y+2);roofCtx.lineTo(x+70,y+2);roofCtx.lineTo(x+67,y+49);roofCtx.lineTo(x+37,y+52);roofCtx.lineTo(x+4,y+49);roofCtx.closePath();roofCtx.fill();roofCtx.strokeStyle='rgba(28,32,29,.48)';roofCtx.lineWidth=2;roofCtx.stroke();roofCtx.strokeStyle='rgba(245,239,218,.25)';roofCtx.lineWidth=1;roofCtx.beginPath();roofCtx.moveTo(x+5,y+5);roofCtx.lineTo(x+66,y+5);roofCtx.stroke()}}
+for(let i=0;i<15000;i++){const x=Math.random()*512,y=Math.random()*512;roofCtx.fillStyle=Math.random()>.5?'rgba(255,255,240,.10)':'rgba(25,29,25,.11)';roofCtx.fillRect(x,y,1+Math.random()*2,1+Math.random()*2)}
+const roofTexture=new THREE.CanvasTexture(roofCanvas);roofTexture.colorSpace=THREE.SRGBColorSpace;roofTexture.wrapS=roofTexture.wrapT=THREE.RepeatWrapping;roofTexture.repeat.set(2.2,1.8);roofTexture.anisotropy=8;
+attachCanvasPbrMaps(roofTexture,roofCanvas,.9,1.45);
 const doorMaterial=new THREE.MeshStandardMaterial({color:0xffffff,map:doorTexture,bumpMap:doorTexture,bumpScale:.018,roughness:.92});
 const doorPanelMaterial=new THREE.MeshStandardMaterial({color:0xc6a071,map:doorTexture,bumpMap:doorTexture,bumpScale:.012,roughness:.9});
 const HOUSE_STYLE_INFO=[
@@ -262,17 +293,31 @@ const HOUSE_STYLE_INFO=[
 function buildHouse(plan,group){
  if(!plan)return null;
  const g=new THREE.Group();g.position.set(plan.x-group.position.x,terrainHeight(plan.x,plan.z)-.15,plan.z-group.position.z);group.add(g);
- const wallColors=[0x805a3d,0xa69b82,0x647d70,0x987253,0x706552,0x956c42,0x986347],roofColors=[0x292c27,0x77796f,0x353d3d,0x3c3028,0x2e332a,0x3a4148,0x4a3428],walls=new THREE.MeshStandardMaterial({color:wallColors[plan.style],roughness:plan.style===2?.76:.96,map:plan.style===1?stoneWallTexture:(plan.style===2?metalWallTexture:plankTexture),bumpMap:plan.style===1?stoneWallTexture:(plan.style===2?metalWallTexture:plankTexture),bumpScale:plan.style===1?.012:.02,metalness:plan.style===2?.32:.02}),roofMatHouse=new THREE.MeshStandardMaterial({color:roofColors[plan.style],roughness:plan.style===2?.58:.9,metalness:plan.style===2?.5:.02}),stone=new THREE.MeshStandardMaterial({color:plan.style===1?0x77776b:0x56564d,roughness:1}),frame=new THREE.MeshStandardMaterial({color:0x30281f,roughness:.94}),glass=new THREE.MeshPhysicalMaterial({color:0x9db8ac,emissive:plan.style===4?0x0a0f0c:0xff9a3c,emissiveIntensity:plan.style===4?.05:(plan.style===2?.18:.9),roughness:.06,metalness:0,clearcoat:1,transparent:true,opacity:.32,depthWrite:false,envMapIntensity:1.6,side:THREE.DoubleSide});
+ const wallColors=[0x805a3d,0xa69b82,0x647d70,0x987253,0x706552,0x956c42,0x986347],roofColors=[0x292c27,0x77796f,0x353d3d,0x3c3028,0x2e332a,0x3a4148,0x4a3428],wallTexture=plan.style===1?stoneWallTexture:(plan.style===2?metalWallTexture:plankTexture),roofTextureForHouse=plan.style===2?metalWallTexture:roofTexture,walls=new THREE.MeshStandardMaterial({color:wallColors[plan.style],roughness:plan.style===2?.76:.96,map:wallTexture,normalMap:wallTexture.userData.normalMap,normalScale:new THREE.Vector2(plan.style===1?.72:.42,plan.style===1?.72:.42),roughnessMap:wallTexture.userData.roughnessMap,metalness:plan.style===2?.32:.02}),roofMatHouse=new THREE.MeshStandardMaterial({color:roofColors[plan.style],map:roofTextureForHouse,normalMap:roofTextureForHouse.userData.normalMap,normalScale:new THREE.Vector2(.5,.5),roughnessMap:roofTextureForHouse.userData.roughnessMap,roughness:plan.style===2?.62:.9,metalness:plan.style===2?.5:.02}),stone=new THREE.MeshStandardMaterial({color:plan.style===1?0x77776b:0x56564d,roughness:1}),frame=new THREE.MeshStandardMaterial({color:0x30281f,roughness:.94}),glass=new THREE.MeshPhysicalMaterial({color:0x9db8ac,emissive:plan.style===4?0x0a0f0c:0xff9a3c,emissiveIntensity:plan.style===4?.05:(plan.style===2?.18:.9),roughness:.06,metalness:0,clearcoat:1,transparent:true,opacity:.32,depthWrite:false,envMapIntensity:1.6,side:THREE.DoubleSide});
  const add=(geo,mat,x,y,z,cast=true)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;g.add(m);return m};
+ const addWallWithOpenings=(axis,plane,openings)=>{
+  const length=axis==='x'?w:d,thickness=.34,base=.5,top=base+wallH;
+  const segment=(from,to,bottom,upper)=>{
+   if(to-from<.025||upper-bottom<.025)return;
+   const span=to-from,geo=axis==='x'?new THREE.BoxGeometry(span,upper-bottom,thickness):new THREE.BoxGeometry(thickness,upper-bottom,span);
+   const pos=axis==='x'?[(from+to)/2,(bottom+upper)/2,plane]:[plane,(bottom+upper)/2,(from+to)/2];
+   add(geo,walls,...pos);
+  };
+  let cursor=-length/2;
+  for(const hole of [...openings].sort((a,b)=>a.center-b.center)){
+   const left=Math.max(-length/2,hole.center-hole.width/2),right=Math.min(length/2,hole.center+hole.width/2);
+   if(left<cursor-.01)throw new Error('House wall openings overlap');
+   segment(cursor,left,base,top);segment(left,right,base,hole.bottom);segment(left,right,hole.top,top);cursor=right;
+  }
+  segment(cursor,length/2,base,top);
+ };
  const w=plan.width,d=plan.depth,wallH=3.15,doorW=1.55,doorH=2.5;
  add(new THREE.BoxGeometry(w+.5,.42,d+.5),stone,0,.2,0);
  add(new THREE.BoxGeometry(w,.16,d),houseFloors,0,.49,0,false);
- add(new THREE.BoxGeometry(w,wallH,.34),walls,0,.5+wallH/2,-d/2);
- add(new THREE.BoxGeometry(.34,wallH,d),walls,-w/2,.5+wallH/2,0);
- add(new THREE.BoxGeometry(.34,wallH,d),walls,w/2,.5+wallH/2,0);
- add(new THREE.BoxGeometry((w-doorW)/2,wallH,.34),walls,-(w+doorW)/4,.5+wallH/2,d/2);
- add(new THREE.BoxGeometry((w-doorW)/2,wallH,.34),walls,(w+doorW)/4,.5+wallH/2,d/2);
- add(new THREE.BoxGeometry(doorW,.65,.34),walls,0,3.0,d/2);for(const cx of [-1,1])for(const cz of [-1,1])add(new THREE.BoxGeometry(.2,wallH,.2),frame,cx*w/2,.5+wallH/2,cz*d/2);add(new THREE.BoxGeometry(w+.06,.14,.06),frame,0,.62,-d/2-.05);add(new THREE.BoxGeometry(w+.06,.14,.06),frame,0,.62,d/2+.05);for(const cx of [-1,1]){add(new THREE.BoxGeometry(.06,.14,d+.06),frame,cx*w/2-.05,.62,0);add(new THREE.BoxGeometry(.06,.14,d+.06),frame,cx*w/2+.05,.62,0)}add(new THREE.BoxGeometry(w+.7,.16,.18),frame,0,wallH+.42,-d/2-.42);add(new THREE.BoxGeometry(w+.7,.16,.18),frame,0,wallH+.42,d/2+.42);
+ addWallWithOpenings('x',-d/2,[{center:-2.3,width:1.15,bottom:1.58,top:2.62},{center:2.3,width:1.15,bottom:1.58,top:2.62}]);
+ addWallWithOpenings('z',-w/2,[{center:-1,width:1.15,bottom:1.58,top:2.62}]);
+ addWallWithOpenings('z',w/2,[{center:1,width:1.15,bottom:1.58,top:2.62}]);
+ addWallWithOpenings('x',d/2,[{center:-2.3,width:1.15,bottom:1.58,top:2.62},{center:0,width:doorW,bottom:.5,top:3.0},{center:2.3,width:1.15,bottom:1.58,top:2.62}]);for(const cx of [-1,1])for(const cz of [-1,1])add(new THREE.BoxGeometry(.2,wallH,.2),frame,cx*w/2,.5+wallH/2,cz*d/2);add(new THREE.BoxGeometry(w+.06,.14,.06),frame,0,.62,-d/2-.05);add(new THREE.BoxGeometry(w+.06,.14,.06),frame,0,.62,d/2+.05);for(const cx of [-1,1]){add(new THREE.BoxGeometry(.06,.14,d+.06),frame,cx*w/2-.05,.62,0);add(new THREE.BoxGeometry(.06,.14,d+.06),frame,cx*w/2+.05,.62,0)}add(new THREE.BoxGeometry(w+.7,.16,.18),frame,0,wallH+.42,-d/2-.42);add(new THREE.BoxGeometry(w+.7,.16,.18),frame,0,wallH+.42,d/2+.42);
  const roofRise=plan.style===1?.48:(plan.style===2?.95:(plan.style===3?2.2:(plan.style===4?1.05:(plan.style===5?2.6:1.45)))),slope=Math.atan(roofRise/(w/2)),slopeLen=Math.sqrt((w/2)**2+roofRise**2);
  let leftRoof=null,rightRoof=null;
  if(plan.style===2){
