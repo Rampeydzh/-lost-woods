@@ -142,9 +142,18 @@ for (const [marker, label] of controlBindings) {
   }
 }
 
-if (/mobileControls|stickBase|runBtn|lightBtn|useBtn|pauseBtn|isTouch|ontouchstart|navigator\\.maxTouchPoints/.test(html)) {
-  console.error('Legacy mobile UI or touch-specific rendering remains in the PC-only build.');
-  process.exit(1);
+const mobileControls = ['mobileControls', 'movePad', 'moveThumb', 'runTouch', 'useTouch', 'lightTouch', 'pauseTouch'];
+for (const id of mobileControls) {
+  if (!ids.includes(id)) {
+    console.error(`Missing mobile control: #${id}`);
+    process.exit(1);
+  }
+}
+for (const marker of ["function updateMovePad(e)", "function resetMovePad()", "bindTouchAction('useTouch'", "bindTouchAction('lightTouch'", "bindTouchAction('pauseTouch'", "mobileInput.running?7.2:4.1", "const isTouchDevice=matchMedia('(pointer:coarse)').matches||innerWidth<=800"]) {
+  if (!source.includes(marker)) {
+    console.error(`Missing mobile interaction: ${marker}`);
+    process.exit(1);
+  }
 }
 
 const loadCalls = [...source.matchAll(/\bloadGame\(\);/g)].length;
