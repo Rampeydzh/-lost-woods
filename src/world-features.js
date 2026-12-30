@@ -15,6 +15,7 @@ export function getDaylightFactor(totalMinutes) {
   const minutes = clampWorldMinutes(totalMinutes) % WORLD_DAY_MINUTES;
   const phase = minutes / WORLD_DAY_MINUTES * Math.PI * 2;
   const raw = Math.max(0, Math.sin(phase - Math.PI / 2));
+  if (raw < 1e-10) return 0;
   return raw * raw * (3 - 2 * raw);
 }
 
