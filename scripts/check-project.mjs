@@ -58,7 +58,7 @@ const requiredMarkers = [
   'Math.abs(player.x-2)<1.45&&player.z>-44.35&&player.z<-43.0',
   "document.addEventListener('visibilitychange',()=>{if(document.hidden){saveGame();pauseForestAudio()}else if(gameStarted)startForestAudio()})",
   'startForestAudio();flashlight.visible=lightOn&&charge>0',
-  'cabinDoorOpen,health:survival.health,hunger:survival.hunger,stamina:survival.stamina,warmth:survival.warmth,missionStage,missionTracksFound,savedAt:Date.now()',
+  'cabinDoorOpen,health:survival.health,hunger:survival.hunger,stamina:survival.stamina,warmth:survival.warmth,medkits,worldMinutes,customWaypoints,discoveredLandmarks:[...discoveredLandmarks],campfires:campfires.map(fire=>({x:fire.g.position.x,z:fire.g.position.z,fuel:fire.fuel})),shelters:shelters.map(tent=>({x:tent.x,z:tent.z})),missionStage,missionTracksFound,savedAt:Date.now()',
   "from './src/survival.js'",
   'stepJump(',
   'tickSurvival(survival,dt,bodySprint,weatherNow,insideWarmCabin||nearWarmFire||nearWarmShelter)',
@@ -99,6 +99,20 @@ const requiredMarkers = [
   'const settings={ultra:{scale:1.2,bloom:.3},epic:{scale:1.05,bloom:.22},high:{scale:1,bloom:.16}}',
   "from './src/runtime-helpers.js'",
   "from './src/field-systems.js'",
+  "from './src/world-features.js'",
+  "function updateWorldClock()",
+  "function applyDayNightLighting()",
+  "function sleepAtSafePlace(place)",
+  "function craftMedkit()",
+  "function useMedkit()",
+  "function refuelNearestCampfire()",
+  "function updateLandmarkDiscovery()",
+  "if(e.code==='KeyP'&&gameStarted)",
+  "if(e.code==='KeyR'&&gameStarted)",
+  "worldMinutes=advanceWorldMinutes(worldMinutes,dt,1)",
+  "normalizeWaypoints(data.customWaypoints)",
+  "normalizeLandmarkIds(data.discoveredLandmarks)",
+  "uDaylight:{value:0}",
   "function recordJournal(text,category='ПОЛЕВАЯ ЗАПИСЬ')",
   "function getNavigationTarget()",
   "function updateCompass()",
@@ -189,7 +203,7 @@ if (duplicates.length) {
   process.exit(1);
 }
 
-const requiredControls = ['intro', 'panel', 'start', 'charge', 'objective', 'message', 'doorPrompt', 'survivalPanel', 'healthFill', 'hungerFill', 'staminaValue', 'staminaFill', 'warmthValue', 'warmthFill', 'missionPanel', 'missionObjective', 'inventoryOverlay', 'inventoryItems', 'eatBerriesBtn', 'closeInventoryBtn', 'compassHud', 'compassNeedle', 'compassTarget', 'compassDistance', 'journalOverlay', 'journalList', 'journalCount', 'closeJournalBtn', 'minimap', 'minimapCanvas'];
+const requiredControls = ['intro', 'panel', 'start', 'charge', 'objective', 'message', 'doorPrompt', 'survivalPanel', 'healthFill', 'hungerFill', 'staminaValue', 'staminaFill', 'warmthValue', 'warmthFill', 'missionPanel', 'missionObjective', 'inventoryOverlay', 'inventoryItems', 'eatBerriesBtn', 'craftMedkitBtn', 'useMedkitBtn', 'closeInventoryBtn', 'compassHud', 'compassNeedle', 'compassTarget', 'compassDistance', 'journalOverlay', 'journalList', 'journalCount', 'closeJournalBtn', 'minimap', 'minimapCanvas', 'worldClock'];
 for (const id of requiredControls) {
   if (!ids.includes(id)) {
     console.error(`Required game control or HUD element is missing: #${id}`);
@@ -256,7 +270,8 @@ for (const [relative, markers] of [
   ['../src/player-body.js', ['export function createPlayerBody', 'first-person-body', 'hand-flashlight', 'function update(s = {})', 'boot.position.set(0, -.28, 0);', 'const kneeJoint = ball(knee, pantsMat, [0, -.025, 0], [.079, .105, .079]);']],
   ['../src/survival.js', ['export function createSurvivalState', 'export function tickSurvival', 'export function feedSurvival', 'export function stepJump', 'export function clampMissionProgress']],
   ['../src/field-systems.js', ['export function normalizeJournalEntries', 'export function addJournalEntry', 'export function calculateCompassDirection']],
-  ['../src/runtime-helpers.js', ['isGameControlKey', 'getViewportMetrics', "'KeyM'"]],
+  ['../src/world-features.js', ['export function advanceWorldMinutes', 'export function getDaylightFactor', 'export function nextMorningMinutes', 'export function craftMedicalKit', 'export function useMedicalKit', 'export function tickCampfireFuel', 'export function refuelCampfireFuel', 'export function addWaypoint', 'export function normalizeLandmarkIds']],
+  ['../src/runtime-helpers.js', ['isGameControlKey', 'getViewportMetrics', "'KeyM'", "'KeyP'", "'KeyR'"]],
 ]) {
   const src = readFileSync(new URL(relative, import.meta.url), 'utf8');
   for (const marker of markers) {
@@ -323,5 +338,5 @@ if (source.includes("add(new THREE.BoxGeometry(w,wallH,.34),walls,0,.5+wallH/2,-
   process.exit(1);
 }
 
-console.log('Project checks passed: missions, save restoration, collision, world streaming, wildlife, shaders, PBR, journal, compass, minimap, stamina and cold exposure.');
+console.log('Project checks passed: missions, save restoration, collision, world streaming, wildlife, shaders, PBR, journal, compass, minimap, stamina, cold, day/night, sleep, medkits, waypoints, discoveries and campfire fuel.');
 
