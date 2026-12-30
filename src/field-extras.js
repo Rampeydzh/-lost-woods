@@ -158,10 +158,12 @@ export function createFieldSecrets(scene, terrainHeight, riverCenterZ) {
       quaternion.setFromEuler(new THREE.Euler(.1, random() * Math.PI * 2, .12));
       matrix.compose(position, quaternion, scale);
       crystals.setMatrixAt(i, matrix);
+      point.crystalMatrix = matrix.clone();
       position.y = point.y - .64;
       quaternion.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
       matrix.compose(position, quaternion, scale);
       rings.setMatrixAt(i, matrix);
+      point.ringMatrix = matrix.clone();
       const hue = (i * .137 + point.index * .071) % 1;
       const color = new THREE.Color().setHSL(hue, .88, .64);
       crystals.setColorAt(i, color);
@@ -184,11 +186,21 @@ export function createFieldSecrets(scene, terrainHeight, riverCenterZ) {
     point.ringMesh.instanceMatrix.needsUpdate = true;
     point.found = true;
   }
+  function show(point) {
+    point.mesh.setMatrixAt(point.instanceId, point.crystalMatrix);
+    point.ringMesh.setMatrixAt(point.instanceId, point.ringMatrix);
+    point.mesh.instanceMatrix.needsUpdate = true;
+    point.ringMesh.instanceMatrix.needsUpdate = true;
+    point.found = false;
+  }
   return {
     points, chunks,
     restore(foundIds = []) {
       const ids = new Set(Array.isArray(foundIds) ? foundIds : []);
-      for (const point of points) if (ids.has(point.id)) hide(point);
+      for (const point of points) {
+        show(point);
+        if (ids.has(point.id)) hide(point);
+      }
     },
     collect(point) {
       if (!point || point.found) return false;
