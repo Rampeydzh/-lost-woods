@@ -76,6 +76,15 @@ const requiredMarkers = [
   'texture.userData={normalMap,roughnessMap}',
   'normalMap:groundTexture.userData.normalMap',
   'samples:4',
+  'function riverHalfWidth',
+  'const LAKES=',
+  'function lakeCarve',
+  'transparent:true,opacity:.84',
+  'const forestType=',
+  'birchBark',
+  'addChunkedInstances(mossGeo,mossMat,mossInstances,30,58)',
+  'uPlayerVel',
+  'tileRandom(tx,tz,304)*7',
 ];
 
 for (const marker of requiredMarkers) {
@@ -182,7 +191,7 @@ if (source.includes('grass.frustumCulled=false') || source.includes('const grass
 }
 
 for (const [relative, markers] of [
-  ['../src/creatures.js', ['export function createForestAnimals', 'function loftBody', 'function buildLegs', 'eyeAssembly', 'function createDeer', 'function createWolf']],
+  ['../src/creatures.js', ['export function createForestAnimals', 'function loftAlongCurve', 'function addFurShells', 'function buildLegs', 'eyeAssembly', 'function createDeer', 'function createWolf']],
   ['../src/player-body.js', ['export function createPlayerBody', 'first-person-body', 'hand-flashlight', 'function update(s = {})']],
 ]) {
   const src = readFileSync(new URL(relative, import.meta.url), 'utf8');

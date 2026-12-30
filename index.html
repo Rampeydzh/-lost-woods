@@ -90,7 +90,7 @@ ground.visible=false; // The streamed terrain tiles replace the old finite floor
 const TILE_SIZE=88,TILE_RADIUS=2,worldTiles=new Map(),worldLoot=[],worldTrees=[],worldRivers=[],worldHouses=[];
 const tileGroundMaterial=new THREE.MeshPhysicalMaterial({color:0xffffff,map:groundTexture,normalMap:groundTexture.userData.normalMap,normalScale:new THREE.Vector2(.85,.85),roughnessMap:groundTexture.userData.roughnessMap,roughness:1,clearcoat:.18,clearcoatRoughness:.35,vertexColors:true,envMapIntensity:.5});
 const waterCanvas=document.createElement('canvas');waterCanvas.width=512;waterCanvas.height=512;const waterCtx=waterCanvas.getContext('2d');waterCtx.fillStyle='#355c60';waterCtx.fillRect(0,0,512,512);for(let i=0;i<1900;i++){const x=Math.random()*512,y=Math.random()*512;waterCtx.strokeStyle=Math.random()>.5?'rgba(190,215,206,.12)':'rgba(8,26,31,.16)';waterCtx.lineWidth=.5+Math.random()*2;waterCtx.beginPath();waterCtx.moveTo(x,y);waterCtx.lineTo(x+5+Math.random()*28,y+(Math.random()-.5)*3);waterCtx.stroke()}const waterTexture=new THREE.CanvasTexture(waterCanvas);waterTexture.colorSpace=THREE.SRGBColorSpace;waterTexture.wrapS=waterTexture.wrapT=THREE.RepeatWrapping;waterTexture.repeat.set(3,1.2);
-const waterNormalTexture=groundTexture.userData.normalMap.clone();waterNormalTexture.repeat.set(7,3);waterNormalTexture.needsUpdate=true;const riverMaterial=new THREE.MeshPhysicalMaterial({color:0x86a8a4,map:waterTexture,normalMap:waterNormalTexture,normalScale:new THREE.Vector2(.5,.5),roughness:.1,metalness:.05,clearcoat:1,clearcoatRoughness:.06,side:THREE.DoubleSide,envMapIntensity:1.35});
+const waterNormalTexture=groundTexture.userData.normalMap.clone();waterNormalTexture.repeat.set(7,3);waterNormalTexture.needsUpdate=true;const riverMaterial=new THREE.MeshPhysicalMaterial({color:0x86a8a4,map:waterTexture,normalMap:waterNormalTexture,normalScale:new THREE.Vector2(.5,.5),roughness:.1,metalness:.05,clearcoat:1,clearcoatRoughness:.06,side:THREE.DoubleSide,transparent:true,opacity:.84,depthWrite:false,envMapIntensity:1.35});
 const riverBankMaterial=new THREE.MeshStandardMaterial({color:0x625d4c,roughness:1}),houseFloors=new THREE.MeshStandardMaterial({color:0x594431,map:barkTexture,bumpMap:barkTexture,bumpScale:.035,roughness:.92});
 const houseRecords=[];
 function housePlanForTile(tx,tz){
@@ -98,33 +98,33 @@ function housePlanForTile(tx,tz){
  if(Math.hypot(tx*TILE_SIZE,tz*TILE_SIZE)<72||tileRandom(tx,tz,301)<.76){housePlanCache.set(key,null);return null}
  const x=tx*TILE_SIZE+(tileRandom(tx,tz,302)*42-21),z=tz*TILE_SIZE+(tileRandom(tx,tz,303)*42-21);
  if(Math.hypot(x-2,z+46)<76){housePlanCache.set(key,null);return null}
- const river=riverCenterZ(x),adjust=Math.abs(z-river)<19?(z<river?-21:21):0,style=Math.floor(tileRandom(tx,tz,304)*4);
- const sizes=[[9,11],[8,9],[10,8],[10,12]],size=sizes[style];
+ const river=riverCenterZ(x),adjust=Math.abs(z-river)<19?(z<river?-21:21):0,style=Math.floor(tileRandom(tx,tz,304)*7);if(lakeAt(x,z+adjust,24)){housePlanCache.set(key,null);return null}
+ const sizes=[[9,11],[8,9],[10,8],[10,12],[9,10],[11,9],[8,11]],size=sizes[style];
  const plan={x,z:z+adjust,style,width:size[0],depth:size[1],tx,tz};housePlanCache.set(key,plan);return plan;
 }
 function houseFootprintContains(x,z,plan,margin=0){if(!plan)return false;return Math.abs(x-plan.x)<plan.width*.5+margin&&Math.abs(z-plan.z)<plan.depth*.5+margin}
 function createRiverTile(group,tx,tz){
  const segments=96,positions=[],uvs=[],indices=[];
- for(let i=0;i<=segments;i++){const lx=-TILE_SIZE/2+TILE_SIZE*i/segments,wx=group.position.x+lx,center=riverCenterZ(wx);for(const side of [-1,1]){const wz=center+side*4.35,wy=terrainBaseHeight(wx,wz)-1.05;positions.push(lx,wy,wz-group.position.z);uvs.push(i/segments*8,(side+1))}}
- for(let i=0;i<segments;i++){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2)}
+ for(let i=0;i<=segments;i++){const lx=-TILE_SIZE/2+TILE_SIZE*i/segments,wx=group.position.x+lx,center=riverCenterZ(wx),halfW=riverHalfWidth(wx),waterY=terrainHeight(wx,center)+.85;for(const off of [-1.35,-1,-.55,0,.55,1,1.35]){const wz=center+off*halfW,wy=Math.abs(off)>=1.35?terrainHeight(wx,wz)+.06:(off===0?waterY-.10:waterY-.05+.10*Math.abs(off));positions.push(lx,wy,wz-group.position.z);uvs.push(i/segments*8,(off+1.35)/2.7)}}
+ for(let i=0;i<segments;i++){const a=i*7;for(let j=0;j<6;j++)indices.push(a+j,a+j+1,a+j+7,a+j+1,a+j+8,a+j+7)}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();
  const water=new THREE.Mesh(geo,riverMaterial);water.receiveShadow=true;group.add(water);worldRivers.push({mesh:water,owner:group});
  const shoreStones=new THREE.InstancedMesh(stoneGeo,riverBankMaterial,40),dummy=new THREE.Object3D();let count=0;
- for(let i=0;i<28;i++){const wx=group.position.x+(tileRandom(tx,tz,410+i)*82-41),center=riverCenterZ(wx),side=i%2?1:-1,wz=center+side*(5.5+tileRandom(tx,tz,510+i)*3.1);dummy.position.set(wx-group.position.x,terrainHeight(wx,wz)+.12,wz-group.position.z);dummy.rotation.set(tileRandom(tx,tz,610+i),tileRandom(tx,tz,710+i)*6,tileRandom(tx,tz,810+i));const sc=.25+tileRandom(tx,tz,910+i)*.55;dummy.scale.set(sc,sc*.55,sc*1.3);dummy.updateMatrix();shoreStones.setMatrixAt(count++,dummy.matrix)}
+ for(let i=0;i<28;i++){const wx=group.position.x+(tileRandom(tx,tz,410+i)*82-41),center=riverCenterZ(wx),side=i%2?1:-1,wz=center+side*(riverHalfWidth(wx)+1.3+tileRandom(tx,tz,510+i)*2.6);dummy.position.set(wx-group.position.x,terrainHeight(wx,wz)+.12,wz-group.position.z);dummy.rotation.set(tileRandom(tx,tz,610+i),tileRandom(tx,tz,710+i)*6,tileRandom(tx,tz,810+i));const sc=.25+tileRandom(tx,tz,910+i)*.55;dummy.scale.set(sc,sc*.55,sc*1.3);dummy.updateMatrix();shoreStones.setMatrixAt(count++,dummy.matrix)}
  shoreStones.count=count;shoreStones.instanceMatrix.needsUpdate=true;group.add(shoreStones);
  const reedStem=new THREE.MeshStandardMaterial({color:0x586342,roughness:1}),reedHead=new THREE.MeshStandardMaterial({color:0x594733,roughness:1});
- for(let i=0;i<15;i++){const wx=group.position.x+(tileRandom(tx,tz,1300+i)*82-41),side=i%2?1:-1,wz=riverCenterZ(wx)+side*(5.8+tileRandom(tx,tz,1400+i)*2.6),clump=new THREE.Group();for(let j=0;j<4;j++){const a=j/4*Math.PI*2,h=1.05+tileRandom(tx,tz,1500+i*4+j)*.8,stem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.035,h,5),reedStem);stem.position.set(Math.cos(a)*.16,h*.5,Math.sin(a)*.16);stem.rotation.z=Math.cos(a)*-.1;stem.rotation.x=Math.sin(a)*.1;clump.add(stem);if(j%2===0){const head=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.2,3,6),reedHead);head.position.copy(stem.position);head.position.y+=h*.42;head.rotation.x=Math.PI/2;clump.add(head)}}clump.position.set(wx-group.position.x,terrainHeight(wx,wz),wz-group.position.z);group.add(clump)}
+ for(let i=0;i<15;i++){const wx=group.position.x+(tileRandom(tx,tz,1300+i)*82-41),side=i%2?1:-1,wz=riverCenterZ(wx)+side*(riverHalfWidth(wx)+.8+tileRandom(tx,tz,1400+i)*2.2),clump=new THREE.Group();for(let j=0;j<4;j++){const a=j/4*Math.PI*2,h=1.05+tileRandom(tx,tz,1500+i*4+j)*.8,stem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.035,h,5),reedStem);stem.position.set(Math.cos(a)*.16,h*.5,Math.sin(a)*.16);stem.rotation.z=Math.cos(a)*-.1;stem.rotation.x=Math.sin(a)*.1;clump.add(stem);if(j%2===0){const head=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.2,3,6),reedHead);head.position.copy(stem.position);head.position.y+=h*.42;head.rotation.x=Math.PI/2;clump.add(head)}}clump.position.set(wx-group.position.x,terrainHeight(wx,wz),wz-group.position.z);group.add(clump)}
  if(tileRandom(tx,tz,1203)>.67){
-  const lx=tileRandom(tx,tz,1204)*48-24,wx=group.position.x+lx,cz=riverCenterZ(wx),base=terrainBaseHeight(wx,cz)-.55,deckMat=new THREE.MeshStandardMaterial({color:0x68503a,roughness:.96});
-  for(let i=0;i<11;i++){const plank=new THREE.Mesh(new THREE.BoxGeometry(3.1,.16,.82),deckMat);plank.position.set(lx,base,cz-5+i-group.position.z);plank.castShadow=true;plank.receiveShadow=true;group.add(plank)}
+  const lx=tileRandom(tx,tz,1204)*48-24,wx=group.position.x+lx,cz=riverCenterZ(wx),halfBridge=riverHalfWidth(wx)+2.4,base=terrainBaseHeight(wx,cz)-.55,deckMat=new THREE.MeshStandardMaterial({color:0x68503a,roughness:.96});
+  for(let i=0;i<Math.ceil(halfBridge*2);i++){const pz=cz-halfBridge+i,plank=new THREE.Mesh(new THREE.BoxGeometry(3.1,.16,.82),deckMat);plank.position.set(lx,Math.max(base,terrainHeight(wx,pz)+.18),pz-group.position.z);plank.castShadow=true;plank.receiveShadow=true;group.add(plank)}
   const railMat=new THREE.MeshStandardMaterial({color:0x493728,roughness:1});
-  for(const x of [-1.42,1.42]){for(const z of [-4.7,4.7]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.075,.095,1.1,7),railMat);post.position.set(lx+x,base+.58,cz+z-group.position.z);post.castShadow=true;group.add(post)}const rail=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,9.5,7),railMat);rail.rotation.x=Math.PI/2;rail.position.set(lx+x,base+1.05,cz-group.position.z);group.add(rail)}
+  for(const x of [-1.42,1.42]){for(const z of [-halfBridge+.4,halfBridge-.4]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.075,.095,1.1,7),railMat);post.position.set(lx+x,base+.58,cz+z-group.position.z);post.castShadow=true;group.add(post)}const rail=new THREE.Mesh(new THREE.CylinderGeometry(.065,.065,halfBridge*2-.6,7),railMat);rail.rotation.x=Math.PI/2;rail.position.set(lx+x,base+1.05,cz-group.position.z);group.add(rail)}
  }
 }
 function buildHouse(plan,group){
  if(!plan)return null;
  const g=new THREE.Group();g.position.set(plan.x,terrainHeight(plan.x,plan.z),plan.z);group.add(g);
- const wallColors=[0x574634,0x77766a,0x435148,0x655342],roofColors=[0x292c27,0x77796f,0x353d3d,0x3c3028],walls=new THREE.MeshStandardMaterial({color:wallColors[plan.style],roughness:plan.style===2?.76:.96,map:barkTexture,metalness:plan.style===2?.32:.02}),roofMatHouse=new THREE.MeshStandardMaterial({color:roofColors[plan.style],roughness:plan.style===2?.58:.9,metalness:plan.style===2?.5:.02}),stone=new THREE.MeshStandardMaterial({color:plan.style===1?0x77776b:0x56564d,roughness:1}),frame=new THREE.MeshStandardMaterial({color:0x30281f,roughness:.94}),glass=new THREE.MeshPhysicalMaterial({color:0x819a91,emissive:0x273c32,emissiveIntensity:.5,roughness:.16,metalness:.12,clearcoat:.85});
+ const wallColors=[0x574634,0x77766a,0x435148,0x655342,0x4d4a41,0x5d4c36,0x6b4a3a],roofColors=[0x292c27,0x77796f,0x353d3d,0x3c3028,0x2e332a,0x3a4148,0x4a3428],walls=new THREE.MeshStandardMaterial({color:wallColors[plan.style],roughness:plan.style===2?.76:.96,map:barkTexture,metalness:plan.style===2?.32:.02}),roofMatHouse=new THREE.MeshStandardMaterial({color:roofColors[plan.style],roughness:plan.style===2?.58:.9,metalness:plan.style===2?.5:.02}),stone=new THREE.MeshStandardMaterial({color:plan.style===1?0x77776b:0x56564d,roughness:1}),frame=new THREE.MeshStandardMaterial({color:0x30281f,roughness:.94}),glass=new THREE.MeshPhysicalMaterial({color:0x9db8ac,emissive:0x273c32,emissiveIntensity:.22,roughness:.06,metalness:0,clearcoat:1,transparent:true,opacity:.32,depthWrite:false,envMapIntensity:1.6,side:THREE.DoubleSide});
  const add=(geo,mat,x,y,z,cast=true)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;g.add(m);return m};
  const w=plan.width,d=plan.depth,wallH=3.15,doorW=1.55,doorH=2.5;
  add(new THREE.BoxGeometry(w+.5,.42,d+.5),stone,0,.2,0);
@@ -135,7 +135,7 @@ function buildHouse(plan,group){
  add(new THREE.BoxGeometry((w-doorW)/2,wallH,.34),walls,-(w+doorW)/4,.5+wallH/2,d/2);
  add(new THREE.BoxGeometry((w-doorW)/2,wallH,.34),walls,(w+doorW)/4,.5+wallH/2,d/2);
  add(new THREE.BoxGeometry(doorW,.65,.34),walls,0,3.0,d/2);
- const roofRise=plan.style===1?.48:(plan.style===2?.95:(plan.style===3?2.2:1.72)),slope=Math.atan(roofRise/(w/2)),slopeLen=Math.sqrt((w/2)**2+roofRise**2);
+ const roofRise=plan.style===1?.48:(plan.style===2?.95:(plan.style===3?2.2:(plan.style===4?1.05:(plan.style===5?2.6:1.45)))),slope=Math.atan(roofRise/(w/2)),slopeLen=Math.sqrt((w/2)**2+roofRise**2);
  const leftRoof=add(new THREE.BoxGeometry(slopeLen+.9,.24,d+1.1),roofMatHouse,-w/4,wallH+.5+roofRise*.5,0);leftRoof.rotation.z=slope;
  const rightRoof=add(new THREE.BoxGeometry(slopeLen+.9,.24,d+1.1),roofMatHouse,w/4,wallH+.5+roofRise*.5,0);rightRoof.rotation.z=-slope;
  add(new THREE.BoxGeometry(.34,.32,d+1.2),frame,0,wallH+.5+roofRise,0);
@@ -180,13 +180,39 @@ function buildHouse(plan,group){
   for(let z=-d/2+.35;z<d/2;z+=.48){if(Math.abs(z+1)<.8||Math.abs(z-1)<.8)continue;for(const side of [-1,1])add(new THREE.BoxGeometry(.1,wallH+.08,.055),detailMetal,side*(w/2+.2),2.05,z)}
   const vent=add(new THREE.CylinderGeometry(.16,.2,2.7,10),detailMetal,w*.32,wallH+1.6,-d*.25);vent.rotation.z=-.12;
   add(new THREE.CylinderGeometry(.28,.28,.12,12),woodEnd,w*.32,wallH+2.95,-d*.25);
- }else{
+ }else if(plan.style===3){
   for(let x=-w/2+.3;x<w/2;x+=.72){if(Math.abs(x)<doorW/2+.4)continue;add(new THREE.BoxGeometry(.09,wallH,.12),woodEnd,x,2.05,d/2+.2)}
   for(const x of [-w*.34,w*.34])add(new THREE.BoxGeometry(.18,2.85,.18),frame,x,1.55,d/2+1.15);
   for(let x=-w*.4;x<=w*.4;x+=.4)add(new THREE.BoxGeometry(.055,.62,.055),frame,x,.95,d/2+1.15);
   add(new THREE.BoxGeometry(w*.92,.1,.12),frame,0,1.25,d/2+1.15);
   add(new THREE.BoxGeometry(1.6,1.15,.72),walls,0,wallH+.55,-d*.14);
   const dormerRoof=add(new THREE.ConeGeometry(1.12,.75,4),roofMatHouse,0,wallH+1.45,-d*.14);dormerRoof.rotation.y=Math.PI/4;
+ }else if(plan.style===4){
+  // Abandoned: boarded side window, fallen beam, toppled table, cracked chimney blocks, moss at the foundation.
+  for(const zz of [-1,1]){for(let b=0;b<3;b++){const plank=add(new THREE.BoxGeometry(.06,.18,1.5),woodEnd,w/2+.24,1.75+b*.38,zz);plank.rotation.x=(b-1)*.16;plank.rotation.y=.06}}
+  const fallen=add(new THREE.CylinderGeometry(.09,.11,d*.7,7),frame,-w*.18,1.15,-d*.1);fallen.rotation.x=Math.PI/2;fallen.rotation.z=.5;
+  const toppled=add(new THREE.BoxGeometry(1.5,.14,1.2),frame,-1.7,.74,.9);toppled.rotation.z=.42;toppled.rotation.y=.3;
+  for(let b=0;b<4;b++){const block=add(new THREE.BoxGeometry(.5,.34,.42),detailStone,w/2+.55+(b%2)*.3,.68+b*.1,-d/3+b*.5);block.rotation.y=b*.3}
+  for(let i=0;i<7;i++){const moss=add(new THREE.SphereGeometry(.3+((i*37)%10)/22,8,6),new THREE.MeshStandardMaterial({color:0x3d5231,roughness:1}),-w/2+.4+i*.5,.62+((i*53)%10)/14,-d/2-.22);moss.scale.y=.4}
+  const leanPlank=add(new THREE.BoxGeometry(.22,2.6,.07),woodEnd,-doorW/2-.5,1.5,d/2+.55);leanPlank.rotation.x=.22;leanPlank.rotation.z=.08;
+ }else if(plan.style===5){
+  // Hunting lodge: antler mount over the door, porch roof, firewood stack, glowing lantern.
+  add(new THREE.BoxGeometry(.5,.42,.3),detailStone,0,3.42,d/2+.28);
+  for(const side of [-1,1]){const ah=add(new THREE.CylinderGeometry(.02,.04,1.1,6),woodEnd,side*.34,3.55,d/2+.3);ah.rotation.z=side*.85;ah.rotation.x=-.25;const tine=add(new THREE.CylinderGeometry(.012,.025,.5,5),woodEnd,side*.52,3.85,d/2+.22);tine.rotation.z=side*.5}
+  const porchRoof=add(new THREE.BoxGeometry(3.6,.09,1.5),roofMatHouse,0,2.78,d/2+.75);porchRoof.rotation.x=.15;
+  for(let r2=0;r2<3;r2++)for(let c2=0;c2<9-r2;c2++){const log=add(new THREE.CylinderGeometry(.105,.115,1.35,7),walls,w/2+.8,.68+r2*.21,-1.1+c2*.27+r2*.13);log.rotation.x=Math.PI/2}
+  add(new THREE.BoxGeometry(.16,.24,.16),frame,doorW/2+.35,2.5,d/2+.35);
+  add(new THREE.BoxGeometry(.11,.16,.11),new THREE.MeshStandardMaterial({color:0xffd9a0,emissive:0xffb45e,emissiveIntensity:1.6}),doorW/2+.35,2.48,d/2+.35,false);
+  add(new THREE.BoxGeometry(.05,.05,.4),frame,doorW/2+.35,2.66,d/2+.2);
+ }else{
+  // Farmhouse: lean-to shed, barrels and crates, split-rail fence with a gate gap at the door path.
+  const shedRoof=add(new THREE.BoxGeometry(2.6,.1,d*.55),roofMatHouse,-w/2-1.25,2.35,-d*.1);shedRoof.rotation.z=.28;
+  for(const zz of [-d*.32,d*.12])add(new THREE.CylinderGeometry(.07,.09,2.2,7),frame,-w/2-2.3,1.5,zz);
+  for(const [bx,bz] of [[-2.9,d/2-.7],[-2.15,d/2-.55]]){add(new THREE.CylinderGeometry(.34,.38,.95,12),walls,bx,1.0,bz);const hoop=add(new THREE.TorusGeometry(.37,.025,6,16),detailMetal,bx,1.22,bz);hoop.rotation.x=Math.PI/2}
+  add(new THREE.BoxGeometry(.8,.6,.8),walls,2.9,.85,d/2-.6);
+  const crate2=add(new THREE.BoxGeometry(.55,.45,.55),woodEnd,2.85,1.38,d/2-.55);crate2.rotation.y=.4;
+  for(let fx=-4;fx<=4;fx+=1.3){if(Math.abs(fx)<1)continue;add(new THREE.CylinderGeometry(.06,.075,1.25,7),frame,fx,1.05,d/2+3.2)}
+  for(const side of [-1,1])for(const ry of [1.15,1.5])add(new THREE.BoxGeometry(3.2,.09,.06),frame,side*2.6,ry,d/2+3.2);
  }
 const doorCollider={minX:plan.x-doorW/2-.08,maxX:plan.x+doorW/2+.08,minZ:plan.z+d/2-.34,maxZ:plan.z+d/2+.05};
  const colliders=[
@@ -214,16 +240,22 @@ function terrainBaseHeight(x,z){
 }
 function riverCenterZ(x){return Math.sin(x*.008+1.1)*52+Math.sin(x*.021-.8)*13+Math.sin(x*.003)*19}
 function riverCarve(x,z){const d=Math.abs(z-riverCenterZ(x)),q=Math.max(0,Math.min(1,(12-d)/8));return 2.25*q*q*(3-2*q)}
+function riverHalfWidth(x){return Math.max(3,Math.min(7.2,4.6+Math.sin(x*.013+1.7)*1.5+Math.sin(x*.031-.4)*1.0))}
+const LAKES=[{x:-95,z:-120,r:15},{x:140,z:-80,r:12},{x:-160,z:60,r:18},{x:90,z:135,r:11},{x:230,z:40,r:16},{x:-60,z:195,r:13},{x:175,z:-175,r:14}];
+function lakeAt(x,z,margin=0){for(const L of LAKES){if(Math.hypot(x-L.x,z-L.z)<L.r+margin)return true}return false}
+function lakeEdgeDist(x,z){let m=1e9;for(const L of LAKES)m=Math.min(m,Math.hypot(x-L.x,z-L.z)-L.r);return m}
+function lakeCarve(x,z){let c=0;for(const L of LAKES){const d=Math.hypot(x-L.x,z-L.z);if(d<L.r){const q=1-d/L.r;c=Math.max(c,1.7*q*q*(3-2*q))}}return c}
+function lakeWaterY(L){return terrainBaseHeight(L.x,L.z)-riverCarve(L.x,L.z)-1.7+.78}
 const housePlanCache=new Map();
 function terrainHeight(x,z){
  const tx=Math.floor(x/TILE_SIZE),tz=Math.floor(z/TILE_SIZE),plan=housePlanForTile(tx,tz);
- if(plan&&houseFootprintContains(x,z,plan,0))return terrainBaseHeight(plan.x,plan.z)-riverCarve(plan.x,plan.z);
- return terrainBaseHeight(x,z)-riverCarve(x,z);
+ if(plan&&houseFootprintContains(x,z,plan,0))return terrainBaseHeight(plan.x,plan.z)-riverCarve(plan.x,plan.z)-lakeCarve(plan.x,plan.z);
+ return terrainBaseHeight(x,z)-riverCarve(x,z)-lakeCarve(x,z);
 }
 
 function createTileResource(group,tx,tz,n){
  const wx=tx*TILE_SIZE+(tileRandom(tx,tz,n)*70-35),wz=tz*TILE_SIZE+(tileRandom(tx,tz,n+91)*70-35);
- const plan=housePlanForTile(tx,tz);if(Math.hypot(wx,wz)<20||houseFootprintContains(wx,wz,plan,8)||Math.abs(wz-riverCenterZ(wx))<11)return;
+ const plan=housePlanForTile(tx,tz);if(Math.hypot(wx,wz)<20||houseFootprintContains(wx,wz,plan,4)||Math.abs(wz-riverCenterZ(wx))<11||lakeAt(wx,wz,3))return;
  const type=['wood','herb','mushroom','stone'][Math.floor(tileRandom(tx,tz,n+7)*4)],obj=new THREE.Mesh(resourceGeometry[type],resourceMaterials[type]);
  obj.position.set(wx-group.position.x,terrainHeight(wx,wz)+.22,wz-group.position.z);if(type==='wood')obj.rotation.z=Math.PI/2;obj.castShadow=true;group.add(obj);
  worldLoot.push({object:obj,type,wx,wz,active:true,owner:group});
@@ -237,32 +269,35 @@ const tileFernGeometry=new THREE.ConeGeometry(.13,.8,5,1),tileFernMaterial=new T
 function buildWorldTile(tx,tz){
  const key=tx+','+tz;if(worldTiles.has(key))return;
  const group=new THREE.Group();group.position.set(tx*TILE_SIZE,0,tz*TILE_SIZE);group.userData.colliders=[];scene.add(group);const plannedHouse=housePlanForTile(tx,tz);
- const geo=new THREE.PlaneGeometry(TILE_SIZE,TILE_SIZE,38,38),pos=geo.attributes.position,colors=[];
- for(let i=0;i<pos.count;i++){const wx=pos.getX(i)+group.position.x,wz=-pos.getY(i)+group.position.z;const h=terrainHeight(wx,wz)+.08;pos.setZ(i,h);const tone=.9+Math.sin(wx*.16+wz*.13)*.025;colors.push(.25*tone,.34*tone,.23*tone)}
+ const geo=new THREE.PlaneGeometry(TILE_SIZE,TILE_SIZE,52,52),pos=geo.attributes.position,colors=[];
+ for(let i=0;i<pos.count;i++){const wx=pos.getX(i)+group.position.x,wz=-pos.getY(i)+group.position.z;const h=terrainHeight(wx,wz)+.08;pos.setZ(i,h);const tone=.9+Math.sin(wx*.16+wz*.13)*.025;const rd=Math.abs(wz-riverCenterZ(wx)),bank=Math.max(0,Math.min(1,1-Math.max(0,rd-riverHalfWidth(wx)-1)/7)),ld=lakeEdgeDist(wx,wz),lakeWet=Math.max(0,Math.min(1,1-Math.max(0,ld)/6)),wet=Math.max(bank,lakeWet),under=Math.max(rd<riverHalfWidth(wx)?1:0,ld<0?1:0);colors.push(.25*tone+(0.47-.25*tone)*wet*.8-under*.05*tone,.34*tone+(0.42-.34*tone)*wet*.8-under*.08*tone,.23*tone+(0.30-.23*tone)*wet*.8-under*.06*tone)}
  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
  const floor=new THREE.Mesh(geo,tileGroundMaterial);floor.rotation.x=-Math.PI/2;floor.position.y=-.08;floor.receiveShadow=true;group.add(floor);
  const tileGrass=new THREE.InstancedMesh(grassGeo,grassMat,1450),grassDummy=new THREE.Object3D(),grassTint2=new THREE.Color();let grassCount=0;
- for(let g=0;g<1450;g++){const gx=tileRandom(tx,tz,1200+g)*86-43,gz=tileRandom(tx,tz,2600+g)*86-43,worldX=group.position.x+gx,worldZ=group.position.z+gz;if(Math.hypot(worldX,worldZ)<30||Math.abs(worldZ-riverCenterZ(worldX))<13||houseFootprintContains(worldX,worldZ,plannedHouse,9))continue;const y=terrainHeight(worldX,worldZ)+.08;grassDummy.position.set(gx,y+.025,gz);grassDummy.rotation.y=tileRandom(tx,tz,4000+g)*Math.PI*2;const sc=.65+tileRandom(tx,tz,5300+g)*1.25;grassDummy.scale.set(sc,.72+tileRandom(tx,tz,6600+g)*.9,sc);grassDummy.updateMatrix();tileGrass.setMatrixAt(grassCount,grassDummy.matrix);grassTint2.setHSL(.245+tileRandom(tx,tz,7900+g)*.045,.3+tileRandom(tx,tz,9200+g)*.18,.18+tileRandom(tx,tz,10500+g)*.12);tileGrass.setColorAt(grassCount,grassTint2);grassCount++}
+ for(let g=0;g<1450;g++){const gx=tileRandom(tx,tz,1200+g)*86-43,gz=tileRandom(tx,tz,2600+g)*86-43,worldX=group.position.x+gx,worldZ=group.position.z+gz;if(Math.hypot(worldX,worldZ)<30||Math.abs(worldZ-riverCenterZ(worldX))<13||houseFootprintContains(worldX,worldZ,plannedHouse,3.5)||lakeAt(worldX,worldZ,2))continue;const y=terrainHeight(worldX,worldZ)+.08;grassDummy.position.set(gx,y+.025,gz);grassDummy.rotation.y=tileRandom(tx,tz,4000+g)*Math.PI*2;const sc=.55+tileRandom(tx,tz,5300+g)*.8;grassDummy.scale.set(sc,.62+tileRandom(tx,tz,6600+g)*.55,sc);grassDummy.updateMatrix();tileGrass.setMatrixAt(grassCount,grassDummy.matrix);grassTint2.setHSL(.245+tileRandom(tx,tz,7900+g)*.045,.3+tileRandom(tx,tz,9200+g)*.18,.18+tileRandom(tx,tz,10500+g)*.12);tileGrass.setColorAt(grassCount,grassTint2);grassCount++}
  tileGrass.count=grassCount;tileGrass.instanceMatrix.needsUpdate=true;if(tileGrass.instanceColor)tileGrass.instanceColor.needsUpdate=true;tileGrass.computeBoundingSphere();group.add(tileGrass);
   const tileTallGrass=new THREE.InstancedMesh(tallGrassGeo,grassMat,420),tallDummy=new THREE.Object3D(),tallTint=new THREE.Color();let tallCount=0;
-  for(let g=0;g<420;g++){const gx=tileRandom(tx,tz,14200+g)*86-43,gz=tileRandom(tx,tz,15400+g)*86-43,wx=group.position.x+gx,wz=group.position.z+gz;if(Math.hypot(wx,wz)<18||Math.abs(wz-riverCenterZ(wx))<14||houseFootprintContains(wx,wz,plannedHouse,10))continue;const h=terrainHeight(wx,wz)+.08;tallDummy.position.set(gx,h+.025,gz);tallDummy.rotation.y=tileRandom(tx,tz,16600+g)*Math.PI*2;const sx=.75+tileRandom(tx,tz,17800+g)*.55,sy=1.05+tileRandom(tx,tz,19000+g)*.25;tallDummy.scale.set(sx,sy,sx);tallDummy.updateMatrix();tileTallGrass.setMatrixAt(tallCount,tallDummy.matrix);tallTint.setHSL(.24+tileRandom(tx,tz,20200+g)*.06,.32,.16+tileRandom(tx,tz,21400+g)*.1);tileTallGrass.setColorAt(tallCount,tallTint);tallCount++}
+  for(let g=0;g<420;g++){const gx=tileRandom(tx,tz,14200+g)*86-43,gz=tileRandom(tx,tz,15400+g)*86-43,wx=group.position.x+gx,wz=group.position.z+gz;if(Math.hypot(wx,wz)<18||Math.abs(wz-riverCenterZ(wx))<14||houseFootprintContains(wx,wz,plannedHouse,4)||lakeAt(wx,wz,2))continue;const h=terrainHeight(wx,wz)+.08;tallDummy.position.set(gx,h+.025,gz);tallDummy.rotation.y=tileRandom(tx,tz,16600+g)*Math.PI*2;const sx=.65+tileRandom(tx,tz,17800+g)*.45,sy=.78+tileRandom(tx,tz,19000+g)*.3;tallDummy.scale.set(sx,sy,sx);tallDummy.updateMatrix();tileTallGrass.setMatrixAt(tallCount,tallDummy.matrix);tallTint.setHSL(.24+tileRandom(tx,tz,20200+g)*.06,.32,.16+tileRandom(tx,tz,21400+g)*.1);tileTallGrass.setColorAt(tallCount,tallTint);tallCount++}
   tileTallGrass.count=tallCount;tileTallGrass.instanceMatrix.needsUpdate=true;if(tileTallGrass.instanceColor)tileTallGrass.instanceColor.needsUpdate=true;tileTallGrass.computeBoundingSphere();group.add(tileTallGrass);
 
  // Deterministic natural tree scatter, with a buffer to avoid duplicating the original starting forest.
+ const forestType=Math.floor(tileRandom(tx,tz,777)*3),clearX=tileRandom(tx,tz,888)*70-35,clearZ=tileRandom(tx,tz,889)*70-35;
  for(let i=0;i<22;i++){
   const rx=tileRandom(tx,tz,i*13+1)*78-39,rz=tileRandom(tx,tz,i*13+2)*78-39,wx=group.position.x+rx,wz=group.position.z+rz;
-  if(Math.hypot(wx,wz)<68||(Math.abs(wx)<8&&wz>-51&&wz<-40)||Math.abs(wz-riverCenterZ(wx))<16||houseFootprintContains(wx,wz,plannedHouse,11))continue;
-  const h=8+tileRandom(tx,tz,i*13+3)*11,rad=.32+tileRandom(tx,tz,i*13+4)*.2,tree=new THREE.Group();
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,rad,h,10,3),bark);trunk.position.y=h/2;trunk.castShadow=true;trunk.receiveShadow=true;tree.add(trunk);
+  if(Math.hypot(wx,wz)<68||(Math.abs(wx)<8&&wz>-51&&wz<-40)||Math.abs(wz-riverCenterZ(wx))<16||houseFootprintContains(wx,wz,plannedHouse,6)||lakeAt(wx,wz,5)||Math.hypot(rx-clearX,rz-clearZ)<12)continue;
+  const h=(forestType===1?10:8)+tileRandom(tx,tz,i*13+3)*(forestType===1?12:11),rad=(forestType===2?.42:.32)+tileRandom(tx,tz,i*13+4)*.2,tree=new THREE.Group();
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,rad,h,10,3),forestType===1?birchBark:bark);trunk.position.y=h/2;trunk.castShadow=true;trunk.receiveShadow=true;tree.add(trunk);
   for(let b=0;b<5;b++){const a=b*2.4+i,len=1.15+tileRandom(tx,tz,i*31+b)*1.35,branch=new THREE.Mesh(new THREE.CylinderGeometry(.02,.07,len,5),bark);branch.position.set(Math.cos(a)*len*.38,h*(.38+b*.075)+len*.2,Math.sin(a)*len*.38);branch.rotation.z=-Math.cos(a)*.8;branch.rotation.x=Math.sin(a)*.8;tree.add(branch)}
-  const leaves=new THREE.InstancedMesh(leafGeo,pine,150),dummy=new THREE.Object3D(),color=new THREE.Color();
+  const leaves=new THREE.InstancedMesh(leafGeo,forestType===1?birchLeaf:pine,150),dummy=new THREE.Object3D(),color=new THREE.Color();
   for(let j=0;j<150;j++){const y=h*(.3+tileRandom(tx,tz,i*197+j)*.67),radius=(2.15*(1-y/h*.8))+.2,a=tileRandom(tx,tz,i*401+j)*Math.PI*2,r=Math.sqrt(tileRandom(tx,tz,i*607+j))*radius;dummy.position.set(Math.cos(a)*r,y,Math.sin(a)*r);const sc=.65+tileRandom(tx,tz,i*811+j)*.75;dummy.scale.set(sc,sc*.82,sc*.2);dummy.rotation.set(tileRandom(tx,tz,j)*1.5,a,tileRandom(tx,tz,j+9)*1.5);dummy.updateMatrix();leaves.setMatrixAt(j,dummy.matrix);color.setHSL(.25+tileRandom(tx,tz,j)*.075,.35,.14+tileRandom(tx,tz,j+4)*.12);leaves.setColorAt(j,color)}
   leaves.instanceMatrix.needsUpdate=true;leaves.castShadow=true;leaves.receiveShadow=true;tree.add(leaves);tree.position.set(rx,terrainHeight(wx,wz),rz);group.add(tree);
   const collider={minX:wx-rad,maxX:wx+rad,minZ:wz-rad,maxZ:wz+rad};group.userData.colliders.push(collider);worldColliders.push(collider);worldTrees.push({mesh:tree,wx,wz,owner:group,collider,chops:0,felled:false});
  }
+ for(let c=0;c<2;c++){const cx2=tileRandom(tx,tz,3000+c)*76-38,cz2=tileRandom(tx,tz,3100+c)*76-38,cwx=group.position.x+cx2,cwz=group.position.z+cz2;if(Math.hypot(cwx,cwz)<40||Math.abs(cwz-riverCenterZ(cwx))<riverHalfWidth(cwx)+4||lakeAt(cwx,cwz,6)||houseFootprintContains(cwx,cwz,plannedHouse,8))continue;const rocks=new THREE.InstancedMesh(stoneGeo,stoneMat,6),rd2=new THREE.Object3D();for(let j=0;j<6;j++){const ox=(tileRandom(tx,tz,3200+c*10+j)-.5)*3.4,oz=(tileRandom(tx,tz,3300+c*10+j)-.5)*3.4,sc2=.7+tileRandom(tx,tz,3400+c*10+j)*1.8;rd2.position.set(cx2+ox,terrainHeight(cwx+ox,cwz+oz)+sc2*.22,cz2+oz);rd2.rotation.set(tileRandom(tx,tz,3500+c*10+j)*3,tileRandom(tx,tz,3600+c*10+j)*6,tileRandom(tx,tz,3700+c*10+j)*3);rd2.scale.set(sc2,sc2*.62,sc2*1.25);rd2.updateMatrix();rocks.setMatrixAt(j,rd2.matrix)}rocks.instanceMatrix.needsUpdate=true;rocks.castShadow=true;rocks.receiveShadow=true;rocks.computeBoundingSphere();group.add(rocks);const rc={minX:cwx-2.2,maxX:cwx+2.2,minZ:cwz-2.2,maxZ:cwz+2.2};group.userData.colliders.push(rc);worldColliders.push(rc)}
  for(let i=0;i<3;i++)createTileResource(group,tx,tz,600+i*17);
- for(let i=0;i<4;i++){const x=tileRandom(tx,tz,800+i)*78-39,z=tileRandom(tx,tz,830+i)*78-39;if(Math.abs(group.position.z+z-riverCenterZ(group.position.x+x))>12&&!houseFootprintContains(group.position.x+x,group.position.z+z,plannedHouse,10))makeStreamedFern(x,z,group)}
+ for(let i=0;i<9;i++){const x=tileRandom(tx,tz,800+i)*78-39,z=tileRandom(tx,tz,830+i)*78-39;if(Math.abs(group.position.z+z-riverCenterZ(group.position.x+x))>12&&!lakeAt(group.position.x+x,group.position.z+z,2)&&!houseFootprintContains(group.position.x+x,group.position.z+z,plannedHouse,4))makeStreamedFern(x,z,group)}
  if(plannedHouse)buildHouse(plannedHouse,group);createRiverTile(group,tx,tz);
+ for(const L of LAKES){const dx=L.x-group.position.x,dz=L.z-group.position.z;if(Math.abs(dx)<TILE_SIZE/2+L.r&&Math.abs(dz)<TILE_SIZE/2+L.r){const lg=new THREE.PlaneGeometry(L.r*2,L.r*2,20,20);lg.rotateX(-Math.PI/2);const lp=lg.attributes.position,luv=lg.attributes.uv,waterY=lakeWaterY(L);for(let vi=0;vi<lp.count;vi++){const vx=lp.getX(vi),vz=lp.getZ(vi);lp.setY(vi,Math.max(waterY,terrainHeight(L.x+vx,L.z+vz)+.04));luv.setXY(vi,luv.getX(vi)*9,luv.getY(vi)*9)}lg.computeVertexNormals();const lake=new THREE.Mesh(lg,riverMaterial);lake.position.set(dx,0,dz);lake.receiveShadow=true;lake.renderOrder=2;group.add(lake);worldRivers.push({mesh:lake,owner:group})}}
  worldTiles.set(key,group);
 }
 function updateWorldStreaming(){
@@ -357,17 +392,19 @@ grassGeo.setAttribute('color',new THREE.Float32BufferAttribute(grassColors,3));
 grassGeo.setIndex(grassIndices);
 grassGeo.computeVertexNormals();
 const grassMat=new THREE.MeshPhysicalMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.92,sheen:.5,sheenRoughness:.7,sheenColor:new THREE.Color(0x4a7038)});
-const tallGrassGeo=grassGeo.clone();{const a=tallGrassGeo.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,a.getY(i)*2.2);a.needsUpdate=true;tallGrassGeo.computeVertexNormals()}
+const tallGrassGeo=grassGeo.clone();{const a=tallGrassGeo.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,a.getY(i)*1.45);a.needsUpdate=true;tallGrassGeo.computeVertexNormals()}
 grassMat.onBeforeCompile=s=>{
   s.uniforms.uTime={value:0};
-  s.uniforms.uPlayer={value:new THREE.Vector3()};
-  s.vertexShader='uniform float uTime; uniform vec3 uPlayer;\n'+s.vertexShader;
+  s.uniforms.uPlayer={value:new THREE.Vector3()};s.uniforms.uPlayerVel={value:new THREE.Vector3()};
+  s.vertexShader='uniform float uTime; uniform vec3 uPlayer; uniform vec3 uPlayerVel;\n'+s.vertexShader;
   s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 vec3 grassWorld=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;
 float distToPlayer=distance(grassWorld.xz,uPlayer.xz);
 float playerBend=(1.0-smoothstep(.35,2.4,distToPlayer))*0.72;
 vec2 awayFromPlayer=grassWorld.xz-uPlayer.xz;
 vec2 bendDirection=awayFromPlayer/max(length(awayFromPlayer),0.001);
+float velLen=length(uPlayerVel.xz);
+if(velLen>0.05){bendDirection=normalize(mix(bendDirection,uPlayerVel.xz/velLen,clamp(velLen*0.16,0.0,0.65)));playerBend*=(0.65+velLen*0.10);}
 float windA=sin(uTime*1.7+grassWorld.x*.19+grassWorld.z*.13)*.075;
 float windB=sin(uTime*2.6+grassWorld.x*.37-grassWorld.z*.21)*.035;
 transformed.x += (bendDirection.x*playerBend+windA)*position.y;
@@ -410,11 +447,11 @@ const grassInstances=[];
 const dummy=new THREE.Object3D(),grassTint=new THREE.Color();
 for(let i=0;i<10500;i++){
   let x=(Math.random()-.5)*90,z=(Math.random()-.5)*100;
-  if(Math.abs(x-Math.sin((12-z)/3.5*.23)*3.1)<2.1)x+=Math.sign(x||1)*3;if(Math.abs(x-2)<5&&z>-52&&z<-40)continue;if(Math.abs(z-riverCenterZ(x))<13)continue;
+  if(Math.abs(x-Math.sin((12-z)/3.5*.23)*3.1)<2.1)x+=Math.sign(x||1)*3;if(x>-4&&x<8&&z>-53.5&&z<-38.5)continue;if(Math.abs(z-riverCenterZ(x))<13||lakeAt(x,z,2))continue;
   dummy.position.set(x,terrainHeight(x,z)+.03,z);
   dummy.rotation.y=Math.random()*Math.PI*2;
-  const sc=.7+Math.random()*1.35;
-  dummy.scale.set(sc,.72+Math.random()*.8,sc);
+  const sc=.55+Math.random()*.85;
+  dummy.scale.set(sc,.6+Math.random()*.55,sc);
   dummy.updateMatrix();
   grassTint.setHSL(.245+Math.random()*.045,.28+Math.random()*.2,.19+Math.random()*.12);
   grassInstances.push({x,z,matrix:dummy.matrix.clone(),color:grassTint.clone()});
@@ -423,15 +460,15 @@ addChunkedInstances(grassGeo,grassMat,grassInstances,30,78);
 // Fern-like bushes: curved stems and clusters of varied leaves. Each bush gets subtle wind motion.
 const bushMat=new THREE.MeshStandardMaterial({color:0x253b29,roughness:1,side:THREE.DoubleSide});const leafMat=new THREE.MeshStandardMaterial({color:0x385438,roughness:1,side:THREE.DoubleSide});
 const bushes=[];function makeBush(x,z,scale=1){const g=new THREE.Group();g.position.set(x,terrainHeight(x,z),z);const stemMat=new THREE.MeshStandardMaterial({color:0x3a3022});for(let j=0;j<7;j++){const a=j/7*Math.PI*2+Math.random()*.3,len=(.65+Math.random()*.65)*scale;const stem=new THREE.Mesh(new THREE.CylinderGeometry(.018*scale,.035*scale,len,8),stemMat);stem.position.set(Math.cos(a)*len*.35,len*.38,Math.sin(a)*len*.35);stem.rotation.z=-Math.cos(a)*.7;stem.rotation.x=Math.sin(a)*.7;g.add(stem);for(let k=0;k<4;k++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.22*scale,10,8),Math.random()>.5?leafMat:bushMat);leaf.scale.set(1.35,.45,.72);const t=(k+1)/5;leaf.position.set(Math.cos(a)*len*t,len*.22+Math.sin(t*Math.PI)*.28*scale,Math.sin(a)*len*t);leaf.rotation.y=a;g.add(leaf)}}const berries=[];for(let n=0;n<5;n++){const berry=new THREE.Mesh(berryGeo,berryMat);berry.position.set((Math.random()-.5)*.9,.35+Math.random()*.55,(Math.random()-.5)*.9);g.add(berry);berries.push(berry)}scene.add(g);registerVisibilityObject(g,x,z);bushes.push({g,x,z,phase:Math.random()*6,berries,berryReadyAt:0})}
-for(let i=0;i<165;i++){let x=(Math.random()-.5)*76,z=(Math.random()-.5)*90;if(Math.abs(x)<5&&z> -50&&z<16)continue;if(Math.abs(z-riverCenterZ(x))<14)continue;makeBush(x,z,.65+Math.random()*1.1)}
+for(let i=0;i<165;i++){let x=(Math.random()-.5)*76,z=(Math.random()-.5)*90;if((Math.abs(x)<5&&z> -50&&z<16)||(x>-4&&x<8&&z>-53.5&&z<-38.5))continue;if(Math.abs(z-riverCenterZ(x))<14)continue;makeBush(x,z,.65+Math.random()*1.1)}
 // Trees with layered silhouettes.
-const bark=new THREE.MeshStandardMaterial({color:0x8a7c66,map:barkTexture,normalMap:barkTexture.userData.normalMap,normalScale:new THREE.Vector2(1.1,1.1),roughnessMap:barkTexture.userData.roughnessMap,roughness:1,envMapIntensity:.35}),pine=new THREE.MeshPhysicalMaterial({color:0x2c4f35,roughness:.88,sheen:.7,sheenRoughness:.65,sheenColor:new THREE.Color(0x466f42),side:THREE.DoubleSide,envMapIntensity:.4});
+const bark=new THREE.MeshStandardMaterial({color:0x8a7c66,map:barkTexture,normalMap:barkTexture.userData.normalMap,normalScale:new THREE.Vector2(1.1,1.1),roughnessMap:barkTexture.userData.roughnessMap,roughness:1,envMapIntensity:.35}),pine=new THREE.MeshPhysicalMaterial({color:0x2c4f35,roughness:.88,sheen:.7,sheenRoughness:.65,sheenColor:new THREE.Color(0x466f42),side:THREE.DoubleSide,envMapIntensity:.4});const birchTexture=makeNoiseTexture('#b8b2a0',.2,true);birchTexture.repeat.set(2,3);const birchBark=new THREE.MeshStandardMaterial({color:0xd8d2c2,map:birchTexture,normalMap:birchTexture.userData.normalMap,normalScale:new THREE.Vector2(.6,.6),roughness:.85,envMapIntensity:.4});const birchLeaf=new THREE.MeshPhysicalMaterial({color:0x5d7d3a,roughness:.85,sheen:.8,sheenRoughness:.6,sheenColor:new THREE.Color(0x87a04e),side:THREE.DoubleSide,envMapIntensity:.5});
 const leafGeo=new THREE.BufferGeometry();
 leafGeo.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0, -.18,.12,0, -.42,0,0, -.18,-.12,0, 0,0,.035],3));
 leafGeo.setIndex([0,1,4,1,2,4,2,3,4,3,0,4]);leafGeo.computeVertexNormals();
-for(let i=0;i<225;i++){let x=(Math.random()-.5)*105,z=(Math.random()-.5)*110;if((Math.abs(x)<7&&z> -45&&z<18)||(Math.abs(x-2)<5&&z>-51&&z<-41)||Math.abs(z-riverCenterZ(x))<16)continue;const h=7+Math.random()*12,baseRadius=.35+Math.random()*.3;const treeCollider={minX:x-baseRadius,maxX:x+baseRadius,minZ:z-baseRadius,maxZ:z+baseRadius};worldColliders.push(treeCollider);const tree=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18+Math.random()*.2,baseRadius,h,12,3),bark);trunk.position.set(0,h/2-.1,0);trunk.castShadow=true;trunk.receiveShadow=true;tree.add(trunk);
+for(let i=0;i<225;i++){let x=(Math.random()-.5)*105,z=(Math.random()-.5)*110;if((Math.abs(x)<7&&z> -45&&z<18)||(Math.abs(x-2)<5&&z>-51&&z<-41)||Math.abs(z-riverCenterZ(x))<16||lakeAt(x,z,5))continue;const h=7+Math.random()*12,baseRadius=.35+Math.random()*.3;const treeCollider={minX:x-baseRadius,maxX:x+baseRadius,minZ:z-baseRadius,maxZ:z+baseRadius};worldColliders.push(treeCollider);const tree=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18+Math.random()*.2,baseRadius,h,12,3),(Math.random()<.22?birchBark:bark));trunk.position.set(0,h/2-.1,0);trunk.castShadow=true;trunk.receiveShadow=true;tree.add(trunk);
 const branchMat=bark;for(let b=0;b<11;b++){const y=h*(.34+b*.052),a=b*2.399,reach=(1.25+Math.random()*1.15)*(h/12),branch=new THREE.Mesh(new THREE.CylinderGeometry(.035,.095,reach,6),branchMat);branch.position.set(Math.cos(a)*reach*.42,y+reach*.28,Math.sin(a)*reach*.42);branch.rotation.z=Math.cos(a)*-.82;branch.rotation.x=Math.sin(a)*.82;branch.castShadow=true;tree.add(branch)}
-const foliage=new THREE.InstancedMesh(leafGeo,pine,260),leafDummy=new THREE.Object3D(),leafColor=new THREE.Color();
+const foliage=new THREE.InstancedMesh(leafGeo,Math.random()<.22?birchLeaf:pine,260),leafDummy=new THREE.Object3D(),leafColor=new THREE.Color();
 for(let leaf=0;leaf<260;leaf++){const y=h*(.32+Math.random()*.65),crownRadius=(2.25*(1-Math.pow((y/h-.32)/.68,1.2))+.22)*(h/12),angle=Math.random()*Math.PI*2,rad=Math.sqrt(Math.random())*crownRadius;leafDummy.position.set(Math.cos(angle)*rad,y,Math.sin(angle)*rad);const size=.72+Math.random()*.9;leafDummy.scale.set(size,size*(.75+Math.random()*.55),size);leafDummy.rotation.set((Math.random()-.5)*1.8,angle+(Math.random()-.5)*1.2,(Math.random()-.5)*1.8);leafDummy.updateMatrix();foliage.setMatrixAt(leaf,leafDummy.matrix);leafColor.setHSL(.255+Math.random()*.075,.34+Math.random()*.28,.13+Math.random()*.13);foliage.setColorAt(leaf,leafColor)}
 foliage.instanceMatrix.needsUpdate=true;if(foliage.instanceColor)foliage.instanceColor.needsUpdate=true;foliage.castShadow=true;foliage.receiveShadow=true;tree.add(foliage);tree.position.set(x,terrainHeight(x,z),z);scene.add(tree);registerVisibilityObject(tree,x,z);worldTrees.push({mesh:tree,wx:x,wz:z,owner:null,collider:treeCollider,chops:0,felled:false})}
 // Chunked forest-floor instances can be culled independently by camera frustum.
@@ -444,6 +481,7 @@ const detailDummy=new THREE.Object3D();
 const logInstances=[],stumpInstances=[],stoneInstances=[];
 for(let i=0;i<95;i++){
   const x=(Math.random()-.5)*92,z=(Math.random()-.5)*100;
+  if(x>-4&&x<8&&z>-53.5&&z<-38.5||Math.abs(z-riverCenterZ(x))<9)continue;
   detailDummy.position.set(x,terrainHeight(x,z)+.18,z);
   detailDummy.rotation.set(Math.random()*.25,Math.random()*Math.PI,Math.PI/2+(Math.random()-.5)*.12);
   const len=1.8+Math.random()*4;
@@ -453,7 +491,7 @@ for(let i=0;i<95;i++){
 }
 for(let i=0;i<64;i++){
   const x=(Math.random()-.5)*88,z=(Math.random()-.5)*96;
-  if(Math.abs(x-2)<5&&z>-51&&z<-41)continue;
+  if(x>-4&&x<8&&z>-53.5&&z<-38.5)continue;
   const stumpScale=.7+Math.random()*.7;
   worldColliders.push({minX:x-.42*stumpScale,maxX:x+.42*stumpScale,minZ:z-.42*stumpScale,maxZ:z+.42*stumpScale});
   detailDummy.position.set(x,terrainHeight(x,z)+.28,z);
@@ -464,6 +502,7 @@ for(let i=0;i<64;i++){
 }
 for(let i=0;i<520;i++){
   const x=(Math.random()-.5)*100,z=(Math.random()-.5)*105;
+  if(x>-4&&x<8&&z>-53.5&&z<-38.5||lakeAt(x,z,1))continue;
   detailDummy.position.set(x,terrainHeight(x,z)+.12+Math.random()*.12,z);
   detailDummy.rotation.set(Math.random(),Math.random()*Math.PI,Math.random());
   const sc=.35+Math.random()*1.2;
@@ -474,13 +513,18 @@ for(let i=0;i<520;i++){
 addChunkedInstances(logGeo,logMat,logInstances,30,88);
 addChunkedInstances(stumpGeo,bark,stumpInstances,30,82);
 addChunkedInstances(stoneGeo,stoneMat,stoneInstances,30,82);
+// Moss carpets on damp ground, tree bases and rock tops (never inside buildings or water).
+const mossGeo=new THREE.CircleGeometry(.5,10),mossMat=new THREE.MeshStandardMaterial({color:0x3a5230,bumpMap:groundTexture,bumpScale:.012,roughness:1});
+const mossInstances=[],mossDummy=new THREE.Object3D();
+for(let i=0;i<650;i++){const x=(Math.random()-.5)*96,z=(Math.random()-.5)*104;if(x>-4&&x<8&&z>-53.5&&z<-38.5||Math.abs(z-riverCenterZ(x))<10||lakeAt(x,z,1))continue;mossDummy.position.set(x,terrainHeight(x,z)+.035,z);mossDummy.rotation.set(-Math.PI/2,0,Math.random()*Math.PI);const msc=.5+Math.random()*1.6;mossDummy.scale.set(msc,msc*(0.6+Math.random()*.7),1);mossDummy.updateMatrix();mossInstances.push({x,z,matrix:mossDummy.matrix.clone()})}
+addChunkedInstances(mossGeo,mossMat,mossInstances,30,58);
 // Small mushrooms are real meshes, not billboard sprites.
 const mushroomStem=new THREE.CylinderGeometry(.035,.055,.18,6);
 const mushroomCap=new THREE.SphereGeometry(.13,8,6);
 const stemMat=new THREE.MeshStandardMaterial({color:0xc2b99c,roughness:1});
 const capMat=new THREE.MeshStandardMaterial({color:0x8b4935,roughness:.8});
 const mushrooms=new THREE.Group();
-for(let i=0;i<180;i++){const x=(Math.random()-.5)*82,z=(Math.random()-.5)*92;if(Math.abs(x)<5&&z>-48&&z<15)continue;const cluster=new THREE.Group();const n=2+Math.floor(Math.random()*4);for(let j=0;j<n;j++){const stem=new THREE.Mesh(mushroomStem,stemMat);stem.position.set((Math.random()-.5)*.38,.09,(Math.random()-.5)*.38);const cap=new THREE.Mesh(mushroomCap,capMat);cap.scale.y=.48;cap.position.set(stem.position.x,.2,stem.position.z);cluster.add(stem,cap)}cluster.position.set(x,terrainHeight(x,z),z);mushrooms.add(cluster);registerVisibilityObject(cluster,x,z)}
+for(let i=0;i<180;i++){const x=(Math.random()-.5)*82,z=(Math.random()-.5)*92;if((Math.abs(x)<5&&z>-48&&z<15)||(x>-4&&x<8&&z>-53.5&&z<-38.5))continue;const cluster=new THREE.Group();const n=2+Math.floor(Math.random()*4);for(let j=0;j<n;j++){const stem=new THREE.Mesh(mushroomStem,stemMat);stem.position.set((Math.random()-.5)*.38,.09,(Math.random()-.5)*.38);const cap=new THREE.Mesh(mushroomCap,capMat);cap.scale.y=.48;cap.position.set(stem.position.x,.2,stem.position.z);cluster.add(stem,cap)}cluster.position.set(x,terrainHeight(x,z),z);mushrooms.add(cluster);registerVisibilityObject(cluster,x,z)}
 scene.add(mushrooms);
 // Procedural atmospheric sky with a natural horizon gradient.
 scene.background=null;
@@ -714,8 +758,8 @@ function updateInteractionHint(){
  el.textContent=hint;el.style.opacity=gameStarted&&hint?1:0;
 }
 
-let bobPhase=0,bobAmp=0,crouchSmooth=0,cameraRoll=0,fovCurrent=68,bodySpeed=0,bodyStrafe=0,bodySprint=false;const trotPhase=[0,Math.PI,Math.PI,0],gallopPhase=[0,.85,0,.85];
-function animate(){requestAnimationFrame(animate);updateWorldStreaming();const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;const inCabin=Math.abs(player.x-2)<2.15&&player.z>-47.8&&player.z<-44.15;const nearCabinDoor=Math.abs(player.x-2)<2.2&&player.z>-44.9&&player.z<-42.4;const doorPrompt=document.getElementById('doorPrompt');doorPrompt.textContent=inCabin?'СТОРОЖКА · E — ОТДОХНУТЬ':(cabinDoorOpen?'СТОРОЖКА · E — ЗАКРЫТЬ ДВЕРЬ':'СТОРОЖКА · E — ОТКРЫТЬ ДВЕРЬ');doorPrompt.style.opacity=gameStarted&&(inCabin||nearCabinDoor)?1:0;openDoor.rotation.y+=(openDoor.userData.targetY-openDoor.rotation.y)*Math.min(1,dt*5);for(const h of worldHouses)h.door.rotation.y+=(h.door.userData.targetY-h.door.rotation.y)*Math.min(1,dt*5);hearthGlow.intensity=1.0+Math.sin(t*4.2)*.16+Math.sin(t*7.1)*.08;ember.scale.setScalar(.9+Math.sin(t*5.4)*.12);for(const chunk of renderChunks){const dx=chunk.position.x-player.x,dz=chunk.position.z-player.z;chunk.visible=dx*dx+dz*dz<chunk.userData.maxDrawDistance*chunk.userData.maxDrawDistance;}if(gameStarted){saveClock+=dt;if(saveClock>=8){saveClock=0;saveGame()}camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);const fwdIn=(keys.KeyW?1:0)-(keys.KeyS?1:0),strafeIn=(keys.KeyD?1:0)-(keys.KeyA?1:0),oldPX=player.x,oldPZ=player.z;if(move.lengthSq()>0){move.normalize().multiplyScalar((keys.ControlLeft?2.0:(keys.ShiftLeft?7.2:4.1))*dt);movePlayerWithCollisions(move)}player.y=terrainHeight(player.x,player.z)+1.7;camera.position.copy(player);camera.position.y-=keys.ControlLeft?.58:0;bodySpeed=dt>0?Math.hypot(player.x-oldPX,player.z-oldPZ)/dt:0;bodyStrafe=strafeIn;bodySprint=!!keys.ShiftLeft&&fwdIn>0&&bodySpeed>4.5;bobAmp+=(((bodySpeed>.3)?1:0)-bobAmp)*Math.min(1,dt*6);if(bodySpeed>.3)bobPhase+=dt*bodySpeed*2.05;crouchSmooth+=((keys.ControlLeft?1:0)-crouchSmooth)*Math.min(1,dt*7);camera.position.y+=Math.abs(Math.sin(bobPhase))*.04*bobAmp*(bodySprint?1.4:1);cameraRoll+=(strafeIn*-.016-cameraRoll)*Math.min(1,dt*6);camera.rotation.z=cameraRoll;const targetFov=bodySprint?74:68;fovCurrent+=(targetFov-fovCurrent)*Math.min(1,dt*5);if(Math.abs(camera.fov-fovCurrent)>.02){camera.fov=fovCurrent;camera.updateProjectionMatrix()}updateInteractionHint();axeSwingTimer=Math.max(0,axeSwingTimer-dt);if(hasAxe){const swing=axeSwingTimer>0?Math.sin((.32-axeSwingTimer)/.32*Math.PI):0;axeView.rotation.x=-.16+swing*.92;axeView.rotation.z=-.2+swing*.28}if(lightOn){charge=Math.max(0,charge-dt*.65);if(charge===0){lightOn=false;flashlight.visible=false;say('ФОНАРЬ РАЗРЯЖЕН')}}else charge=Math.min(100,charge+dt*.13);document.getElementById('charge').style.width=charge+'%';const sh=grassMat.userData.shader;if(sh){sh.uniforms.uTime.value=t;sh.uniforms.uPlayer.value.copy(player)}for(const b of bushes){if(!b.g.visible)continue;if(b.berryReadyAt&&t>b.berryReadyAt){for(const berry of b.berries)berry.visible=true;b.berryReadyAt=0}const d=Math.hypot(player.x-b.x,player.z-b.z);b.g.rotation.z=Math.sin(t*1.4+b.phase)*.025+(d<2?Math.sign(b.x-player.x)*.18*(1-d/2):0);b.g.rotation.x=Math.cos(t*1.1+b.phase)*.018}deerTimer-=dt;
+let bobPhase=0,bobAmp=0,crouchSmooth=0,cameraRoll=0,fovCurrent=68,bodySpeed=0,bodyStrafe=0,bodySprint=false,playerVelX=0,playerVelZ=0;const trotPhase=[0,Math.PI,Math.PI,0],gallopPhase=[0,.85,0,.85];
+function animate(){requestAnimationFrame(animate);updateWorldStreaming();const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;const inCabin=Math.abs(player.x-2)<2.15&&player.z>-47.8&&player.z<-44.15;const nearCabinDoor=Math.abs(player.x-2)<2.2&&player.z>-44.9&&player.z<-42.4;const doorPrompt=document.getElementById('doorPrompt');doorPrompt.textContent=inCabin?'СТОРОЖКА · E — ОТДОХНУТЬ':(cabinDoorOpen?'СТОРОЖКА · E — ЗАКРЫТЬ ДВЕРЬ':'СТОРОЖКА · E — ОТКРЫТЬ ДВЕРЬ');doorPrompt.style.opacity=gameStarted&&(inCabin||nearCabinDoor)?1:0;openDoor.rotation.y+=(openDoor.userData.targetY-openDoor.rotation.y)*Math.min(1,dt*5);for(const h of worldHouses)h.door.rotation.y+=(h.door.userData.targetY-h.door.rotation.y)*Math.min(1,dt*5);hearthGlow.intensity=1.0+Math.sin(t*4.2)*.16+Math.sin(t*7.1)*.08;ember.scale.setScalar(.9+Math.sin(t*5.4)*.12);for(const chunk of renderChunks){const dx=chunk.position.x-player.x,dz=chunk.position.z-player.z;chunk.visible=dx*dx+dz*dz<chunk.userData.maxDrawDistance*chunk.userData.maxDrawDistance;}if(gameStarted){saveClock+=dt;if(saveClock>=8){saveClock=0;saveGame()}camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);const fwdIn=(keys.KeyW?1:0)-(keys.KeyS?1:0),strafeIn=(keys.KeyD?1:0)-(keys.KeyA?1:0),oldPX=player.x,oldPZ=player.z;if(move.lengthSq()>0){move.normalize().multiplyScalar((keys.ControlLeft?2.0:(keys.ShiftLeft?7.2:4.1))*dt);movePlayerWithCollisions(move)}player.y=terrainHeight(player.x,player.z)+1.7;camera.position.copy(player);camera.position.y-=keys.ControlLeft?.58:0;bodySpeed=dt>0?Math.hypot(player.x-oldPX,player.z-oldPZ)/dt:0;playerVelX=dt>0?(player.x-oldPX)/dt:0;playerVelZ=dt>0?(player.z-oldPZ)/dt:0;bodyStrafe=strafeIn;bodySprint=!!keys.ShiftLeft&&fwdIn>0&&bodySpeed>4.5;bobAmp+=(((bodySpeed>.3)?1:0)-bobAmp)*Math.min(1,dt*6);if(bodySpeed>.3)bobPhase+=dt*bodySpeed*2.05;crouchSmooth+=((keys.ControlLeft?1:0)-crouchSmooth)*Math.min(1,dt*7);camera.position.y+=Math.abs(Math.sin(bobPhase))*.04*bobAmp*(bodySprint?1.4:1);cameraRoll+=(strafeIn*-.016-cameraRoll)*Math.min(1,dt*6);camera.rotation.z=cameraRoll;const targetFov=bodySprint?74:68;fovCurrent+=(targetFov-fovCurrent)*Math.min(1,dt*5);if(Math.abs(camera.fov-fovCurrent)>.02){camera.fov=fovCurrent;camera.updateProjectionMatrix()}updateInteractionHint();axeSwingTimer=Math.max(0,axeSwingTimer-dt);if(hasAxe){const swing=axeSwingTimer>0?Math.sin((.32-axeSwingTimer)/.32*Math.PI):0;axeView.rotation.x=-.16+swing*.92;axeView.rotation.z=-.2+swing*.28}if(lightOn){charge=Math.max(0,charge-dt*.65);if(charge===0){lightOn=false;flashlight.visible=false;say('ФОНАРЬ РАЗРЯЖЕН')}}else charge=Math.min(100,charge+dt*.13);document.getElementById('charge').style.width=charge+'%';const sh=grassMat.userData.shader;if(sh){sh.uniforms.uTime.value=t;sh.uniforms.uPlayer.value.copy(player);sh.uniforms.uPlayerVel.value.set(playerVelX,0,playerVelZ)}for(const b of bushes){if(!b.g.visible)continue;if(b.berryReadyAt&&t>b.berryReadyAt){for(const berry of b.berries)berry.visible=true;b.berryReadyAt=0}const d=Math.hypot(player.x-b.x,player.z-b.z);b.g.rotation.z=Math.sin(t*1.4+b.phase)*.025+(d<2?Math.sign(b.x-player.x)*.18*(1-d/2):0);b.g.rotation.x=Math.cos(t*1.1+b.phase)*.018}deerTimer-=dt;
 if(deerTimer<=0&&!deerVisible){
  deerTimer=18+Math.random()*22;
  deerVisible=Math.random()>.22;
@@ -739,7 +783,7 @@ if(deerVisible){
   animal.rotation.y=Math.atan2(-Math.cos(t*.7+wander),Math.sin(t*.53+wander));
  }
  if(deerState==='flee')animal.rotation.y=Math.atan2(dx,dz);
- for(let leg=0;leg<deerLegs.length;leg++){const lp=deerState==='flee'?gallopPhase[leg]:trotPhase[leg],lf=deerState==='flee'?11.5:1.9,bendSign=leg%2?1:-1;deerLegs[leg].rotation.x=Math.sin(t*lf+lp)*(deerState==='flee'?.62:.05);deerLowerLegs[leg].rotation.x=bendSign*(deerState==='flee'?Math.max(0,Math.sin(t*lf+lp+1.1))*.7:Math.max(0,Math.sin(t*1.9+lp+.7))*.04)}animal.position.y+=deerState==='flee'?Math.abs(Math.sin(t*11.5))*.07:Math.sin(t*1.9)*.006;deerHead.rotation.x=deerState==='graze'?.34+Math.sin(t*1.05)*.05:Math.sin(t*1.9)*.03;if(creatures.deer.jaw)creatures.deer.jaw.rotation.x=deerState==='graze'?-Math.max(0,Math.sin(t*2.3))*.09:-.02;creatures.deer.ears.forEach((ear,i)=>{ear.rotation.z=ear.userData.baseZ+Math.sin(t*1.7+i*2.4)*.05+(Math.sin(t*.43+i*1.9)>.985?.3:0)});deerTail.rotation.x=deerState==='flee'?-.95+Math.sin(t*9)*.12:.3+Math.sin(t*3.1)*.14;
+ for(let leg=0;leg<deerLegs.length;leg++){const lp=deerState==='flee'?gallopPhase[leg]:trotPhase[leg],lf=deerState==='flee'?11.5:1.9,bendSign=leg%2?1:-1;deerLegs[leg].rotation.x=Math.sin(t*lf+lp)*(deerState==='flee'?.62:.05);deerLowerLegs[leg].rotation.x=bendSign*(deerState==='flee'?Math.max(0,Math.sin(t*lf+lp+1.1))*.7:Math.max(0,Math.sin(t*1.9+lp+.7))*.04)}animal.position.y+=deerState==='flee'?Math.abs(Math.sin(t*11.5))*.07:Math.sin(t*1.9)*.006;deerHead.rotation.x=deerState==='graze'?-.16+Math.sin(t*1.05)*.04:Math.sin(t*1.9)*.03;if(creatures.deer.neck){const nt=deerState==='graze'?-.5:-.04;creatures.deer.neck.rotation.x+=(nt-creatures.deer.neck.rotation.x)*Math.min(1,dt*2.2)}if(creatures.deer.jaw)creatures.deer.jaw.rotation.x=deerState==='graze'?-Math.max(0,Math.sin(t*2.3))*.09:-.02;creatures.deer.ears.forEach((ear,i)=>{ear.rotation.z=ear.userData.baseZ+Math.sin(t*1.7+i*2.4)*.05+(Math.sin(t*.43+i*1.9)>.985?.3:0)});deerTail.rotation.x=deerState==='flee'?-.95+Math.sin(t*9)*.12:.3+Math.sin(t*3.1)*.14;
  if(distance>55){deerVisible=false;animal.visible=false;deerTimer=10+Math.random()*16}
 wolfTimer-=dt;
 if(wolfTimer<=0&&!wolf.visible){
@@ -756,7 +800,7 @@ if(wolf.visible){
 for(const fire of campfires){fire.light.intensity=2.4+Math.sin(t*7+fire.phase)*.45;fire.flame.scale.y=.85+Math.sin(t*9+fire.phase)*.18}
 
 }}const fp=fireflyGeo.attributes.position.array;for(let i=0;i<90;i++){fp[i*3+1]+=(Math.sin(t*1.8+i*3.1)*.0009);fp[i*3]+=(Math.sin(t*.6+i)*.0015)}fireflyGeo.attributes.position.needsUpdate=true;
-const weather=Math.max(0,Math.min(1,.5+.5*Math.sin(t/47-1.1)));if(forestAudio){forestAudio.wind.gain.setTargetAtTime(.022+weather*.018,forestAudio.ctx.currentTime,.8);forestAudio.low.frequency.setTargetAtTime(380+weather*220,forestAudio.ctx.currentTime,1.2)}rainMat.opacity=.45*weather;rain.visible=weather>.025;tileGroundMaterial.clearcoat=.08+weather*.4;scene.fog.density=.012+weather*.005;
+const weather=Math.max(0,Math.min(1,.5+.5*Math.sin(t/47-1.1)));if(forestAudio){forestAudio.wind.gain.setTargetAtTime(.022+weather*.018,forestAudio.ctx.currentTime,.8);forestAudio.low.frequency.setTargetAtTime(380+weather*220,forestAudio.ctx.currentTime,1.2)}rainMat.opacity=.45*weather;rain.visible=weather>.025;tileGroundMaterial.clearcoat=.08+weather*.4;scene.fog.density=.012+weather*.005;moon.intensity=2.35*(0.8+0.2*Math.sin(t/83+1.3));moonHalo.material.opacity=.45+.3*Math.sin(t/83+1.3);
 const rp=rainGeo.attributes.position.array;for(let i=0;i<rainCount;i++){const k=i*6;rp[k]+=dt*1.7;rp[k+1]-=dt*(13+weather*8);rp[k+2]+=dt*.6;rp[k+3]=rp[k];rp[k+5]=rp[k+2];rp[k+4]=rp[k+1]-.42;if(rp[k+1]<0){rp[k]=rp[k+3]=player.x+(Math.random()-.5)*42;rp[k+1]=18+Math.random()*5;rp[k+2]=rp[k+5]=player.z+(Math.random()-.5)*48;rp[k+4]=rp[k+1]-.42}}rainGeo.attributes.position.needsUpdate=true;rain.position.set(0,0,0);
 skyDome.position.set(player.x,0,player.z);moonDisc.position.set(player.x-48,52,player.z-112);moonHalo.position.copy(moonDisc.position);stars.position.set(player.x,0,player.z);moon.position.set(player.x-22,player.y+34,player.z-52);moon.target.position.set(player.x,player.y-1.7,player.z);waterTexture.offset.x=(waterTexture.offset.x+dt*.018)%1;waterTexture.offset.y=(waterTexture.offset.y+dt*.003)%1;waterNormalTexture.offset.x=waterTexture.offset.x;waterNormalTexture.offset.y=waterTexture.offset.y;updateVisibilityCulling(dt);playerBody.update({x:player.x,z:player.z,groundY:terrainHeight(player.x,player.z),yaw,pitch,speed:bodySpeed,phase:bobPhase,amp:bobAmp,sprint:bodySprint,crouch:crouchSmooth,strafe:bodyStrafe,torchOn:lightOn&&charge>0,axeMode:hasAxe,time:t,dt});beamGroup.visible=flashlight.visible&&gameStarted;if(beamGroup.visible){dust.rotation.z+=dt*.07;const flick=charge<18?.65+Math.abs(Math.sin(t*27))*.5:1;beamGroup.children.forEach(c=>{if(c.userData.baseI)c.material.uniforms.uIntensity.value=c.userData.baseI*flick*(0.96+Math.sin(t*19)*0.04)})}gradePass.uniforms.uTime.value=t;composer.render(dt)}
 loadGame();

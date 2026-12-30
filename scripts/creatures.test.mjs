@@ -17,7 +17,9 @@ test('deer and wolf expose the parts the animation loop drives', () => {
     assert.ok(animal.tail, `${label} tail`);
     assert.equal(animal.ears.length, 2, `${label} ears`);
     assert.ok(animal.jaw, `${label} jaw`);
-    assert.ok(animal.root.children.length > 20, `${label} body is built from many parts`);
+    let meshCount = 0;
+    animal.root.traverse(o => { if (o.isMesh) meshCount++; });
+    assert.ok(meshCount > 30, `${label} body is built from many lofted parts (got ${meshCount} meshes)`);
   }
   assert.ok(deer.neck, 'deer neck');
   assert.ok(wolf.teeth.length >= 8, `wolf teeth modelled, got ${wolf.teeth.length}`);
