@@ -42,8 +42,15 @@ for (const marker of [
   'const eyeHeight = crouching ? 1.12 : 1.66',
   'camera.lookAt(playerTarget)',
   'playerFacing = cameraYaw;',
-  'playerRig.modelParts.head.visible = false;',
-  'playerRig.modelParts.neck.visible = false;',
+  'function mountFirstPersonArms()',
+  'playerRig.modelParts.arms[0].shoulder.clone(true)',
+  'playerRig.modelParts.arms[1].shoulder.clone(true)',
+  'firstPersonArms.add(firstPersonLeftArm, firstPersonRightArm)',
+  'camera.add(firstPersonArms)',
+  'playerRig.root.visible = false;',
+  'function unmountFirstPersonArms()',
+  'firstPersonLeftArm.position.y = -.055 + armSway',
+  'firstPersonRightArm.position.y = -.045 - armSway * .75',
 ]) {
   if (!main.includes(marker)) throw new Error('First-person camera system missing: ' + marker);
 }
