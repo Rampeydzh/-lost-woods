@@ -36,11 +36,12 @@
 import * as THREE from 'three';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x07100e);scene.fog=new THREE.FogExp2(0x09120f,.027);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,240);camera.position.set(0,1.7,8);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0x9aafad,0x111711,1.05));const moon=new THREE.DirectionalLight(0x9bb5b3,.72);moon.position.set(-30,45,20);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);scene.add(moon);
+const isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+const renderer=new THREE.WebGLRenderer({antialias:!isTouch,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.25:1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!isTouch;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9aafad,0x111711,1.05));const moon=new THREE.DirectionalLight(0x9bb5b3,.72);moon.position.set(-30,45,20);moon.castShadow=!isTouch;moon.shadow.mapSize.set(1024,1024);scene.add(moon);
 const flashlight=new THREE.SpotLight(0xdce8d4,85,38,Math.PI/7,.42,1.5);flashlight.position.set(0,0,0);flashlight.target.position.set(0,0,-1);camera.add(flashlight);camera.add(flashlight.target);scene.add(camera);
 const groundMat=new THREE.MeshStandardMaterial({color:0x18251b,roughness:1});const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220,1,1),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
-const keys={};let yaw=0,pitch=0,locked=false,charge=100,lightOn=true,signals=0,gameStarted=false;const isTouch=('ontouchstart' in window)||navigator.maxTouchPoints>0;let joyX=0,joyY=0,lookPointer=null,lastLookX=0,lastLookY=0;const clock=new THREE.Clock();const player=new THREE.Vector3(0,1.7,8);const message=document.getElementById('message');
+const keys={};let yaw=0,pitch=0,locked=false,charge=100,lightOn=true,signals=0,gameStarted=false;let joyX=0,joyY=0,lookPointer=null,lastLookX=0,lastLookY=0;const clock=new THREE.Clock();const player=new THREE.Vector3(0,1.7,8);const message=document.getElementById('message');
 function say(t){message.textContent=t;message.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>message.style.opacity=0,2300)}
 // A winding trail made from flattened, irregular patches.
 const pathMat=new THREE.MeshStandardMaterial({color:0x283027,roughness:1});
