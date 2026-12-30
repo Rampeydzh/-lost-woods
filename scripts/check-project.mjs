@@ -26,7 +26,7 @@ for (const marker of [
   if (!main.includes(marker)) throw new Error('Missing runtime system: ' + marker);
 }
 const character = readFileSync(new URL('../src/character.js', import.meta.url), 'utf8');
-for (const marker of ['GLTFLoader', 'AnimationMixer', 'createFallbackCharacter', 'RightHand', 'Backpack', 'makeFlashlight']) {
+for (const marker of ['createOperativeModel', 'loadPlayerCharacter', 'makeFlashlight', 'lampAnchor', 'modelParts']) {
   if (!character.includes(marker)) throw new Error('Character pipeline missing: ' + marker);
 }
 const world = readFileSync(new URL('../src/world.js', import.meta.url), 'utf8');
@@ -41,8 +41,12 @@ for (const marker of ['createDeer()', 'createFox()', 'createWolf()', 'export fun
 for (const marker of ['resolveWorldCollision', 'resolveCabinCollision', 'nearestInteractable', 'updateSurvival', 'updateFlashlight']) {
   if (!main.includes(marker)) throw new Error('Gameplay loop missing: ' + marker);
 }
-if (!character.includes('tevy.dev/models/casual-walker/v1/lod0.glb')) throw new Error('Pinned Casual Walker model URL missing');
-for (const path of ['../src/main.js', '../src/world.js', '../src/character.js', '../src/core.js', '../src/wildlife.js']) {
+if (character.includes('tevy.dev/models/casual-walker')) throw new Error('Startup must not depend on a remote character download');
+const operative = readFileSync(new URL('../src/character-model.js', import.meta.url), 'utf8');
+for (const marker of ['createOperativeModel', 'operative-head', 'field-pack', 'parts: { torso, head, arms, legs, backpack']) {
+  if (!operative.includes(marker)) throw new Error('Local operative model missing: ' + marker);
+}
+for (const path of ['../src/main.js', '../src/world.js', '../src/character.js', '../src/character-model.js', '../src/core.js', '../src/wildlife.js']) {
   const source = readFileSync(new URL(path, import.meta.url), 'utf8');
   const check = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: source, encoding: 'utf8' });
   if (check.status !== 0) {
