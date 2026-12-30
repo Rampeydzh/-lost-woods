@@ -231,7 +231,9 @@ export function createOperativeModel() {
   const antenna = new THREE.Mesh(new THREE.CylinderGeometry(.003, .004, .12, 6), metal);
   antenna.position.set(-.02, .105, 0);
   radio.add(antenna);
-  radio.add(new THREE.Mesh(new THREE.SphereGeometry(.008, 8, 6), dark)).position.set(-.02, .165, 0);
+  const radioTop = new THREE.Mesh(new THREE.SphereGeometry(.008, 8, 6), dark);
+  radioTop.position.set(-.02, .165, 0);
+  radio.add(radioTop);
 
   root.traverse((o) => {
     if (o.isMesh) {
