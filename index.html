@@ -599,7 +599,7 @@ function lootHouseContainer(search){
 function emitRadioSignal(){
  if(!hasRadio){say('НУЖНА ПОЛЕВАЯ РАЦИЯ · ИЩИ ЕЁ В ЯЩИКАХ');return}
  const material=new THREE.MeshBasicMaterial({color:0xb9e8a0,transparent:true,opacity:.82,side:THREE.DoubleSide,depthWrite:false});
- const ring=new THREE.Mesh(new THREE.RingGeometry(.72,.9,48),material);ring.rotation.x=-Math.PI/2;ring.position.set(player.x,terrainHeight(player.x,player.z)+.16,player.z);scene.add(ring);activeSignalPulses.push({mesh:ring,material,start:clock.elapsedTime});say('РАДИОСИГНАЛ ОТПРАВЛЕН · ТВОЯ ПОЗИЦИЯ ОТМЕЧЕНА');
+ const ring=new THREE.Mesh(new THREE.RingGeometry(.72,.9,48),material);ring.rotation.x=-Math.PI/2;ring.position.set(player.x,terrainHeight(player.x,player.z)+.16,player.z);scene.add(ring);activeSignalPulses.push({mesh:ring,material,start:clock.elapsedTime});recordJournal('Отправлен радиосигнал с текущей позиции.','СВЯЗЬ');say('РАДИОСИГНАЛ ОТПРАВЛЕН · ТВОЯ ПОЗИЦИЯ ОТМЕЧЕНА');
 }
 function craftAxe(){
  if(hasAxe){say('ТОПОР УЖЕ СДЕЛАН');return}
@@ -660,7 +660,7 @@ function refreshJournal(){
 function recordJournal(text,category='ПОЛЕВАЯ ЗАПИСЬ'){
  const stamp=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
  const next=addJournalEntry(journalEntries,{time:stamp,category,text,x:player.x,z:player.z},40);
- journalEntries.splice(0,journalEntries.length,...next);if(journalOpen)refreshJournal();
+ journalEntries.splice(0,journalEntries.length,...next);if(journalOpen)refreshJournal();if(gameStarted)saveGame();
 }
 function toggleJournal(force){
  journalOpen=typeof force==='boolean'?force:!journalOpen;
